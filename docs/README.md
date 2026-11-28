@@ -54,6 +54,10 @@
 - [تخطيط المستودع — مسودة غير ملزمة](architecture/REPO_LAYOUT.md)
 - [فهرس ADR وقواعد القبول](adr/README.md)
 - [قالب ADR](adr/ADR_TEMPLATE.md)
+- [F-003 — سياسة الاحتفاظ وحدود الذاكرة وإعادة التشغيل](decisions/F-003_RETENTION_POLICY.md) — Proposed؛ مكملة لـD-04 ولا تعتمد eviction أو مدد احتفاظ.
+- [D2 — عقد التوافق بين Domain وCore](decisions/D2_DOMAIN_CORE_CONTRACT.md) — Proposed؛ توثق الفروق دون اعتماد تحويلات.
+- [D-03 — تغليف مجموعات Domain العامة وخطة التوافق](decisions/D-03_DOMAIN_ENCAPSULATION.md) — Proposed؛ لا تغيير API.
+- [D7 — الخصوصية والموافقة والاحتفاظ والحذف](decisions/D7_PRIVACY_POLICY.md) — Proposed؛ بنود المالك والخصوصية/القانون مفتوحة.
 - [المرحلة 71 — تطبيع فهرس ADR والمرشحات المتعارضة](operations/ARCHIVE_RECONCILIATION_STAGE71_ADR_CATALOGUE_NORMALIZATION_2026-11-27.md)
 - [المرحلة 72 — جرد الاعتماديات وجاهزية Dependabot](operations/ARCHIVE_RECONCILIATION_STAGE72_DEPENDABOT_DEPENDENCY_READINESS_2026-11-27.md)
 - [المرحلة 73 — تدقيق تاريخ Git للأسرار وحدود التنفيذ](operations/ARCHIVE_RECONCILIATION_STAGE73_GIT_HISTORY_SECRET_SCAN_BLOCKER_2026-11-27.md)
