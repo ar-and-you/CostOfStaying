@@ -130,7 +130,7 @@ D-08 موثق على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14؛ تشغيل D
 |---|---|---|---|---|---|
 | F-001 | استكمال Gameplay Authorization: concrete Commands وPolicies وHandlers واختبارات الرفض لكل أمر معتمد | مالك المنتج/المعمارية | TBD | OPEN | تقرير المرحلة 78؛ `docs/security/TRUST_BOUNDARIES.md` |
 | F-001-A | مراجعة واكتمال جرد الأوامر والسياسات ومصانع admission ونقاط mutation وbypass candidates | مالك المعمارية؛ المراجع التقني TBD | 2026-11-28 | RESOLVED | اعتماد المراجع البشري على SHA `658a1a2996f75184850648e92f9c89f13941b473`؛ `docs/evidence/F-001_INVENTORY.md` و`docs/evidence/F-001_THREAT_MODEL.md` |
-| F-001-B | مراجعة واعتماد كتالوج أوامر Gameplay المقترح قبل أي Policy/Handler | مالك المنتج | TBD | PENDING_OWNER_APPROVAL | `docs/decisions/F-001_COMMAND_CATALOG.md` — Proposed؛ ينتظر قرار مالك المنتج الموثق |
+| F-001-B | مراجعة واعتماد كتالوج أوامر Gameplay المقترح قبل أي Policy/Handler | مالك المنتج | TBD | PENDING_OWNER_APPROVAL | [كتالوج Proposed](../decisions/F-001_COMMAND_CATALOG.md)؛ [Commit `bf84a80`](https://github.com/ar-and-you/CostOfStaying/commit/bf84a800e5f530ac1b39ccd2901e17b906cdaa15). تحقق ثلاثي على SHA `bf84a800e5f530ac1b39ccd2901e17b906cdaa15`: Docs `46183054597` SUCCESS؛ Core `46183054573` SUCCESS؛ Domain/Python `46183054552` SUCCESS |
 | F-001-C | تعريف Policies وHandlers واختبارات الرفض وإثبات مسارات ingress بعد اعتماد الكتالوج | مالك المعمارية/التنفيذ؛ المالك النهائي TBD | TBD | BLOCKED_PENDING_F-001-B | لا يبدأ قبل موافقة مالك المنتج الموثقة على `docs/decisions/F-001_COMMAND_CATALOG.md` |
 | F-002 | Trusted Gameplay Handler لتسجيل Betrayal، مع عقد معتمد لـActorId↔Player.Id وهوية Match | مالك المنتج/المعمارية | TBD | OPEN | تقرير المرحلة 78؛ `docs/security/TRUST_BOUNDARIES.md` |
 
