@@ -129,9 +129,9 @@ D-08 موثق على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14؛ تشغيل D
 | ID | الموضوع | المالك | تاريخ الاستحقاق | الحالة | مرجع |
 |---|---|---|---|---|---|
 | F-001 | استكمال Gameplay Authorization: concrete Commands وPolicies وHandlers واختبارات الرفض لكل أمر معتمد | مالك المنتج/المعمارية | TBD | OPEN | تقرير المرحلة 78؛ `docs/security/TRUST_BOUNDARIES.md` |
-| F-001-A | مراجعة واكتمال جرد الأوامر والسياسات ومصانع admission ونقاط mutation وbypass candidates | مالك المعمارية؛ المراجع التقني TBD | 2026-11-28 | IN_PROGRESS | `docs/evidence/F-001_INVENTORY.md` و`docs/evidence/F-001_THREAT_MODEL.md` — Draft بانتظار المراجعة البشرية |
-| F-001-B | إعداد كتالوج أوامر Gameplay المقترح وموافقة مالك المنتج قبل أي Policy/Handler | مالك المنتج | TBD | BLOCKED_PENDING_OWNER_REVIEW | لم يُنشأ بعد؛ يعتمد على مراجعة F-001-A |
-| F-001-C | تعريف Policies وHandlers واختبارات الرفض وإثبات مسارات ingress بعد اعتماد الكتالوج | مالك المعمارية/التنفيذ؛ المالك النهائي TBD | TBD | BLOCKED_PENDING_F-001-B | لا يبدأ قبل موافقة مالك المنتج على F-001-B |
+| F-001-A | مراجعة واكتمال جرد الأوامر والسياسات ومصانع admission ونقاط mutation وbypass candidates | مالك المعمارية؛ المراجع التقني TBD | 2026-11-28 | RESOLVED | اعتماد المراجع البشري على SHA `658a1a2996f75184850648e92f9c89f13941b473`؛ `docs/evidence/F-001_INVENTORY.md` و`docs/evidence/F-001_THREAT_MODEL.md` |
+| F-001-B | مراجعة واعتماد كتالوج أوامر Gameplay المقترح قبل أي Policy/Handler | مالك المنتج | TBD | PENDING_OWNER_APPROVAL | `docs/decisions/F-001_COMMAND_CATALOG.md` — Proposed؛ ينتظر قرار مالك المنتج الموثق |
+| F-001-C | تعريف Policies وHandlers واختبارات الرفض وإثبات مسارات ingress بعد اعتماد الكتالوج | مالك المعمارية/التنفيذ؛ المالك النهائي TBD | TBD | BLOCKED_PENDING_F-001-B | لا يبدأ قبل موافقة مالك المنتج الموثقة على `docs/decisions/F-001_COMMAND_CATALOG.md` |
 | F-002 | Trusted Gameplay Handler لتسجيل Betrayal، مع عقد معتمد لـActorId↔Player.Id وهوية Match | مالك المنتج/المعمارية | TBD | OPEN | تقرير المرحلة 78؛ `docs/security/TRUST_BOUNDARIES.md` |
 
 **ملاحظة تقاطع F-001/F-002:** `IBetrayalLedger.TryRecord` و`CoreComposition.BetrayalLedger` مسجلان كـBC-05 في `docs/evidence/F-001_INVENTORY.md` ويجب أن يشملهما إثبات bypass في F-001. إصلاح صلاحية الكتابة (internal/read-only public contract) وتنفيذ Trusted Handler مسؤولية F-002 بعد اعتماد D2 وكتالوج F-001؛ لا يُعد BC-05 مغلقاً بمجرد نقله إلى F-002.

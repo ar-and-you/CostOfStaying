@@ -68,6 +68,7 @@
 
 ## أدلة F-001 وقرارات التفويض
 
+- [F-001 — كتالوج أوامر Gameplay المقترح](decisions/F-001_COMMAND_CATALOG.md) — Proposed؛ بانتظار موافقة مالك المنتج، ولا يجيز تنفيذ Policies/Handlers.
 - [F-001 — جرد أوامر Gameplay والسياسات ومصانع admission](evidence/F-001_INVENTORY.md) — Draft؛ جرد المصدر على SHA المرجعي.
 - [F-001 — نموذج تهديد أوامر Gameplay والتفويض](evidence/F-001_THREAT_MODEL.md) — Draft؛ الجهات الفاعلة وسيناريوهات الرفض المطلوبة.
 
