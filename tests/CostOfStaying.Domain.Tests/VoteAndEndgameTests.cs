@@ -44,6 +44,27 @@ namespace CostOfStaying.Domain.Tests
             Assert.That(match.Votes.Count, Is.EqualTo(3));
         }
 
+
+        [Test]
+        public void Vote_Rejects_Player_No_Longer_Present_In_Match_Roster()
+        {
+            var (match, clock, ids) = CreateFourPlayerMatch();
+            match.Players[ids[3]].Vitality = 0;
+            clock.Advance(1);
+            match.Tick(1);
+
+            Assert.That(match.State, Is.EqualTo(MatchState.VoteOpen));
+            Assert.That(match.Votes[ids[0]], Is.EqualTo(VoteChoice.Abstain));
+
+            // Simulate an out-of-band roster mutation through the currently public collection.
+            Assert.That(match.Players.Remove(ids[0]), Is.True);
+
+            Assert.That(match.CastVote(ids[0], VoteChoice.Yes), Is.False);
+            Assert.That(match.Votes[ids[0]], Is.EqualTo(VoteChoice.Abstain));
+            Assert.That(match.State, Is.EqualTo(MatchState.VoteOpen));
+            Assert.That(match.Outcome, Is.EqualTo(MatchOutcome.None));
+        }
+
         [Test]
         public void Vote_Unanimous_Yes_Ends_As_CollectiveSurrender()
         {
