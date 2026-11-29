@@ -12,7 +12,7 @@
 | Branch protection enabled | FAIL — repository-level protection disabled | `/branches/main`: `protected=false`, `protection.enabled=false`; repository rulesets `[]`; inherited organization rules not verified |
 | Backup created | PARTIAL | Backup branch created; no tag or independent backup |
 | Rollback ready | NOT VERIFIED | Procedures documented; no restore test |
-| Metrics defined | PARTIAL | success-metrics.md defines methods; thresholds needing baseline remain provisional |
+| Metrics defined | PARTIAL | success-metrics.md maps phases 0–17; some thresholds and the revised .NET 10 target require owner acknowledgement |
 | CI baseline captured | YES | Three tracked workflows succeeded on exact baseline SHA |
 
 ## Dry-run scope for this change set
