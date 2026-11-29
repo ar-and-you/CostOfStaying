@@ -47,6 +47,31 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
+        public void RuntimeGameplaySensitivePayload_IsRejectedEvenWhenGenericTypeIsObject()
+        {
+            CoreComposition composition = CoreComposition.Create();
+            var sessions = composition.CreateSessionRegistry(4);
+            var queue = composition.CreateCommandAdmissionQueue<object>(8, 4, 8);
+            ICommandAdmissionService<object> service = composition.CreateCommandAdmissionService(sessions, queue);
+            ISessionLifecycle session = composition.CreateSessionLifecycle(new SessionId(17));
+            Assert.That(sessions.Register(session).IsSuccess, Is.True);
+            Assert.That(session.TryAuthenticate(new ActorId(7)).IsSuccess, Is.True);
+
+            var envelope = new CommandEnvelope<object>(
+                session.SessionId,
+                new CommandSequenceId(1),
+                new ServerTick(0),
+                new SensitiveTestCommand());
+
+            Assert.That(service.TryAdmit(envelope).ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
+            Assert.That(queue.PendingCount, Is.Zero);
+
+            // Also guard the handoff boundary if a caller bypasses the service and writes to the queue.
+            Assert.That(queue.TryEnqueue(envelope).IsSuccess, Is.True);
+            Assert.That(service.TryTakeNext().ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
+        }
+
+        [Test]
         public void GameplaySensitiveCommand_CanOnlyConstructThroughExplicitAuthorizationPolicy()
         {
             CoreComposition composition = CoreComposition.Create();
