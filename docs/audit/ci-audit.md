@@ -21,8 +21,9 @@ No separate `security.yml`, `quality.yml`, `architecture.yml`, `release.yml`, or
 - Workflow permissions are read-only at the top level in the three tracked workflows.
 - Actions are pinned to full commit SHAs in the inspected YAML.
 - Repository metadata reports `admin=false`, `push=true`.
-- Reading `/branches/main/protection` returned 403 Resource not accessible by integration. Current branch protection is therefore **UNKNOWN / NOT VERIFIED** from this connection.
-- No claim is made that required checks, reviews, force-push restrictions, or inherited organization rules are enabled.
+- The readable `GET /branches/main` metadata reports `protected=false` and `protection.enabled=false`; repository-level `/rulesets` returned an empty list. Therefore repository-level branch protection is **CONFIRMED DISABLED** on the inspected baseline.
+- Organization-level or inherited rules cannot be excluded by the repository-level rulesets response. The dedicated branch-protection endpoint returned 403, so detailed settings are not readable through this connection.
+- Required reviews, required checks, and force-push restrictions are therefore not evidenced as enforced on `main`.
 
 ## CI conclusion
 
