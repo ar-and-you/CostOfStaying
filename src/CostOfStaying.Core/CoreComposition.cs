@@ -14,14 +14,20 @@ namespace CostOfStaying.Core
     {
         private readonly IBetrayalLedger _betrayalLedger;
 
-        private CoreComposition()
+        private CoreComposition(MatchId matchId)
         {
-            _betrayalLedger = new BetrayalLedger();
+            if (!matchId.IsValid)
+                throw new ArgumentException("Match identity must be non-zero.", nameof(matchId));
+
+            MatchId = matchId;
+            _betrayalLedger = new BetrayalLedger(matchId);
         }
+
+        public MatchId MatchId { get; }
 
         public IBetrayalLedger BetrayalLedger => _betrayalLedger;
 
-        public static CoreComposition Create() => new CoreComposition();
+        public static CoreComposition Create(MatchId matchId) => new CoreComposition(matchId);
 
         public IVitalityAccount CreateVitalityAccount(ActorId playerId, uint maximum = VitalityAccount.DefaultMaximum)
         {
@@ -30,6 +36,7 @@ namespace CostOfStaying.Core
 
         public IMatchLifecycle CreateMatchLifecycle(MatchId matchId)
         {
+            EnsureMatchScope(matchId);
             return new MatchLifecycle(matchId);
         }
 
@@ -50,6 +57,7 @@ namespace CostOfStaying.Core
 
         public IMatchPlayerRegistry CreateMatchPlayerRegistry(MatchId matchId, int capacity)
         {
+            EnsureMatchScope(matchId);
             return new MatchPlayerRegistry(matchId, capacity);
         }
 
@@ -57,6 +65,13 @@ namespace CostOfStaying.Core
             IMatchLifecycle match,
             IMatchPlayerRegistry players)
         {
+            if (match is null)
+                throw new ArgumentNullException(nameof(match));
+            if (players is null)
+                throw new ArgumentNullException(nameof(players));
+
+            EnsureMatchScope(match.MatchId);
+            EnsureMatchScope(players.MatchId);
             return new MatchRosterSnapshotBuilder(match, players);
         }
 
@@ -82,6 +97,10 @@ namespace CostOfStaying.Core
             CommandAdmissionQueue<TCommand> queue)
         {
             EnsureNotGameplaySensitive<TCommand>();
+            if (players is null)
+                throw new ArgumentNullException(nameof(players));
+
+            EnsureMatchScope(players.MatchId);
             ICommandAdmissionService<TCommand> inner = new CommandAdmissionService<TCommand>(sessions, queue);
             return new MatchCommandAdmissionService<TCommand>(sessions, players, inner);
         }
@@ -93,6 +112,13 @@ namespace CostOfStaying.Core
             CommandAdmissionQueue<TCommand> queue,
             IMatchCommandAuthorizationPolicy<TCommand> policy)
         {
+            if (match is null)
+                throw new ArgumentNullException(nameof(match));
+            if (players is null)
+                throw new ArgumentNullException(nameof(players));
+
+            EnsureMatchScope(match.MatchId);
+            EnsureMatchScope(players.MatchId);
             IMatchCommandAdmissionService<TCommand> admission =
                 CreateMatchCommandAdmissionServiceForAuthorizedPipeline(sessions, players, queue);
             return new MatchCommandAuthorizationService<TCommand>(
@@ -133,6 +159,16 @@ namespace CostOfStaying.Core
             int capacity)
         {
             return new CommandAdmissionQueue<TCommand>(maximumSequenceJump, maximumTrackedSessions, capacity);
+        }
+
+        private void EnsureMatchScope(MatchId matchId)
+        {
+            if (!matchId.IsValid || matchId != MatchId)
+            {
+                throw new ArgumentException(
+                    "Match-scoped resources must use the MatchId owned by this CoreComposition.",
+                    nameof(matchId));
+            }
         }
 
         private static void EnsureNotGameplaySensitive<TCommand>()
