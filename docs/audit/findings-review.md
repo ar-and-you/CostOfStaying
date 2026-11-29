@@ -11,7 +11,7 @@
 | F-004 | Match exposes mutable aggregate collections | Fact + Verified Design Gap | Public Players, Events, ProcessedRequestIds and Votes collections in Match.cs; High |
 | F-005 | Match.cs is a God Object | Hypothesis / Unverified Risk | 600 lines and multiple responsibilities observed; no cohesion/coupling graph; Low |
 | F-006 | Security alerts and full-history secret scan are incomplete | Evidence Missing | Alert endpoints unavailable; no full-history scan evidence on this SHA; High |
-| F-007 | Branch protection state | Evidence Missing | Branch protection endpoint returned 403; repository permission admin=false; High |
+| F-007 | Repository-level branch protection is disabled | Fact + Verified Gap | `GET /branches/main` reports `protected=false` and `protection.enabled=false`; repository `/rulesets` returns `[]`; organization-level inherited rules remain unverified; High |
 | F-008 | Git policy conflict | Fact / Governance Conflict | Committed Direct-to-main policy conflicts with requested task-branch workflow; High |
 | F-009 | No tracked dedicated security/quality/architecture workflows | Fact / Gap | Workflow tree contains three tracked workflows; High |
 | F-010 | Unity/mobile/transport/server/persistence runtime | Evidence Missing | No corresponding project/runtime found in inspected tree; High |
