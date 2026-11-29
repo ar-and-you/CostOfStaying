@@ -60,18 +60,28 @@ namespace CostOfStaying.Core
             return new MatchRosterSnapshotBuilder(match, players);
         }
 
+        /// <summary>
+        /// Creates session-only admission for non-gameplay messages. Commands marked as
+        /// gameplay-sensitive must use the explicit match authorization pipeline instead.
+        /// </summary>
         public ICommandAdmissionService<TCommand> CreateCommandAdmissionService<TCommand>(
             ISessionRegistry sessions,
             CommandAdmissionQueue<TCommand> queue)
         {
+            EnsureNotGameplaySensitive<TCommand>();
             return new CommandAdmissionService<TCommand>(sessions, queue);
         }
 
+        /// <summary>
+        /// Creates membership-only admission for non-gameplay messages. Gameplay-sensitive
+        /// commands require an explicit IMatchCommandAuthorizationPolicy.
+        /// </summary>
         public IMatchCommandAdmissionService<TCommand> CreateMatchCommandAdmissionService<TCommand>(
             ISessionRegistry sessions,
             IMatchPlayerRegistry players,
             CommandAdmissionQueue<TCommand> queue)
         {
+            EnsureNotGameplaySensitive<TCommand>();
             ICommandAdmissionService<TCommand> inner = new CommandAdmissionService<TCommand>(sessions, queue);
             return new MatchCommandAdmissionService<TCommand>(sessions, players, inner);
         }
@@ -84,7 +94,7 @@ namespace CostOfStaying.Core
             IMatchCommandAuthorizationPolicy<TCommand> policy)
         {
             IMatchCommandAdmissionService<TCommand> admission =
-                CreateMatchCommandAdmissionService(sessions, players, queue);
+                CreateMatchCommandAdmissionServiceForAuthorizedPipeline(sessions, players, queue);
             return new MatchCommandAuthorizationService<TCommand>(
                 sessions,
                 match,
@@ -123,6 +133,24 @@ namespace CostOfStaying.Core
             int capacity)
         {
             return new CommandAdmissionQueue<TCommand>(maximumSequenceJump, maximumTrackedSessions, capacity);
+        }
+
+        private static void EnsureNotGameplaySensitive<TCommand>()
+        {
+            if (typeof(IGameplaySensitiveCommand).IsAssignableFrom(typeof(TCommand)))
+            {
+                throw new InvalidOperationException(
+                    "Gameplay-sensitive commands require an explicit match authorization policy.");
+            }
+        }
+
+        private static IMatchCommandAdmissionService<TCommand> CreateMatchCommandAdmissionServiceForAuthorizedPipeline<TCommand>(
+            ISessionRegistry sessions,
+            IMatchPlayerRegistry players,
+            CommandAdmissionQueue<TCommand> queue)
+        {
+            ICommandAdmissionService<TCommand> inner = new CommandAdmissionService<TCommand>(sessions, queue);
+            return new MatchCommandAdmissionService<TCommand>(sessions, players, inner);
         }
     }
 }
