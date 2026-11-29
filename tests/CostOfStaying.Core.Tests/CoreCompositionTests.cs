@@ -249,6 +249,36 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
+        public void CreateMatchCommandAdmissionService_RejectsPlayersFromDifferentComposition()
+        {
+            CoreComposition composition = CoreComposition.Create(new MatchId(1));
+            CoreComposition otherComposition = CoreComposition.Create(new MatchId(2));
+            var sessions = composition.CreateSessionRegistry(4);
+            IMatchPlayerRegistry otherPlayers = otherComposition.CreateMatchPlayerRegistry(new MatchId(2), 4);
+            var queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 8);
+
+            Assert.Throws<System.ArgumentException>(() =>
+                composition.CreateMatchCommandAdmissionService(sessions, otherPlayers, queue));
+        }
+
+        [Test]
+        public void CreateMatchCommandPayloadValidationService_RejectsAuthorizationFromDifferentComposition()
+        {
+            CoreComposition composition = CoreComposition.Create(new MatchId(1));
+            CoreComposition otherComposition = CoreComposition.Create(new MatchId(2));
+            var sessions = otherComposition.CreateSessionRegistry(4);
+            IMatchLifecycle match = otherComposition.CreateMatchLifecycle(new MatchId(2));
+            IMatchPlayerRegistry players = otherComposition.CreateMatchPlayerRegistry(new MatchId(2), 4);
+            var queue = otherComposition.CreateCommandAdmissionQueue<string>(8, 4, 8);
+            IMatchCommandAuthorizationService<string> authorization =
+                otherComposition.CreateMatchCommandAuthorizationService(
+                    sessions, match, players, queue, new AllowAllTestPolicy());
+
+            Assert.Throws<System.ArgumentException>(() =>
+                composition.CreateMatchCommandPayloadValidationService(authorization, new AllowAllTestValidator()));
+        }
+
+        [Test]
         public void CreateSessionCleanupService_UsesProvidedDependencies()
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(1));
