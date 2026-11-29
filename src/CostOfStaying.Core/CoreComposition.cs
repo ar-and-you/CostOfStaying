@@ -133,6 +133,10 @@ namespace CostOfStaying.Core
             IMatchCommandAuthorizationService<TCommand> authorization,
             ICommandPayloadValidator<TCommand> validator)
         {
+            if (authorization is null)
+                throw new ArgumentNullException(nameof(authorization));
+
+            EnsureMatchScope(authorization.MatchId);
             return new MatchCommandPayloadValidationService<TCommand>(authorization, validator);
         }
 
