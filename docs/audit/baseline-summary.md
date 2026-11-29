@@ -26,8 +26,9 @@
 **NO-GO for Phase 1 implementation at this point.**
 
 Blocking items:
+
 1. Findings approval statuses have not yet been assigned by the owner.
-2. Branch protection/repository rules cannot be verified by this connection.
+2. Repository-level `main` protection is confirmed disabled (`protected=false`, `protection.enabled=false`, repository rulesets `[]`); inherited organization rules and detailed protection settings remain unverified by this connection.
 3. The policy conflict has an owner-approved resolution recorded in PR #3, including preservation of historical GOV-01; it is not yet merged, so the baseline `main` policy remains Direct-to-main until the PR is accepted.
 4. Backup tag creation is not supported by the available GitHub write actions; a backup branch can be created but is not an independent backup.
 5. Rollback tests have not yet been run.
