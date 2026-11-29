@@ -1,7 +1,7 @@
 # Baseline Summary and Phase 0 Decision
 
 **Baseline SHA:** `0deea09e0a0dabe6fd70cdd6189a6d1140978042`  
-**Audit date:** 2026-11-30
+**Evidence collection date:** 2026-11-30 (UTC+02:00; equivalent to 2026-11-29 UTC timestamps).
 
 ## Verified baseline
 
@@ -27,7 +27,7 @@
 
 Blocking items:
 
-1. Findings approval statuses have not yet been assigned by the owner.
+1. Finding F-008 has an owner disposition of **Approved With Changes** for the task-branch/PR workflow only, recorded in [the dated governance resolution](../governance/GIT_POLICY_RESOLUTION.md#قرار-مالك-المشروع-اللاحق--اعتماد-task-branch--pull-request). Dispositions for F-001–F-007 and F-009–F-013 remain TBD; TBD is not approval or closure.
 2. Repository-level `main` protection is confirmed disabled (`protected=false`, `protection.enabled=false`, repository rulesets `[]`); inherited organization rules and detailed protection settings remain unverified by this connection.
 3. The policy conflict has an owner-approved resolution recorded in PR #3, including preservation of historical GOV-01; it is not yet merged, so the baseline `main` policy remains Direct-to-main until the PR is accepted.
 4. Backup tag creation is not supported by the available GitHub write actions; a backup branch can be created but is not an independent backup.
