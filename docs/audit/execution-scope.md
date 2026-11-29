@@ -20,7 +20,7 @@ CI configuration is treated as Medium rather than automatically Safe because it 
 
 ## Branch and merge policy
 
-The owner requested task branches. This audit is on `audit/phase-0-baseline`; `audit-baseline-backup` is a recovery pointer. The committed `GIT_POLICY_RESOLUTION.md` still says Direct-to-main. This conflict must be resolved in the governing policy before merging; branch creation alone does not amend policy.
+The owner explicitly approved task branches and Pull Requests for future work; the policy amendment is recorded in PR #3, with historical GOV-01 preserved. The baseline `main` branch still contains the prior Direct-to-main policy until PR #3 is accepted. This audit is on `audit/phase-0-baseline`; `audit-baseline-backup` is a recovery pointer.
 
 No force-push, history rewrite, deletion of main, or bypass of protection is allowed.
 
