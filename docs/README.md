@@ -201,3 +201,25 @@
 - [جرد ملفات main الحية المحدّث — لقطة c4d333، 2026-11-26](archive/LIVE_MAIN_FILE_INVENTORY_2026-11-26_C4D333.tsv)
 
 ملفات `docs/archive/` مواد تاريخية لا تمثل سياسة نافذة أو دليلاً على حالة `main` الحالية. لا تُستورد سجلات ADR منها إلى `docs/adr/` دون مراجعة وقرار موثق.
+
+## Audit baseline and execution controls
+
+- [Repository inventory](audit/repository-inventory.md)
+- [Build and test baseline](audit/build-baseline.md)
+- [Framework audit](audit/framework-audit.md)
+- [Dependency audit](audit/dependency-audit.md)
+- [Test audit](audit/test-audit.md)
+- [CI audit](audit/ci-audit.md)
+- [Documentation audit](audit/documentation-audit.md)
+- [Architecture baseline](audit/architecture-baseline.md)
+- [Initial risk register](audit/risk-register-initial.md)
+- [Baseline summary and Phase 0 decision](audit/baseline-summary.md)
+- [Findings review](audit/findings-review.md)
+- [Findings approval](audit/findings-approval.md)
+- [Approved work register](audit/approved-work-items.md)
+- [Execution scope and change safety](audit/execution-scope.md)
+- [Success metrics](audit/success-metrics.md)
+- [Rollback validation](audit/rollback-validation.md)
+- [Backup baseline](audit/backup-baseline.md)
+- [Change impact matrix](audit/change-impact-matrix.md)
+- [Execution readiness / Go-No-Go](audit/execution-readiness.md)
