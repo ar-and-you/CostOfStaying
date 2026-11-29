@@ -149,7 +149,7 @@ namespace CostOfStaying.Core
             IMatchPlayerRegistry players,
             CommandAdmissionQueue<TCommand> queue)
         {
-            ICommandAdmissionService<TCommand> inner = new CommandAdmissionService<TCommand>(sessions, queue);
+            ICommandAdmissionService<TCommand> inner = new CommandAdmissionService<TCommand>(sessions, queue, allowGameplaySensitiveCommands: true);
             return new MatchCommandAdmissionService<TCommand>(sessions, players, inner);
         }
     }
