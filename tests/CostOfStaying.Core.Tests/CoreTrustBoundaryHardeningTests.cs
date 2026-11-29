@@ -109,7 +109,8 @@ namespace CostOfStaying.Core.Tests
             CoreComposition composition = CoreComposition.Create(new MatchId(42));
             Assert.That(composition.BetrayalLedger, Is.Not.Null);
             Assert.That(composition.BetrayalLedger.GetType(), Is.EqualTo(typeof(BetrayalLedger)));
-            Assert.That(typeof(IBetrayalLedger).GetMethods(), Has.Length.EqualTo(1));
+            Assert.That(typeof(IBetrayalLedger).GetMethods(), Has.Length.EqualTo(2));
+            Assert.That(typeof(IBetrayalLedger).GetProperty(nameof(IBetrayalLedger.MatchId)), Is.Not.Null);
         }
     }
 }
