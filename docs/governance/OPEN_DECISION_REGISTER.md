@@ -83,7 +83,7 @@ D-08 موثق على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14؛ تشغيل D
 
 - SessionRegistry وMatchPlayerRegistry وConnectionSessionRegistry وCommandAdmissionQueue وCommandSequenceTracker محدودة بسعات صريحة من host.
 - BetrayalLedger._events غير محدود، و_scores لا يملك سقفاً مستقلاً؛ exact replay behavior يعتمد على سجل الأحداث.
-- لا global active-match cap في CoreComposition، ولا payload size limit داخل TCommand. Create() لا يستقبل MatchId ولا يفرض instance-per-match؛ composition واحد قد يشارك BetrayalLedger بين عدة MatchIds إذا أسيء استخدامه.
+- لا global active-match cap في CoreComposition، ولا payload size limit داخل TCommand. عولجت فجوة عزل النطاق F-004: Create(MatchId) إلزامي، والـcomposition والـBetrayalLedger يحملان MatchId ثابتاً، ومصانع موارد المباراة ترفض أي MatchId مختلف. يظل host مسؤولاً عن حد عدد compositions النشطة.
 - يلزم host roster/authority validation قبل BetrayalLedger.TryRecord، مع سياسة event retention وmatch concurrency قبل الإنتاج.
 
 
@@ -133,6 +133,7 @@ D-08 موثق على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14؛ تشغيل D
 | F-001-B | مراجعة واعتماد كتالوج أوامر Gameplay المقترح قبل أي Policy/Handler | مالك المنتج | TBD | PENDING_OWNER_APPROVAL | [كتالوج Proposed](../decisions/F-001_COMMAND_CATALOG.md)؛ [Commit `bf84a80`](https://github.com/ar-and-you/CostOfStaying/commit/bf84a800e5f530ac1b39ccd2901e17b906cdaa15). تحقق ثلاثي على SHA `bf84a800e5f530ac1b39ccd2901e17b906cdaa15`: Docs `46183054597` SUCCESS؛ Core `46183054573` SUCCESS؛ Domain/Python `46183054552` SUCCESS |
 | F-001-C | تعريف Policies وHandlers واختبارات الرفض وإثبات مسارات ingress بعد اعتماد الكتالوج | مالك المعمارية/التنفيذ؛ المالك النهائي TBD | TBD | BLOCKED_PENDING_F-001-B | لا يبدأ قبل موافقة مالك المنتج الموثقة على `docs/decisions/F-001_COMMAND_CATALOG.md` |
 | F-002 | Trusted Gameplay Handler لتسجيل Betrayal، مع عقد معتمد لـActorId↔Player.Id وهوية Match | مالك المنتج/المعمارية | TBD | OPEN | تقرير المرحلة 78؛ `docs/security/TRUST_BOUNDARIES.md` |
+| F-004 | Structural MatchId isolation for CoreComposition and BetrayalLedger | مالك المعمارية | 2026-11-30 | IMPLEMENTED_PENDING_EXACT_SHA_CI | `CoreComposition.Create(MatchId)`؛ `BetrayalLedger.MatchId`؛ NUnit cross-match rejection/isolation tests; PR pending exact-SHA CI |
 
 **ملاحظة تقاطع F-001/F-002:** `IBetrayalLedger.TryRecord` و`CoreComposition.BetrayalLedger` مسجلان كـBC-05 في `docs/evidence/F-001_INVENTORY.md` ويجب أن يشملهما إثبات bypass في F-001. إصلاح صلاحية الكتابة (internal/read-only public contract) وتنفيذ Trusted Handler مسؤولية F-002 بعد اعتماد D2 وكتالوج F-001؛ لا يُعد BC-05 مغلقاً بمجرد نقله إلى F-002.
 | F-003 | قرار retention لكل مخزن وربطه بدورة حياة المباراة وإعادة التشغيل وإعادة التشغيل الحرفي؛ مكمل لـD-04 وليس بديلاً عنه | مالك المنتج/التشغيل | TBD | OPEN | D-04؛ `docs/security/GIT_HISTORY_SCAN_PLAN.md` (للفحص التاريخي فقط) |
