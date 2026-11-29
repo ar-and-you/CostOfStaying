@@ -11,7 +11,7 @@
 | R-04 | Match aggregate exposes mutable collections | Verified Design Gap / Encapsulation Risk | High | Consumer inventory and API compatibility review |
 | R-05 | Match.cs God Object claim | Unverified Risk | Low | Measure cohesion/coupling before any refactor |
 | R-06 | Security alert inboxes and full-history secret scan are not verified | Evidence Missing | High | Authorized alert review and full-ref scan |
-| R-07 | Main branch protection cannot be read through current integration (403) | Evidence Missing / Operational Blocker | High | Owner/admin verification required |
+| R-07 | `main` reports `protected=false`, `protection.enabled=false`, and repository rulesets are empty; organization-level inherited rules remain unverified | Verified Gap / Operational Blocker | High | Repository administrator must enable and verify protections |
 | R-08 | Current Git policy conflicts with requested task-branch execution model | Governance Conflict / Design Risk | High | Explicitly reconcile policy documents before merge |
 | R-09 | No tracked dedicated security/quality/architecture workflows | Verified Gap (inventory only) | High | Decide required controls based on risk, avoid workflow proliferation |
 | R-10 | No Unity/mobile/transport/server/persistence implementation found in inspected tree | Evidence Missing / Scope Gap | High | Keep these capabilities out of production claims until implemented and tested |
