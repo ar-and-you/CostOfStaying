@@ -9,7 +9,7 @@
 | Findings reviewed | COMPLETE (classification) | findings-review.md |
 | Findings approved | BLOCKED | Owner dispositions remain TBD |
 | Work register ready | PARTIAL | Audit documentation authorized; remediation items not approved |
-| Branch protection enabled | UNKNOWN | API returned 403; admin=false |
+| Branch protection enabled | FAIL — repository-level protection disabled | `/branches/main`: `protected=false`, `protection.enabled=false`; repository rulesets `[]`; inherited organization rules not verified |
 | Backup created | PARTIAL | Backup branch created; no tag or independent backup |
 | Rollback ready | NOT VERIFIED | Procedures documented; no restore test |
 | Metrics defined | PARTIAL | success-metrics.md defines methods; thresholds needing baseline remain provisional |
