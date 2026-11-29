@@ -20,7 +20,7 @@ The live `main` branch is authoritative for current files and history. The conso
 
 The owner has superseded the 2026-11-29 Direct-to-main instruction for future work by the execution decision recorded in `docs/governance/GIT_POLICY_RESOLUTION.md` (2026-11-30). Use one task branch per approved Epic/change set and submit a Pull Request to `main`; direct commits to `main` are not permitted. Never force-push, delete `main`, replace `.git`, or bypass repository protections.
 
-Branch protection is currently UNKNOWN / NOT VERIFIED through the available GitHub connection. Therefore, PR creation and CI review may proceed, but merging is blocked until a repository administrator verifies and enables the required protections. Required checks must use the actual workflow job names recorded in the PR's exact-SHA checks. The historical PR #2 remains closed/unmerged and is not reopened by this policy change.
+Repository-level protection for `main` is currently **CONFIRMED DISABLED**: GitHub branch metadata reports `protected=false` and `protection.enabled=false`, and repository-level rulesets are empty. Organization-level inherited rules remain unverified. PR creation and CI review may proceed, but merging is blocked until a repository administrator enables and verifies the required protections. Required checks must use the actual workflow job names recorded in the PR's exact-SHA checks. The historical PR #2 remains closed/unmerged and is not reopened by this policy change.
 
 The archived ADR-028 proposal is not automatically accepted or imported; this owner instruction governs the task-branch/PR execution process only.
 
