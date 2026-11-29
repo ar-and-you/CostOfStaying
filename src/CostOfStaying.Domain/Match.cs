@@ -377,7 +377,9 @@ namespace CostOfStaying.Domain
                 return false;
             if (!Votes.ContainsKey(playerId))
                 return false;
-            if (Players.TryGetValue(playerId, out Player? player) && player.State != PlayerState.Alive)
+            // The electorate snapshot does not replace current roster/state validation.
+            // Reject stale voters if the public roster was modified outside the aggregate.
+            if (!Players.TryGetValue(playerId, out Player? player) || player.State != PlayerState.Alive)
                 return false;
 
             double now = Clock.NowSeconds;
