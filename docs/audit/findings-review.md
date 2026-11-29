@@ -17,6 +17,7 @@
 | F-010 | Unity/mobile/transport/server/persistence runtime | Evidence Missing | No corresponding project/runtime found in inspected tree; High |
 | F-011 | No accepted ADRs in docs/adr | Fact / Governance Gap | ADR README and template state none accepted; High |
 | F-012 | Coverage and mutation baselines | Evidence Missing | No coverage/mutation artifacts in exact-SHA tracked CI; High |
+| F-013 | Proposed Phase 1 target net8.0 is out of support | Fact + Verified Platform Lifecycle Risk | Microsoft support policy: .NET 8 ended support 2026-11-10; .NET 10 is LTS through 2028-11-14; High |
 
 ## Explicit assumptions
 
