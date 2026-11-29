@@ -13,7 +13,7 @@ namespace CostOfStaying.Core.Tests
         [Test]
         public void Record_IncrementsOnlyTheActorScore()
         {
-            var ledger = new BetrayalLedger();
+            var ledger = new BetrayalLedger(new MatchId(1));
             bool recorded = ledger.TryRecord(CreateEvent(1, 10, 20, 100));
             Assert.That(recorded, Is.True);
             Assert.That(ledger.ScoreFor(new ActorId(10)), Is.EqualTo(1UL));
@@ -23,7 +23,7 @@ namespace CostOfStaying.Core.Tests
         [Test]
         public void ExactReplay_ReturnsFalseAndDoesNotIncrementAgain()
         {
-            var ledger = new BetrayalLedger();
+            var ledger = new BetrayalLedger(new MatchId(1));
             BetrayalEvent entry = CreateEvent(7, 10, 20, 100);
             Assert.That(ledger.TryRecord(entry), Is.True);
             Assert.That(ledger.TryRecord(entry), Is.False);
@@ -33,7 +33,7 @@ namespace CostOfStaying.Core.Tests
         [Test]
         public void ExactOldReplay_AfterNewerEventReturnsFalse()
         {
-            var ledger = new BetrayalLedger();
+            var ledger = new BetrayalLedger(new MatchId(1));
             BetrayalEvent first = CreateEvent(7, 10, 20, 100);
             BetrayalEvent second = CreateEvent(8, 10, 21, 101);
             Assert.That(ledger.TryRecord(first), Is.True);
@@ -45,7 +45,7 @@ namespace CostOfStaying.Core.Tests
         [Test]
         public void ReusedSequenceWithDifferentPayload_ThrowsWithoutMutation()
         {
-            var ledger = new BetrayalLedger();
+            var ledger = new BetrayalLedger(new MatchId(1));
             ledger.TryRecord(CreateEvent(7, 10, 20, 100));
             Assert.Throws<InvalidOperationException>(() => ledger.TryRecord(CreateEvent(7, 11, 20, 100)));
             Assert.That(ledger.ScoreFor(new ActorId(10)), Is.EqualTo(1UL));
@@ -55,7 +55,7 @@ namespace CostOfStaying.Core.Tests
         [Test]
         public void SequenceMustBeStrictlyIncreasing()
         {
-            var ledger = new BetrayalLedger();
+            var ledger = new BetrayalLedger(new MatchId(1));
             ledger.TryRecord(CreateEvent(8, 10, 20, 100));
             Assert.Throws<InvalidOperationException>(() => ledger.TryRecord(CreateEvent(7, 10, 21, 101)));
             Assert.That(ledger.ScoreFor(new ActorId(10)), Is.EqualTo(1UL));
@@ -64,7 +64,7 @@ namespace CostOfStaying.Core.Tests
         [Test]
         public void SameTickEventsAreAllowedWhenSequenceIncreases()
         {
-            var ledger = new BetrayalLedger();
+            var ledger = new BetrayalLedger(new MatchId(1));
             Assert.That(ledger.TryRecord(CreateEvent(1, 10, 20, 100)), Is.True);
             Assert.That(ledger.TryRecord(CreateEvent(2, 10, 21, 100)), Is.True);
             Assert.That(ledger.ScoreFor(new ActorId(10)), Is.EqualTo(2UL));
@@ -73,7 +73,7 @@ namespace CostOfStaying.Core.Tests
         [Test]
         public void ServerTickDoesNotDefineLedgerOrdering()
         {
-            var ledger = new BetrayalLedger();
+            var ledger = new BetrayalLedger(new MatchId(1));
             Assert.That(ledger.TryRecord(CreateEvent(1, 10, 20, 100)), Is.True);
             Assert.That(ledger.TryRecord(CreateEvent(2, 10, 21, 50)), Is.True);
             Assert.That(ledger.ScoreFor(new ActorId(10)), Is.EqualTo(2UL));
@@ -106,7 +106,7 @@ namespace CostOfStaying.Core.Tests
         [Test]
         public void Ledger_RejectsDefaultEventStruct()
         {
-            var ledger = new BetrayalLedger();
+            var ledger = new BetrayalLedger(new MatchId(1));
             Assert.Throws<ArgumentException>(() => ledger.TryRecord(default));
             Assert.That(ledger.ScoreFor(new ActorId(10)), Is.Zero);
         }
@@ -114,14 +114,14 @@ namespace CostOfStaying.Core.Tests
         [Test]
         public void ScoreFor_RejectsInvalidActorId()
         {
-            var ledger = new BetrayalLedger();
+            var ledger = new BetrayalLedger(new MatchId(1));
             Assert.Throws<ArgumentException>(() => ledger.ScoreFor(new ActorId(0)));
         }
 
         [Test]
         public void MaximumSequenceCanBeRecorded()
         {
-            var ledger = new BetrayalLedger();
+            var ledger = new BetrayalLedger(new MatchId(1));
             Assert.That(ledger.TryRecord(CreateEvent(ulong.MaxValue, 10, 20, 1)), Is.True);
             Assert.That(ledger.ScoreFor(new ActorId(10)), Is.EqualTo(1UL));
         }
@@ -129,7 +129,7 @@ namespace CostOfStaying.Core.Tests
         [Test]
         public void DifferentEventsWithOppositeDirectionAreDistinct()
         {
-            var ledger = new BetrayalLedger();
+            var ledger = new BetrayalLedger(new MatchId(1));
             Assert.That(ledger.TryRecord(CreateEvent(1, 10, 20, 1)), Is.True);
             Assert.That(ledger.TryRecord(CreateEvent(2, 20, 10, 1)), Is.True);
             Assert.That(ledger.ScoreFor(new ActorId(10)), Is.EqualTo(1UL));
