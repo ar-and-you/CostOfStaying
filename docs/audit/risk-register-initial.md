@@ -17,6 +17,7 @@
 | R-10 | No Unity/mobile/transport/server/persistence implementation found in inspected tree | Evidence Missing / Scope Gap | High | Keep these capabilities out of production claims until implemented and tested |
 | R-11 | No accepted ADR records currently present in docs/adr | Verified Gap | High | Import decisions individually only after owner approval |
 | R-12 | Coverage and mutation baselines are absent from current CI evidence | Evidence Missing | High | Establish baseline before choosing thresholds |
+| R-13 | Domain test lane and proposed Phase 1 target use out-of-support .NET 8 | Verified Platform Lifecycle Risk | High | Revise target to .NET 10 LTS after owner acknowledgement; retain netstandard2.1 production libraries pending compatibility evidence |
 
 ## Already resolved / protected from accidental reopening
 
