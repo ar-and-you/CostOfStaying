@@ -1,3 +1,5 @@
+using System;
+
 namespace CostOfStaying.Domain
 {
     /// <summary>
@@ -17,17 +19,37 @@ namespace CostOfStaying.Domain
 
         public ManualClock(double startSeconds = 0.0)
         {
+            if (!IsFinite(startSeconds) || startSeconds < 0)
+                throw new ArgumentOutOfRangeException(nameof(startSeconds), startSeconds, "Must be finite and non-negative.");
+
             NowSeconds = startSeconds;
         }
 
+        /// <summary>Advances elapsed time without permitting invalid or backward movement.</summary>
         public void Advance(double deltaSeconds)
         {
-            NowSeconds += deltaSeconds;
+            if (!IsFinite(deltaSeconds) || deltaSeconds < 0)
+                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "Must be finite and non-negative.");
+
+            double nextSeconds = NowSeconds + deltaSeconds;
+            if (!IsFinite(nextSeconds))
+                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "Advance would produce a non-finite clock value.");
+
+            NowSeconds = nextSeconds;
         }
 
+        /// <summary>Sets elapsed time to a finite value that is not earlier than the current time.</summary>
         public void Set(double seconds)
         {
+            if (!IsFinite(seconds) || seconds < NowSeconds)
+                throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "Must be finite and monotonic.");
+
             NowSeconds = seconds;
+        }
+
+        private static bool IsFinite(double value)
+        {
+            return !double.IsNaN(value) && !double.IsInfinity(value);
         }
     }
 
