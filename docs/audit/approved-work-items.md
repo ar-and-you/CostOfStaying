@@ -7,7 +7,7 @@
 | AUDIT-001 | Create read-only repository baseline reports | P1 | Low | Implemented on audit branch | Revert audit documentation commit |
 | AUDIT-002 | Classify findings and prepare owner approval register | P1 | Low | Prepared; owner decisions pending | Revert documentation commit |
 | AUDIT-003 | Define execution safety, impact, metrics and readiness gates | P1 | Low | Prepared; owner review pending | Revert documentation commit |
-| GOV-001 | F-008: supersede Direct-to-main for future work; require task branches, PRs, budget and exact-SHA CI | P1 | Governance / operational | Approved With Changes; PR #3 open; CI checks passing on latest reviewed head except CodeQL still running at last check | Revert the five policy-document commits; preserve historical GOV-01 text |
+| GOV-001 | F-008: supersede Direct-to-main for future work; require task branches, PRs, budget and exact-SHA CI | P1 | Governance / operational | Approved With Changes; PR #3 open; Domain/Python, Core, Documentation Governance and CodeQL passed on head `3cb3d9255194026eedab4f24da87bed1ef6125b3`; Codacy reports action_required | Revert the five policy-document commits; preserve historical GOV-01 text |
 
 ## Not authorized
 
