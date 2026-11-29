@@ -11,7 +11,7 @@
 | البوابة | الحالة | الدليل/المتبقي |
 |---|---|---|
 | D0 — توثيق مسارات الشبكة والخادم كتوجهات مقترحة | COMPLETE | ROADMAP يصف Unity/network/server كمسارات مستقبلية لا كتنفيذ قائم |
-| D1 — مصالحة واعتماد ADR catalogue | OPEN_OWNER_DECISION | لا توجد ADR مقبولة في docs/adr؛ تعارض ADR-005 وفجوة ADR-024 ومرشحات أخرى موثقة في المرحلة 22 |
+| D1 — مصالحة واعتماد ADR catalogue | CLOSED_RECONCILED | اعتمد المالك قواعد المصالحة في `docs/adr/README.md`: إبقاء ADR-005 الأولى كأرشيف مستبدل، وإعادة ترقيم نسخة Core executable boundary فقط عند استيراد مستقبلي، وحجز ADR-024 كفجوة، وعدم استيراد أي ADR حالياً؛ الأرشيف محفوظ دون حذف. لا يعني الإغلاق قبول ADR أو مرشح. |
 | D2 — عقد Domain/Core وVitality/lifecycle | OPEN_OWNER_DECISION | مصفوفة توافق المرحلة 58 جاهزة؛ لا mapping معتمد ولا ترحيل |
 | D3 — branch protection وسياسة الفروع | BLOCKED_BY_EVIDENCE_AND_OWNER | قراءة 2026-11-22 تاريخية؛ endpoint أعاد 403 في 2026-11-26؛ الحالة الحالية UNKNOWN، ولا تغيير إعدادات دون قرار |
 | D4 — قرارات المنتج D-R1..D-R7 | OPEN_OWNER_DECISION | جميع القرارات أدناه مفتوحة |
@@ -20,8 +20,8 @@
 
 تنبيه المرحلة 68: payload validator ينفذ قبل auth admission، لذا يجب أن يبقى bounded/synchronous/no-I/O؛ raw frame/serializer quotas وموثوقية ReceivedAt/ServerTick مسؤولية host قبل استدعاء Core.
 | D6 — hosting/operations | OPEN_OWNER_DECISION | لا اختيار مزود أو نموذج نشر أو server runtime |
-| D7 — consent/privacy/retention protocol | OPEN_OWNER_DECISION | لا بروتوكول موافقة/احتفاظ/حذف معتمد لجلسات بشرية |
-| D8 — 10 جلسات بشرية وقرار القواعد/التوازن | BLOCKED_ON_HUMAN_PLAYTEST | سجلات المحاكاة العشرة لا تحتسب جلسات بشرية؛ راجع PLAYTEST_PLAN والمرحلة 24 |
+| D7 — consent/privacy/retention protocol | APPROVED (LIMITED SCOPE) | اعتمد المالك: معرفات جلسات عشوائية دون اسم حقيقي أو بريد؛ حذف طلبات المشاركين والتحقق منها خلال 14 يوماً كحد أقصى؛ السماح بالاحتفاظ بسجلات لعب مجهولة الهوية بصورة غير قابلة للعكس للتحليل والبحث. بقية مسائل الخصوصية/القانون/التشغيل تظل مفتوحة كما هو موضح في D7. |
+| D8 — 10 جلسات بشرية وقرار القواعد/التوازن | READY_FOR_DRAFTING | رُفع حجب إعداد مسودة D8 بعد اعتماد نطاق D7. لا يعني ذلك السماح ببدء جلسات بشرية أو جمع بيانات قبل تجهيز آليات الموافقة/الانسحاب/الحذف والتحقق منها واستكمال مراجعات الخصوصية والقانون ذات الصلة. سجلات المحاكاة لا تحتسب جلسات بشرية. |
 | D9 — pre-production exit criteria | OPEN | لا توجد حزمة قبول نهائية تثبت جاهزية الإنتاج |
 
 ## 2. قرارات المنتج D-R1–D-R7
@@ -75,7 +75,7 @@ D-08 موثق على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14؛ تشغيل D
 | 019 Match authorization boundary | Generic fail-closed service implemented | لا command-specific gameplay policies معتمدة |
 | 020 Typed payload validation | Generic validator gate implemented | لا concrete gameplay DTOs ولا raw frame/serializer quotas داخل Core |
 
-**حالة D1:** OPEN_OWNER_DECISION. بعض نسخ ADR-008..014 تصف APPROVED بموجب ADR-027 داخل الأرشيف، لكن لا توجد سجلات ADR مقبولة في docs/adr على main. لا تُعامل هذه الحالة الأرشيفية كاعتماد نافذ.
+**حالة D1:** CLOSED_RECONCILED. لا توجد سجلات ADR مقبولة في `docs/adr` على `main`؛ الإغلاق يثبت قواعد المصالحة والفهرسة فقط. بعض نسخ ADR-008..014 تصف APPROVED بموجب ADR-027 داخل الأرشيف، لكن لا تُعامل هذه الحالة الأرشيفية كاعتماد نافذ.
 
 ## 5. عقد Queue admission وتنظيف Session
 
@@ -138,7 +138,7 @@ D-08 موثق على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14؛ تشغيل D
 | F-003 | قرار retention لكل مخزن وربطه بدورة حياة المباراة وإعادة التشغيل وإعادة التشغيل الحرفي؛ مكمل لـD-04 وليس بديلاً عنه | مالك المنتج/التشغيل | TBD | OPEN | D-04؛ `docs/security/GIT_HISTORY_SCAN_PLAN.md` (للفحص التاريخي فقط) |
 | DOC-01 | تسجيل وثيقة المرحلة 78 في فهرس docs وإزالة orphan الذي تسبب في فشل Docs Governance | مالك الحوكمة | 2026-11-28 | RESOLVED | Docs Governance run 46146903123: success على SHA cfa54fcdb415fdd2e4b2298d8ae56265d926bc26 |
 | DOC-02 | إنشاء بيان متابعة جديد ببصمات فعلية، دون تعديل MANIFEST.json أو SHA256SUMS.txt التاريخيين | مالك الحوكمة | 2026-11-28 | RESOLVED | `docs/operations/FOLLOWUP_MANIFEST_2026-11-28.md`؛ بصمات SHA-256 مسجلة، والملف التاريخي لم يُمسّ |
-| GOV-01 | حسم التعارض الظاهري بين سياسة Direct-to-main ووجود PR #2؛ السياسة الحالية لا تتغير بهذه الإضافة | مالك المشروع | TBD | OPEN | `docs/governance/GIT_POLICY_RESOLUTION.md` |
+| GOV-01 | اعتماد سياسة Direct-to-main وحسم PR #2 | مالك المشروع | 2026-11-29 | CLOSED | اعتمد المالك استمرار Direct-to-main، وحظر Force Push وإعادة كتابة التاريخ، وإلزامية نجاح Documentation Governance وCore CI (.NET 10) وDomain and Python CI على SHA كل commit؛ أُغلق PR #2 دون دمج. لا يتضمن القرار تغيير إعدادات الحماية في GitHub. |
 
 **حجز المعرفات:** D-09 محجوز لبوابة معايير الخروج من مرحلة ما قبل الإنتاج (Pre-production exit criteria) كما هو مسجل في قسم بوابات التنفيذ D0–D9 أعلاه؛ لا يُعاد استخدامه. D-10 مخصص لتحذيرات XML documentation في Domain.
 
