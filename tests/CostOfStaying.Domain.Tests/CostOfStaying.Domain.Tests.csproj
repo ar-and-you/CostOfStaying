@@ -17,7 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\\..\\src\\CostOfStaying.Domain\\CostOfStaying.Domain.csproj" />
+    <ProjectReference Include="..\..\src\CostOfStaying.Domain\CostOfStaying.Domain.csproj" />
   </ItemGroup>
 
 </Project>
