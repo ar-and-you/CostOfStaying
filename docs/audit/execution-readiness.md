@@ -18,6 +18,7 @@
 ## Dry-run scope for this change set
 
 Documentation-only files:
+
 - Ten Phase 0 baseline reports.
 - Findings review, findings approval, approved work register.
 - Execution scope and success metrics.
