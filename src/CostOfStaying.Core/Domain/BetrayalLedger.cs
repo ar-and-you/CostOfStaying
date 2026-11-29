@@ -49,6 +49,7 @@ namespace CostOfStaying.Core.Domain
     /// <summary>
     /// In-memory, single-writer primitive. The server application layer owns sequencing
     /// and must serialize calls; this class intentionally provides no threading or persistence.
+    /// Its mutation method is assembly-internal until the trusted handler is implemented.
     /// </summary>
     public sealed class BetrayalLedger : IBetrayalLedger
     {
@@ -72,7 +73,7 @@ namespace CostOfStaying.Core.Domain
             return _scores.TryGetValue(actorId, out ulong score) ? score : 0UL;
         }
 
-        public bool TryRecord(BetrayalEvent betrayalEvent)
+        internal bool TryRecord(BetrayalEvent betrayalEvent)
         {
             // A default struct can bypass BetrayalEvent's validating constructor.
             if (!betrayalEvent.IsValid)

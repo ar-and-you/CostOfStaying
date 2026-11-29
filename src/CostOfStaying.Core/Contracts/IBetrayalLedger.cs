@@ -3,12 +3,12 @@ namespace CostOfStaying.Core.Contracts
     using CostOfStaying.Core.Domain;
 
     /// <summary>
-    /// Records server-authored betrayal events in strictly increasing sequence order.
-    /// Returns false only for an exact replay of an already-recorded event.
+    /// Read-only public view of the server-owned betrayal ledger.
+    /// Recording is intentionally unavailable through the public contract; a trusted
+    /// gameplay handler must own the write path after its identity and membership checks.
     /// </summary>
     public interface IBetrayalLedger
     {
         ulong ScoreFor(ActorId actorId);
-        bool TryRecord(BetrayalEvent betrayalEvent);
     }
 }

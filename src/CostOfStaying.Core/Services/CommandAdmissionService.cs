@@ -15,19 +15,25 @@ namespace CostOfStaying.Core.Services
     {
         private readonly ISessionRegistry _sessions;
         private readonly CommandAdmissionQueue<TCommand> _queue;
+        private readonly bool _allowGameplaySensitiveCommands;
 
         internal CommandAdmissionService(
             ISessionRegistry sessions,
-            CommandAdmissionQueue<TCommand> queue)
+            CommandAdmissionQueue<TCommand> queue,
+            bool allowGameplaySensitiveCommands = false)
         {
             _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
             _queue = queue ?? throw new ArgumentNullException(nameof(queue));
+            _allowGameplaySensitiveCommands = allowGameplaySensitiveCommands;
         }
 
         public Result TryAdmit(CommandEnvelope<TCommand> envelope)
         {
             if (!envelope.IsValid)
                 return Result.Failure(CoreErrorCode.InvalidArgument);
+
+            if (!_allowGameplaySensitiveCommands && envelope.Command is IGameplaySensitiveCommand)
+                return Result.Failure(CoreErrorCode.Unauthorized);
 
             Result<ISessionLifecycle> lookup = _sessions.Get(envelope.SessionId);
             if (lookup.IsFailure)
@@ -48,6 +54,9 @@ namespace CostOfStaying.Core.Services
         {
             if (!_queue.TryDequeue(out CommandEnvelope<TCommand> envelope))
                 return Result<AuthenticatedCommand<TCommand>>.Failure(CoreErrorCode.Unavailable);
+
+            if (!_allowGameplaySensitiveCommands && envelope.Command is IGameplaySensitiveCommand)
+                return Result<AuthenticatedCommand<TCommand>>.Failure(CoreErrorCode.Unauthorized);
 
             Result<ISessionLifecycle> lookup = _sessions.Get(envelope.SessionId);
             if (lookup.IsFailure)
