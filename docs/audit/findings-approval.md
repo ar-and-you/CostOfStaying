@@ -16,6 +16,7 @@
 | F-010 | TBD | Unity/runtime work is future scope pending product/platform decisions |
 | F-011 | TBD | ADRs are individually approved decisions, not bulk imports |
 | F-012 | TBD | Coverage/mutation thresholds require measured baseline and scope |
+| F-013 | TBD | Owner decision required: replace proposed net8.0 test target with supported .NET 10 LTS; do not migrate until acknowledged |
 
 Allowed dispositions: `Approved`, `Approved With Changes`, `Deferred`, `Rejected`.
 
