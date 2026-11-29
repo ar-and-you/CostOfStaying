@@ -10,7 +10,7 @@
 - Core CI: 248/248 NUnit tests passed.
 - Documentation Governance succeeded on the same SHA.
 - Dynamic CodeQL run succeeded on the same SHA; alert inbox was not read.
-- SDK and test-target divergence is present and documented.
+- SDK and test-target divergence is present and documented. Additionally, the Domain test lane uses .NET 8, which reached end of support on 2026-11-10; Core tests already use .NET 10.
 - Cross-language parity is not established.
 - Human playtest execution is not evidenced.
 - Match aggregate public mutable collections are exposed; God Object claim remains unverified.
