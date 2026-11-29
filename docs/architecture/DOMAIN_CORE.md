@@ -8,7 +8,7 @@
 |---|---|---|
 | `src/CostOfStaying.Domain/` | مجمّع المباراة واللاعب وقواعد Vitality/Collapse/Transfer/Vote/Spirit والنتائج | `netstandard2.1` |
 | `src/CostOfStaying.Core/` | عقود وخدمات admission/authorization/validation، هوية وتسلسل الأوامر، سجل اللاعبين والجلسات وتنظيفها | `netstandard2.1` |
-| `tests/CostOfStaying.Domain.Tests/` | اختبارات Domain | `.NET 8` |
+| `tests/CostOfStaying.Domain.Tests/` | اختبارات Domain | `.NET 10` |
 | `tests/CostOfStaying.Core.Tests/` | اختبارات Core | `.NET 10` عبر `global.json` محلي |
 
 المشروعان منفصلان. Core لا يحتوي حالياً `Match` gameplay aggregate من Domain، ولا توجد هجرة كاملة. لا تنفذ النقل أو توحيد المشروعين اعتماداً على وثيقة أرشيفية.
@@ -86,6 +86,8 @@ BetrayalLedger يستقبل BetrayalEvent بعد التحقق من non-zero Acto
 **القرار:** لا cap رقمي أو eviction policy من دون workload ومدة match وقرار الاحتفاظ. D-04 يشمل الآن Core ledger إضافة إلى Domain event/request/echo collections.
 
 
-### Scope isolation caveat for CoreComposition
+### Match scope isolation — enforced in Core
 
-CoreComposition documents one instance per match scope and owns one BetrayalLedger, but its public Create() factory takes no MatchId and the instance can create multiple MatchLifecycle/MatchPlayerRegistry objects with different MatchIds. The ledger itself stores no MatchId. Reusing one composition across matches would therefore share event sequence and betrayal scores across those matches. Current tests prove separate composition instances isolate ledgers; they do not enforce one composition per match. Until the API binds a composition to one MatchId, the host must enforce this lifecycle invariant. No code change is made here because binding scope is a public API/design decision.
+`CoreComposition.Create(MatchId)` now requires a valid, non-zero MatchId. The composition exposes that immutable identity and creates its BetrayalLedger with the same MatchId. Match-scoped factories reject a different MatchId, including lifecycle, player registry, roster snapshot builder, and match admission/authorization construction. `IBetrayalLedger.MatchId` exposes the scope for diagnostics and tests; the ledger remains non-publicly constructible outside the Core assembly.
+
+This structurally prevents one composition's ledger from being reused to serve resources for another MatchId. The host must still create one composition per match and bound the number of active compositions; this change does not add a global match cap, persistence, thread safety, or retention policy. BetrayalLedger still does not validate actor/victim roster membership; F-002 remains open pending the approved identity/command contract.
