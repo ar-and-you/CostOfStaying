@@ -18,9 +18,11 @@ The live `main` branch is authoritative for current files and history. The conso
 
 ## Git policy
 
-Approved repository changes are committed directly to `main`, consistent with the current live repository policy and the owner's direct-push instruction for this reconciliation. Do not create task branches or pull requests under this current policy. Never force-push, delete `main`, replace `.git`, or bypass repository protections. If GitHub rejects an authorized direct update, stop and report the access or protection blocker.
+The owner has superseded the 2026-11-29 Direct-to-main instruction for future work by the execution decision recorded in `docs/governance/GIT_POLICY_RESOLUTION.md` (2026-11-30). Use one task branch per approved Epic/change set and submit a Pull Request to `main`; direct commits to `main` are not permitted. Never force-push, delete `main`, replace `.git`, or bypass repository protections.
 
-The bundle includes a later hybrid-branch proposal (ADR-028), but its governance record is not present in the live `main` tree. Do not silently treat it as the active policy. A future explicit governance update may replace this section once the complete ADR record and dependent documents are reviewed and committed.
+Branch protection is currently UNKNOWN / NOT VERIFIED through the available GitHub connection. Therefore, PR creation and CI review may proceed, but merging is blocked until a repository administrator verifies and enables the required protections. Required checks must use the actual workflow job names recorded in the PR's exact-SHA checks. The historical PR #2 remains closed/unmerged and is not reopened by this policy change.
+
+The archived ADR-028 proposal is not automatically accepted or imported; this owner instruction governs the task-branch/PR execution process only.
 
 ## Phase 0 — Repository setup and guardrails
 
