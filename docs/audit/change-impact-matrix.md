@@ -2,7 +2,7 @@
 
 | Change | Risk | Primary impact | Required validation | Rollback |
 |---|---|---|---|---|
-| Root `global.json` | Medium | SDK selection for root/Domain CI | Domain and Core CI; Unity compatibility review | Restore prior file |
+| Root `global.json` | Medium | SDK selection for root/Domain CI; migrate from unsupported .NET 8 SDK to supported .NET 10 LTS | Domain and Core CI; Unity compatibility review; exact SDK resolution | Restore prior file |
 | Nested Core test SDK selector | Medium | Core test runtime and local developer commands | Core CI from test directory | Restore prior file |
 | Central package policy | Medium | Restore graph and test behavior | Dependency diff, restore, both CI lanes | Restore props/csproj |
 | Coverage instrumentation/gate | Medium | Test runtime and CI pass/fail behavior | Coverage artifact, baseline comparison | Revert workflow/config |
