@@ -14,7 +14,7 @@
 - Cross-language parity is not established.
 - Human playtest execution is not evidenced.
 - Match aggregate public mutable collections are exposed; God Object claim remains unverified.
-- Branch protection is not verifiable through the current integration (403); connector permission reports admin=false.
+- Repository-level protection is **confirmed disabled**: `/branches/main` reports `protected=false` and `protection.enabled=false`; repository `/rulesets` returns `[]`. Organization-level inherited rules remain unverified; connector permission reports admin=false.
 - No local build/restore or complete dependency/secret scan was performed by this agent.
 
 ## Phase 0 acceptance
