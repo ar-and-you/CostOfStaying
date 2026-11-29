@@ -44,6 +44,9 @@ namespace CostOfStaying.Domain
 
         public Match(Guid id, MatchConfig config, IMatchClock clock)
         {
+            if (id == Guid.Empty)
+                throw new ArgumentException("Match id must not be empty.", nameof(id));
+
             Id = id;
             _config = (config ?? throw new ArgumentNullException(nameof(config))).CreateValidatedSnapshot();
             Clock = clock ?? throw new ArgumentNullException(nameof(clock));
@@ -55,6 +58,9 @@ namespace CostOfStaying.Domain
 
         public Player AddPlayer(Guid playerId)
         {
+            if (playerId == Guid.Empty)
+                throw new ArgumentException("Player id must not be empty.", nameof(playerId));
+
             if (State != MatchState.Created && State != MatchState.Waiting)
                 throw new InvalidOperationException($"Cannot add player in state {State}.");
             if (Players.ContainsKey(playerId))
