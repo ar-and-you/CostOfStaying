@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   domain-python:
-    name: Domain (.NET 8) and simulator regressions (Python)
+    name: Domain (.NET 10) and simulator regressions (Python)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
