@@ -2,12 +2,12 @@
 
 **Status:** Phase 0 documentation is authorized by the owner's instruction to begin the audit. Engineering remediation is not yet approved.
 
-| Work ID | Finding / scope | Priority | Risk | Status | Rollback |
-|---|---|---|---|---|---|
-| AUDIT-001 | Create read-only repository baseline reports | P1 | Low | Implemented on audit branch | Revert audit documentation commit |
-| AUDIT-002 | Classify findings and prepare owner approval register | P1 | Low | Prepared; owner decisions pending | Revert documentation commit |
-| AUDIT-003 | Define execution safety, impact, metrics and readiness gates | P1 | Low | Prepared; owner review pending | Revert documentation commit |
-| GOV-001 | F-008: supersede Direct-to-main for future work; require task branches, PRs, budget and exact-SHA CI | P1 | Governance / operational | Approved With Changes; PR #3 open; Domain/Python, Core, Documentation Governance and CodeQL passed on head `3cb3d9255194026eedab4f24da87bed1ef6125b3`; Codacy reports action_required | Revert the five policy-document commits; preserve historical GOV-01 text |
+| Work ID | Finding(s) | Scope | Priority | Risk | Acceptance criteria | Status | Rollback / evidence |
+|---|---|---|---|---|---|---|---|
+| AUDIT-001 | F-001–F-013 | Create read-only repository baseline reports | P1 | Low | All ten baseline reports exist, cite baseline SHA `0deea09e0a0dabe6fd70cdd6189a6d1140978042`, and distinguish verified facts from missing evidence; no source or gameplay files changed. | Implemented on audit branch; PR validation pending | Revert audit documentation commits; evidence in the ten `docs/audit/*` baseline reports. |
+| AUDIT-002 | F-001–F-013 | Classify findings and prepare owner approval register | P1 | Low | Every finding F-001–F-013 has a classification and evidence pointer or explicit Evidence Missing status; every owner disposition is recorded, with unresolved items remaining TBD rather than implicitly approved. | Classification prepared; owner decisions pending | Revert documentation commits; evidence in `findings-review.md` and `findings-approval.md`. |
+| AUDIT-003 | F-006, F-007, F-013 (cross-cutting Phase 0 controls) | Define execution safety, impact, metrics, rollback, backup and readiness gates | P1 | Low | Phases 0–17 have observable acceptance measures; each mandatory gate has explicit status and evidence source; Phase 0.99 remains NO-GO while any mandatory gate is blocked or unknown. | Prepared; owner/admin actions pending | Revert documentation commits; evidence in `execution-scope.md`, `success-metrics.md`, `rollback-validation.md`, `backup-baseline.md`, `change-impact-matrix.md`, and `execution-readiness.md`. |
+| GOV-001 | F-008 | Supersede Direct-to-main for future work; require task branches, PRs, change budget and exact-SHA CI | P1 | Governance / operational | Historical GOV-01 and PR #2 closure remain intact; future workflow is consistently documented; all three required CI jobs pass on the current PR head SHA; merge remains blocked until an administrator verifies branch protection. | Approved With Changes; PR #3 open; latest-head CI pending | Revert the governance-document commits while preserving historical GOV-01 text; evidence in PR #3 and `docs/governance/GIT_POLICY_RESOLUTION.md`. |
 
 ## Not authorized
 
