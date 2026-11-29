@@ -11,7 +11,7 @@
 - [ضبط الوثائق والفهرسة](governance/DOCUMENT_CONTROL.md)
 - [التحكم في التغيير والاعتماد](governance/CHANGE_CONTROL.md)
 - [سياسة Git والدمج](governance/GIT_AND_MERGE_POLICY.md)
-- [حسم GOV-01 لسياسة Git وPR #2](governance/GIT_POLICY_RESOLUTION.md) — Direct-to-main هي السياسة النافذة؛ الوثيقة توثيق لا تغيير للسياسة.
+- [سجل قرارات سياسة Git وGOV-01 وPR #2](governance/GIT_POLICY_RESOLUTION.md) — يحفظ قرار Direct-to-main التاريخي ويضيف قرار المالك اللاحق باعتماد task branches وPull Requests للعمل المستقبلي.
 - [حالات العمل ومعايير الأدلة](governance/STATUS_AND_EVIDENCE.md)
 - [سجل القرارات المفتوحة وبوابات الاعتماد](governance/OPEN_DECISION_REGISTER.md)
 - [سياسة الوكلاء والأتمتة](governance/AI_AND_AUTOMATION_POLICY.md)
