@@ -21,7 +21,9 @@ The baseline table above remains anchored to SHA `0deea09e0a0dabe6fd70cdd6189a6d
 
 - PR #6 is merged: root SDK `10.0.100`; Domain.Tests and Core.Tests target `net10.0`; production Domain/Core remain `netstandard2.1`.
 - PR #7 is merged at main SHA `5949e915626c87cf10259782bdf063527206305e`; Core trust-boundary hardening is partial, not closure of all F-001–F-004.
-- Domain and Python CI, Core CI (.NET 10), and Documentation Governance passed on that exact main SHA.
+- Domain and Python CI, Core CI (.NET 10), and Documentation Governance passed on exact `main` SHA `5949e915626c87cf10259782bdf063527206305e` (runs `46324533134`, `46324533133`, and `46324533105`).
+- PR #3 governance head `b474d7bd940f4373dd36fd96031952e2548e6222` was separately validated: Domain/Python run `46327081533`, Core run `46327081436`, Documentation Governance run `46327081430`, and CodeQL run `46327079769` all completed successfully on that exact head. This satisfies the current-head CI evidence for PR #3 / GOV-001; it does not imply CI has run on this stacked audit PR head.
+- PR #5 head `bcb446dc793f49b671e7241b748d9e39fcc33bb8` remains stacked on the governance branch, so no CI result is claimed for this audit head. Retarget and validate it against `main` only after PR #3 is merged and main protection is enabled.
 - Repository-level main protection remains disabled (`protected=false`, `protection.enabled=false`, rulesets `[]`). The administrator gate remains unresolved.
 
 Therefore the SDK alignment subtask is complete; overall Phase 0.99 remains NO-GO for further unapproved remediation and merge operations.
