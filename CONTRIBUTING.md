@@ -14,7 +14,7 @@
 
 ## التحقق المحلي
 
-اختبارات Domain تستهدف .NET 8؛ شغّلها من جذر المستودع حتى يُقرأ `global.json` الجذري:
+اختبارات Domain تستهدف .NET 10؛ شغّلها من جذر المستودع حتى يُقرأ `global.json` الجذري:
 
 ```bash
 dotnet test tests/CostOfStaying.Domain.Tests/CostOfStaying.Domain.Tests.csproj --configuration Release
