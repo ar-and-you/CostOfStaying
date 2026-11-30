@@ -121,6 +121,7 @@ namespace CostOfStaying.Core
 
             EnsureMatchScope(match.MatchId);
             EnsureMatchScope(players.MatchId);
+            EnsureQueueScope(queue);
             IMatchCommandAdmissionService<TCommand> admission =
                 CreateMatchCommandAdmissionServiceForAuthorizedPipeline(sessions, players, queue);
             return new MatchCommandAuthorizationService<TCommand>(
