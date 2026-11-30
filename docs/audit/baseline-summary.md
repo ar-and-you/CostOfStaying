@@ -1,7 +1,7 @@
 # Baseline Summary and Phase 0 Decision
 
 **Baseline SHA:** `0deea09e0a0dabe6fd70cdd6189a6d1140978042`  
-**Evidence collection date:** 2026-11-30 (UTC+02:00; equivalent to 2026-11-29 UTC timestamps).
+**Evidence collection timestamp:** 2026-11-29 22:50 UTC (2026-11-30 00:50 UTC+02:00).
 
 ## Verified baseline
 
