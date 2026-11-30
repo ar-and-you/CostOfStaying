@@ -94,6 +94,6 @@
 - [System.Text.Json overview](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/overview)
 - [System.Text.Json deserialization behavior](https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/deserialization)
 - [Golden Master testing guidelines](https://github.com/jlevy/tbd/blob/main/packages/tbd/docs/guidelines/golden-testing-guidelines.md)
-- [Differential testing pattern](https://github.com/mjm​​irza/patterns/blob/main/patterns/14-testing/differential-testing.md)
+- [Differential testing pattern](https://github.com/mjmirza/patterns/blob/main/patterns/14-testing/differential-testing.md)
 
 **قرار P1 الحالي:** ابدأ بتوحيد العقد واختبارات السيناريوهات المشتركة؛ لا تنشئ fixture يدّعي تغطية كاملة قبل اجتياز P1.1–P1.3.
