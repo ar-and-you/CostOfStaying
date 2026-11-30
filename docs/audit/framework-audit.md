@@ -27,14 +27,14 @@ Root `Directory.Packages.props` enables Central Package Management. The nearer `
 ## Required before unification
 
 1. Confirm Unity/editor and supported runtime compatibility requirements.
-2. Decide whether Core.Tests must remain net10.0 or can move to net8.0 without losing required API/runtime coverage.
+2. Confirm the already-merged .NET 10 test-SDK alignment remains supported by the current package graph; do not propose a net8.0 downgrade.
 3. Establish one SDK policy and a documented exception mechanism, if needed.
 4. Consolidate package versions only after resolving the nested override and comparing actual dependency graphs.
 5. Run all workflows on the proposed change and compare behavior/test counts.
 
 ## Support lifecycle correction — critical for Phase 1
 
-Microsoft's official support policy lists .NET 8 end of support as **2026-11-10** and .NET 10 LTS as supported through **2028-11-14** (support policy last updated 2026-11-10). The current date is 2026-11-30, so the Domain test lane's `net8.0` target and root SDK 8.0.400 are now out of support.
+Microsoft's official support policy lists .NET 8 end of support as **2026-11-10** and .NET 10 LTS as supported through **2028-11-14** (support policy last updated 2026-11-10). At the historical baseline SHA, the Domain test lane's `net8.0` target and root SDK 8.0.400 were recorded as configured. This is a baseline observation, not the current repository state: PR #6 subsequently migrated both test projects to `net10.0` and the root SDK to `10.0.100`.
 
 Official sources:
 - [Microsoft .NET Support Policy](https://dotnet.microsoft.com/en-us/platform/support/policy)
@@ -45,11 +45,11 @@ Official sources:
 
 Do **not** standardize test projects on `net8.0`. The recommended target is `.NET 10 LTS / net10.0` for both test projects, with one root SDK selector on the current supported .NET 10 feature band. Keep production Domain/Core at `netstandard2.1` pending Unity/runtime compatibility evidence. This revises the proposed Phase 1 acceptance criterion and requires owner acknowledgement before implementation.
 
-The migration still needs package compatibility review (NUnit 4 vs NUnit 3), test API compilation, evaluated MSBuild/SDK verification, and exact-SHA CI.
+The migration was subsequently implemented in PR #6. Any future package consolidation remains a separate change and requires package-graph review, test API compilation, evaluated MSBuild/SDK verification, and exact-SHA CI.
 
-### Proposed Phase 1 change set — planning only
+### Historical Phase 1 proposal — superseded by PR #6
 
-Subject to owner acknowledgement of the .NET 10 target and Phase 0.99 Go decision, the smallest likely change set is:
+The following table records the original proposal for audit traceability only. It is not an active plan or authorization; the .NET 10 SDK/test-target alignment was implemented and merged in PR #6. Remaining package consolidation is separate and not approved by this document.
 
 | Path | Proposed action |
 |---|---|
