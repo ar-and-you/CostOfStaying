@@ -48,7 +48,7 @@ These actions cannot be completed by the current GitHub connection (`admin=false
    - Require the three actual checks on the exact PR SHA: `Build and test standalone Core`, `Domain (.NET 10) and simulator regressions (Python)`, and `document-governance`.
    - Block force pushes and branch deletion.
    - Do not allow bypass for routine actors; document any administrator exception.
-2. Create the requested baseline tag locally and push it:
+2. Create the requested baseline tag locally and push it (the exact baseline SHA, not the current `main`):
    ```bash
    git fetch origin
    git tag -a baseline-audit 0deea09e0a0dabe6fd70cdd6189a6d1140978042 -m "CostOfStaying audit baseline"
@@ -59,9 +59,11 @@ These actions cannot be completed by the current GitHub connection (`admin=false
    git clone --mirror https://github.com/ar-and-you/CostOfStaying.git CostOfStaying-backup.git
    git --git-dir=CostOfStaying-backup.git fsck --full
    git clone CostOfStaying-backup.git CostOfStaying-restore-test
-   git -C CostOfStaying-restore-test rev-parse main
+   git -C CostOfStaying-restore-test cat-file -e 0deea09e0a0dabe6fd70cdd6189a6d1140978042^{commit}
+   git -C CostOfStaying-restore-test checkout --detach 0deea09e0a0dabe6fd70cdd6189a6d1140978042
+   git -C CostOfStaying-restore-test rev-parse HEAD
    ```
-4. Retain the restore-test output and verify it resolves to the recorded baseline SHA before declaring backup recovery complete.
+4. Retain the restore-test output and verify the detached checkout resolves exactly to `0deea09e0a0dabe6fd70cdd6189a6d1140978042`. Do not compare `main` to the historical baseline: `main` is expected to have advanced. If `cat-file` fails, the mirror did not retain the baseline object and recovery is not verified.
 
 Do not mark Phase 0.9 or Phase 0.97 complete from the presence of these instructions; completion requires observed settings, tag/ref, independent backup, and restore evidence.
 
