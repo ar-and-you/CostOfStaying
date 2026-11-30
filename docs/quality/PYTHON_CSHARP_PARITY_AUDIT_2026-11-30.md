@@ -9,13 +9,14 @@
 
 المحاكي الحالي ليس Port مطابقاً لـDomain. ملف `simulate.py` يصف نفسه صراحة بأنه نموذج مبسط مستوحى من `Match.cs` وليس مرآة تنفيذية. كما يصرّح `test_parity.py` بأنه يختبر Python فقط ولا يشغّل C# ولا يثبت التكافؤ.
 
-لذلك فإن إنشاء `golden_master_v1.json` مباشرة من مخرجات Python ثم وصفه بأنه ضمان رياضي 100% سيكون ادعاءً غير صحيح. يجب أولاً تحديد نطاق التكافؤ ومعالجة الانحرافات المعروفة.
+لذلك فإن إنشاء `golden_master_v1.json` من مخرجات Python ثم اعتمادها كمرجع متوقع سيجعل المحاكي غير المرجعي هو oracle، وقد يثبت خطأ Python بدلاً من كشفه. **مصدر الحقيقة للـGolden Vectors يجب أن يكون تنفيذ C# Domain نفسه**؛ ويُستخدم Python لاحقاً كطرف مقارنة فقط، وليس لتوليد expected snapshots.
 
 ## 2. فروق مثبتة من الكود
 
 | المحور | Python simulator | C# Domain | الإجراء المطلوب |
 |---|---|---|---|
 | هدف التنفيذ | نموذج توازن مبسط، وليس implementation mirror | `Match` هو aggregate الفعلي | لا تدّعِ التكافؤ قبل بناء مسار parity صريح |
+| مصدر Golden Vectors | لا يصلح كمرجع متوقع مستقل | Domain هو oracle المحدد في خطة التكافؤ | صدّر expected snapshots من C# harness فقط؛ لا تستخدم Python exporter لإنتاج expected data |
 | الزمن | `MatchSim.tick(dt)` يزيد `now` داخلياً | `Match.Tick(dt)` يقرأ `IMatchClock.NowSeconds`؛ على harness تحريك `ManualClock` قبل Tick | اجعل الزمن virtual/event-driven في الاختبار |
 | هوية اللاعبين | `P0`, `P1` نصوص | `Guid` | استخدم IDs ثابتة في fixture وخريطة صريحة إلى Guid |
 | إعدادات المحاكاة | `tickHz` و`note` ضمن presets | لا يوجد `tickHz` في `MatchConfig`؛ Domain يتلقى delta من caller | استبعد الحقول simulator-only من عقد Domain |
@@ -39,18 +40,20 @@
 يُسمح بإنشاء `tests/parity_fixtures/golden_master_v1.json` بعد اجتياز preflight، وبالحقول التالية:
 
 - `schema_version`
-- `generated_by`
+- `generated_by`: اسم وإصدار C# Domain exporter، وليس Python.
 - `precision_policy`: `IEEE-754 binary64`، ونوع المقارنة وepsilon تم قياسه وتوثيقه.
 - `scenarios[]`: `scenario_id`, `description`, `config`, `players`, `events`, `expected_snapshots`.
 
 ### قواعد snapshots v1
 
 1. قارن حالة المباراة واللاعبين: State، Outcome، Winner، Vitality، BaseDecay، Betrayal، Debuff count/bonus/remaining/transferable، collapse schedule، votes، ونتيجة الأمر.
-2. لا تقارن GUID العشوائي للـDebuff أو event log الخام في v1.
-3. حوّل القيم غير المحدودة مثل `NegativeInfinity` إلى `null` في JSON، ولا تسمح بـNaN/Infinity في الملف.
-4. رتّب اللاعبين وحقول القواميس قبل التسلسل.
-5. لا تستخدم بذوراً عشوائية ما دامت السيناريوهات قائمة على event sequences صريحة؛ seed غير مستخدم ليس دليلاً على determinism.
-6. لا تجعل exporter يعيد كتابة fixture في CI بصمت. تحديث Golden Master يجب أن ينتج diff يراجعه الإنسان.
+2. يجب أن ينشئ C# Domain harness الـexpected snapshots مباشرةً من تنفيذ Domain باستخدام مدخلات وسيناريوهات ثابتة؛ لا يُسمح لـPython بإنشاء أو تحديث expected snapshots.
+3. شغّل Python وC# على نفس event vectors، ثم قارن مخرجات Python بمخرجات C# المرجعية. فشل المقارنة لا يحدّث fixture تلقائياً.
+4. لا تقارن GUID العشوائي للـDebuff أو event log الخام في v1.
+5. حوّل القيم غير المحدودة مثل `NegativeInfinity` إلى `null` في JSON، ولا تسمح بـNaN/Infinity في الملف.
+6. رتّب اللاعبين وحقول القواميس قبل التسلسل.
+7. لا تستخدم بذوراً عشوائية ما دامت السيناريوهات قائمة على event sequences صريحة؛ seed غير مستخدم ليس دليلاً على determinism.
+8. لا تجعل exporter يعيد كتابة fixture في CI بصمت. تحديث Golden Master يجب أن ينتج diff يراجعه الإنسان.
 
 ## 4. السيناريوهات الأولية
 
@@ -74,9 +77,9 @@
 |---|---|---|
 | P1.0 | تثبيت drift matrix واختيار Domain كمرجع لسلوك اللعب | اعتماد نطاق المقارنة وعدم ادعاء parity شامل |
 | P1.1 | توحيد Python transfer validation/result names مع C# حيث يتطابق العقد | اختبارات Python الحالية والجديدة تمر |
-| P1.2 | بناء `export_golden_master.py` باستخدام Python standard library | إخراج deterministic، sorted، و`allow_nan=False` |
-| P1.3 | إضافة NUnit parity test يقرأ fixture عبر `System.Text.Json` | كل snapshots والنتائج تطابق Domain ضمن epsilon المقاس |
-| P1.4 | ربط fixture باختبارات Python وDomain الحالية | فشل CI عند أي drift |
+| P1.2 | بناء C# Domain exporter باستخدام `System.Text.Json` لإنتاج expected Golden Master | إخراج deterministic، sorted، ورفض NaN/Infinity؛ لا يعتمد على Python |
+| P1.3 | إضافة NUnit parity test يشغّل Python ويفحص مخرجاته مقابل C#-generated fixture | كل snapshots والنتائج تطابق Domain ضمن epsilon المقاس |
+| P1.4 | ربط fixture باختبارات Python وDomain الحالية | فشل CI عند أي drift دون تحديث تلقائي للfixture |
 | P1.5 | تحديث README وCI matrix بعد نجاح exact-SHA workflows | توثيق ما يغطيه parity وما لا يغطيه |
 
 ## 6. قرارات تقنية
@@ -86,6 +89,7 @@
 - لا نغير معادلات اللعب أو قيم التوازن.
 - لا نضيف Unity أو Networking أو Backend.
 - Golden Master يثبت ثبات المخرجات المسجلة، وليس صحتها بذاته؛ أبقِ assertions صريحة للثوابت الحرجة وراجع أي تحديث للfixture يدوياً.
+- يجب أن يكون C# Domain هو مصدر الـexpected data. Python implementation طرف مقارنة، وليس oracle ولا أداة اعتماد للنتائج المتوقعة.
 
 ## 7. المراجع
 
@@ -96,4 +100,4 @@
 - [Golden Master testing guidelines](https://github.com/jlevy/tbd/blob/main/packages/tbd/docs/guidelines/golden-testing-guidelines.md)
 - [Differential testing pattern](https://github.com/mjmirza/patterns/blob/main/patterns/14-testing/differential-testing.md)
 
-**قرار P1 الحالي:** ابدأ بتوحيد العقد واختبارات السيناريوهات المشتركة؛ لا تنشئ fixture يدّعي تغطية كاملة قبل اجتياز P1.1–P1.3.
+**قرار P1 الحالي:** ابدأ بتوحيد العقد وبناء C#-generated expected vectors؛ لا تنشئ fixture من مخرجات Python ولا تدّعِ تغطية كاملة قبل اجتياز P1.1–P1.3.
