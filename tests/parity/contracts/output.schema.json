@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://costofstaying.invalid/contracts/output.schema.json",
+  "title": "CostOfStaying Parity Output (Draft)",
+  "description": "Scaffolding only. The canonical cross-language output contract is not yet approved. Populate constraints only after the Domain/Core and Python outputs have been audited.",
+  "type": "object",
+  "additionalProperties": true
+}
