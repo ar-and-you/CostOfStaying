@@ -1,3 +1,26 @@
+# ملحق تحقق حي — 2026-11-30
+
+> هذا الملحق أحدث من لقطات 2026-11-27 أدناه، ولا يعيد كتابة نتائجها التاريخية.
+
+## حالة ruleset الفعلية للفرع الافتراضي
+
+- أعادت قراءة `GET /repos/ar-and-you/CostOfStaying/rulesets` قائمة تحتوي ruleset واحداً باسم `main`، ID `28387274`، `target=branch`، `source_type=Repository`، `enforcement=active`، والشرط `ref_name.include=["~DEFAULT_BRANCH"]`.
+- القواعد المقروءة: منع حذف الفرع، منع non-fast-forward، اشتراط Pull Request مع موافقة واحدة على الأقل، إبطال الموافقات القديمة عند تحديث PR، واشتراط حل review threads.
+- قائمة `required_status_checks` داخل ruleset **فارغة**؛ لذلك لا يوجد دليل أن Domain/Python وCore وDocumentation Governance مفروضة كـRequired Status Checks حتى الآن.
+- `current_user_can_bypass=never`.
+- `GET /branches/main/protection` ما زال يعيد 403 للتكامل المتاح؛ لا نستنتج منه أن branch protection التقليدي مفعّل أو معطل. قراءة organization-level rulesets لم تتوفر.
+- **القرار التشغيلي:** الحماية repository-level ليست فارغة كما في اللقطات الأقدم؛ يوجد ruleset نشط لكنه لا يفرض checks المطلوبة. تبقى D3 مفتوحة جزئياً حتى يراجع مسؤول إداري القواعد الفعالة ويضبط أسماء الفحوص الثلاثة كـRequired Status Checks.
+
+## تحقق PR #3 بعد تحديث أدلة الحماية
+
+- PR #3 head: `a7bf65dcb32fa8122c7c7011a56ec18f5800d99d`.
+- Documentation Governance وCore CI وDomain/Python CI أعيد تشغيلها لهذا الرأس؛ عند آخر قراءة كانت قيد التنفيذ، باستثناء Documentation Governance الذي اكتمل بنجاح.
+- CodeFactor اكتمل بنجاح على الرأس نفسه.
+- CodeQL jobs أعيد تشغيلها؛ لا تُعلن نتيجة نهائية حتى اكتمال C#, Python, Actions وظهور Check Runs بحالة completed.
+- هذه الأدلة تخص رأس PR #3 ولا تثبت حماية required checks أو موافقة بشرية مستقلة.
+
+---
+
 # تحديث حالة الرأس — 2026-11-27
 
 - `main` HEAD عند آخر قراءة: `60d15bc8f7aafb99f31ea2d61a6fd750719e53d8`.
