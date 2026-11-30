@@ -9,7 +9,7 @@
 5. يجب أن يحدد كل PR النطاق والسبب والمخاطر والأثر ومعايير القبول والاختبارات وخطة rollback وروابط أدلة CI على SHA الدقيق.
 6. لا يدمج PR قبل التحقق من تفعيل Branch Protection، وRequired Reviews، وRequired Status Checks، ومنع force-push والحذف. لا يجوز تجاوز إعدادات الحماية.
 7. بيانات GitHub المقروءة للفرع `main` تُظهر `protected=false` و`protection.enabled=false`، كما أعادت قائمة repository-level rulesets مصفوفة فارغة. لذلك حماية المستودع على مستوى الفرع **مؤكد أنها غير مفعلة**؛ أما القواعد الموروثة على مستوى المؤسسة فغير متحققة. endpoint التفصيلي للحماية أعاد 403 وصلاحية التكامل `admin=false`، لذا يجب على مسؤول إداري تفعيل الحماية والتحقق منها.
-8. يجب أن تنجح جميع بوابات CI الثلاث على SHA الدقيق لكل PR قبل الدمج: `Domain (.NET 8) and simulator regressions (Python)`، و`Build and test standalone Core`، و`document-governance`. يجب التحقق من أسماء checks الفعلية في GitHub، ثم جعلها Required Status Checks ضمن الحماية الإدارية. لا يكفي نجاحها على SHA سابق أو على فرع مختلف.
+8. يجب أن تنجح جميع بوابات CI الثلاث على SHA الدقيق لكل PR قبل الدمج: `Domain and Python CI`، و`Core CI (.NET 10)`، و`Documentation Governance`. يجب التحقق من أسماء checks الفعلية في GitHub، ثم جعلها Required Status Checks ضمن الحماية الإدارية. لا يكفي نجاحها على SHA سابق أو على فرع مختلف.
 9. PR #2 التاريخي يبقى مغلقاً وغير مدمج؛ لا تُستورد محتوياته تلقائياً.
 10. لا ترفع ZIP أو `.git` من الأرشيف داخل المستودع. استورد الملفات المحددة بعد مقارنة البصمات والفرق.
 11. لا تسجل commit ناجحاً قبل قراءته من GitHub والتحقق من SHA والملفات.
