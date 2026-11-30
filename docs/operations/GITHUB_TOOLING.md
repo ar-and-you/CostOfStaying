@@ -14,10 +14,13 @@
 ## تحقق PR #3 بعد تحديث أدلة الحماية
 
 - PR #3 head: `a7bf65dcb32fa8122c7c7011a56ec18f5800d99d`.
-- Documentation Governance وCore CI وDomain/Python CI أعيد تشغيلها لهذا الرأس؛ عند آخر قراءة كانت قيد التنفيذ، باستثناء Documentation Governance الذي اكتمل بنجاح.
-- CodeFactor اكتمل بنجاح على الرأس نفسه.
-- CodeQL jobs أعيد تشغيلها؛ لا تُعلن نتيجة نهائية حتى اكتمال C#, Python, Actions وظهور Check Runs بحالة completed.
-- هذه الأدلة تخص رأس PR #3 ولا تثبت حماية required checks أو موافقة بشرية مستقلة.
+- Domain/Python CI: Run `46477631381` — completed/success على SHA نفسه.
+- Core CI (.NET 10): Run `46477631199` — completed/success على SHA نفسه.
+- Documentation Governance: Run `46477631229` — completed/success على SHA نفسه.
+- CodeFactor: completed/success، بلا issues.
+- CodeQL dynamic Run `46477625961`: Python وActions completed/success؛ C# ما زال in_progress عند آخر قراءة. Check run التجميعي `142056377393` أعاد `neutral` بعنوان `1 configuration not found` ويذكر `/language:csharp`; لا تصنف CodeQL كـVERIFIED حتى يكتمل C# وتُحل/تُفسر مشكلة الإعداد.
+- Codacy Static Code Analysis: `action_required` — خمس مخالفات CodeStyle minor؛ لم تُعرض تفاصيل المخالفات الخمس كاملة، فلا يمكن إغلاقها بالتخمين.
+- هذه الأدلة تخص رأس PR #3 فقط، ولا تثبت فرض required checks أو وجود موافقة بشرية مستقلة.
 
 ---
 
