@@ -14,7 +14,7 @@
 2. إعداد Python 3.12.
 3. `python3 -m compileall -q tools/balance_simulator tools/playtest` — فحص صياغة Python.
 4. `python3 -m unittest discover -s tools/github_workflow_tests -v` — اختبارات Workflow Hygiene.
-5. اختبارات Domain عبر NUnit باستخدام .NET 8.
+5. اختبارات Domain عبر NUnit باستخدام .NET 10 (TargetFramework `net10.0`).
 6. `python3 tools/balance_simulator/test_parity.py` — اختبارات محاكي Python فقط؛ لا تشغّل C# ولا تقارن مخرجات اللغتين.
 7. `python3 tools/playtest/test_cli.py` — اختبارات واجهة CLI لمحاكاة اللعب.
 8. `python3 tools/playtest/test_smoke.py -v` — اختبار smoke محدود لمحاكاة اللعب.
@@ -30,7 +30,7 @@
 - حارس نطاق PR خاص بفرع `docs/stabilization` عند تحقق شرطه.
 - تشغيل `bash tools/docs_audit.sh` لفحص روابط Markdown الداخلية وقابلية الوصول إلى وثائق `docs/` من `docs/README.md`.
 
-## عناصر منفصلة عن Workflows المتتبعة
+## Workflows إضافية في فرع حزمة الأمان والجودة (بانتظار المراجعة)\n\n- `security-hardening.yml`: Gitleaks لمسح التاريخ (checkout كامل)، actionlint مع binary version/checksum ثابتين، وzizmor بإصدار Python package مثبت.\n- `python-quality.yml`: Ruff format/check على `tools/`، ويُشغّل عند تغيّر ملفات Python فقط.\n- `stryker-config.json`: إعداد تجريبي Domain فقط؛ لم يُضف إلى CI ولم يُشغّل بعد.\n\n## عناصر منفصلة عن Workflows المتتبعة
 
 - **CodeQL:** ظهرت تشغيلات ديناميكية في GitHub، لكن لا يوجد ملف Workflow CodeQL رابع متتبع في الشجرة المفحوصة. راجع [حالة الأمان](../security/SECURITY_STATUS.md).
 - لا تُدرج `tools/audit.py` كخطوة CI؛ `ROADMAP.md` يذكر أنه غير موجود في شجرة `tools/` الحية وفق آخر مراجعة.
