@@ -10,7 +10,7 @@
 
 - Domain: C# `netstandard2.1` ويحتوي مجمّع المباراة وقواعد اللعبة الحالية.
 - Core: C# `netstandard2.1` ويحتوي بنية أوامر وجلسات وهوية/تسلسل/تفويض عامة.
-- Domain tests: .NET 8; Core tests: .NET 10.
+- Domain tests: .NET 10 (root `global.json`); Core tests: .NET 10 (test-directory `global.json`).
 - Python simulator: أداة استكشافية لا مرجعاً تنفيذياً.
 
 لا تدمج هذه الطبقات في مخطط نظري يوهم بأن Network/Application/Infrastructure/Unity موجودة. هذه طبقات مستقبلية مقترحة.
