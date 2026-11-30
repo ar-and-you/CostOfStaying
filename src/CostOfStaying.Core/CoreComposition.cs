@@ -84,6 +84,7 @@ namespace CostOfStaying.Core
             CommandAdmissionQueue<TCommand> queue)
         {
             EnsureNotGameplaySensitive<TCommand>();
+            EnsureQueueScope(queue);
             return new CommandAdmissionService<TCommand>(sessions, queue);
         }
 
@@ -101,6 +102,7 @@ namespace CostOfStaying.Core
                 throw new ArgumentNullException(nameof(players));
 
             EnsureMatchScope(players.MatchId);
+            EnsureQueueScope(queue);
             ICommandAdmissionService<TCommand> inner = new CommandAdmissionService<TCommand>(sessions, queue);
             return new MatchCommandAdmissionService<TCommand>(sessions, players, inner);
         }
@@ -145,6 +147,7 @@ namespace CostOfStaying.Core
             CommandAdmissionQueue<TCommand> queue,
             IConnectionSessionRegistry connections)
         {
+            EnsureQueueScope(queue);
             if (!(connections is ConnectionSessionRegistry connectionRegistry) ||
                 !connectionRegistry.IsBackedBy(sessions))
             {
@@ -162,7 +165,15 @@ namespace CostOfStaying.Core
             int maximumTrackedSessions,
             int capacity)
         {
-            return new CommandAdmissionQueue<TCommand>(maximumSequenceJump, maximumTrackedSessions, capacity);
+            return new CommandAdmissionQueue<TCommand>(MatchId, maximumSequenceJump, maximumTrackedSessions, capacity);
+        }
+
+        private void EnsureQueueScope<TCommand>(CommandAdmissionQueue<TCommand> queue)
+        {
+            if (queue is null)
+                throw new ArgumentNullException(nameof(queue));
+
+            EnsureMatchScope(queue.MatchId);
         }
 
         private void EnsureMatchScope(MatchId matchId)
