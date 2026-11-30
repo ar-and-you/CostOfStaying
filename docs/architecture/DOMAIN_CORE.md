@@ -8,7 +8,7 @@
 |---|---|---|
 | `src/CostOfStaying.Domain/` | مجمّع المباراة واللاعب وقواعد Vitality/Collapse/Transfer/Vote/Spirit والنتائج | `netstandard2.1` |
 | `src/CostOfStaying.Core/` | عقود وخدمات admission/authorization/validation، هوية وتسلسل الأوامر، سجل اللاعبين والجلسات وتنظيفها | `netstandard2.1` |
-| `tests/CostOfStaying.Domain.Tests/` | اختبارات Domain | `.NET 8` |
+| `tests/CostOfStaying.Domain.Tests/` | اختبارات Domain | `.NET 10` من `global.json` الجذري |
 | `tests/CostOfStaying.Core.Tests/` | اختبارات Core | `.NET 10` عبر `global.json` محلي |
 
 المشروعان منفصلان. Core لا يحتوي حالياً `Match` gameplay aggregate من Domain، ولا توجد هجرة كاملة. لا تنفذ النقل أو توحيد المشروعين اعتماداً على وثيقة أرشيفية.
