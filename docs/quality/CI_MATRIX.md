@@ -30,7 +30,13 @@
 - حارس نطاق PR خاص بفرع `docs/stabilization` عند تحقق شرطه.
 - تشغيل `bash tools/docs_audit.sh` لفحص روابط Markdown الداخلية وقابلية الوصول إلى وثائق `docs/` من `docs/README.md`.
 
-## Workflows إضافية في فرع حزمة الأمان والجودة (بانتظار المراجعة)\n\n- `security-hardening.yml`: Gitleaks لمسح التاريخ (checkout كامل)، actionlint مع binary version/checksum ثابتين، وzizmor بإصدار Python package مثبت.\n- `python-quality.yml`: Ruff format/check على `tools/`، ويُشغّل عند تغيّر ملفات Python فقط.\n- `stryker-config.json`: إعداد تجريبي Domain فقط؛ لم يُضف إلى CI ولم يُشغّل بعد.\n\n## عناصر منفصلة عن Workflows المتتبعة
+## Workflows إضافية في فرع حزمة الأمان والجودة (بانتظار المراجعة)
+
+- `security-hardening.yml`: Gitleaks لمسح التاريخ (checkout كامل)، actionlint مع binary version/checksum ثابتين، وzizmor بإصدار Python package مثبت.
+- `python-quality.yml`: Ruff format/check على `tools/`، ويُشغّل عند تغيّر ملفات Python فقط.
+- `stryker-config.json`: إعداد تجريبي Domain فقط؛ لم يُضف إلى CI ولم يُشغّل بعد.
+
+## عناصر منفصلة عن Workflows المتتبعة
 
 - **CodeQL:** ظهرت تشغيلات ديناميكية في GitHub، لكن لا يوجد ملف Workflow CodeQL رابع متتبع في الشجرة المفحوصة. راجع [حالة الأمان](../security/SECURITY_STATUS.md).
 - لا تُدرج `tools/audit.py` كخطوة CI؛ `ROADMAP.md` يذكر أنه غير موجود في شجرة `tools/` الحية وفق آخر مراجعة.
