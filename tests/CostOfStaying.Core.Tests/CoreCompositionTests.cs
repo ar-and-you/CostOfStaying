@@ -172,6 +172,46 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
+        public void CreateCommandAdmissionService_RejectsQueueOwnedByAnotherMatch()
+        {
+            CoreComposition first = CoreComposition.Create(new MatchId(1));
+            CoreComposition second = CoreComposition.Create(new MatchId(2));
+            var sessions = second.CreateSessionRegistry(4);
+            var foreignQueue = first.CreateCommandAdmissionQueue<string>(8, 4, 8);
+
+            Assert.Throws<System.ArgumentException>(() =>
+                second.CreateCommandAdmissionService(sessions, foreignQueue));
+        }
+
+        [Test]
+        public void CreateMatchCommandAuthorizationService_RejectsQueueOwnedByAnotherMatch()
+        {
+            CoreComposition first = CoreComposition.Create(new MatchId(1));
+            CoreComposition second = CoreComposition.Create(new MatchId(2));
+            var sessions = second.CreateSessionRegistry(4);
+            IMatchLifecycle match = second.CreateMatchLifecycle(new MatchId(2));
+            IMatchPlayerRegistry players = second.CreateMatchPlayerRegistry(new MatchId(2), 4);
+            var foreignQueue = first.CreateCommandAdmissionQueue<string>(8, 4, 8);
+
+            Assert.Throws<System.ArgumentException>(() =>
+                second.CreateMatchCommandAuthorizationService(
+                    sessions, match, players, foreignQueue, new AllowAllTestPolicy()));
+        }
+
+        [Test]
+        public void CreateSessionCleanupService_RejectsQueueOwnedByAnotherMatch()
+        {
+            CoreComposition first = CoreComposition.Create(new MatchId(1));
+            CoreComposition second = CoreComposition.Create(new MatchId(2));
+            var sessions = second.CreateSessionRegistry(4);
+            IConnectionSessionRegistry connections = second.CreateConnectionSessionRegistry(sessions, 4);
+            var foreignQueue = first.CreateCommandAdmissionQueue<string>(8, 4, 8);
+
+            Assert.Throws<System.ArgumentException>(() =>
+                second.CreateSessionCleanupService(sessions, foreignQueue, connections));
+        }
+
+        [Test]
         public void CreateMatchCommandAdmissionService_UsesProvidedSessionRegistryAndMatchRoster()
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(42));
