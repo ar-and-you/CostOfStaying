@@ -20,7 +20,7 @@ The live `main` branch is authoritative for current files and history. The conso
 
 The owner has superseded the 2026-11-29 Direct-to-main instruction for future work by the execution decision recorded in `docs/governance/GIT_POLICY_RESOLUTION.md` (2026-11-30). Use one task branch per approved Epic/change set and submit a Pull Request to `main`; direct commits to `main` are not permitted. Never force-push, delete `main`, replace `.git`, or bypass repository protections.
 
-Repository-level protection for `main` is currently **CONFIRMED DISABLED**: GitHub branch metadata reports `protected=false` and `protection.enabled=false`, and repository-level rulesets are empty. Organization-level inherited rules remain unverified. PR creation and CI review may proceed, but merging is blocked until a repository administrator enables and verifies the required protections. Required checks must use the actual workflow job names recorded in the PR's exact-SHA checks. The historical PR #2 remains closed/unmerged and is not reopened by this policy change.
+A repository ruleset named `main` (ID `28387274`) is now **ACTIVE** for `~DEFAULT_BRANCH` (observed 2026-11-30). It prevents branch deletion and non-fast-forward updates, requires PRs with at least one approving review, dismisses stale approvals, and requires review-thread resolution. Its `required_status_checks` list is currently EMPTY, so the three critical CI workflows are not yet enforced as required checks by this ruleset. The legacy branch-protection endpoint returns 403 to this integration, and organization-level inherited rules remain unverified. Merging remains blocked until an administrator verifies the effective rules and configures the three exact required check contexts. The historical PR #2 remains closed/unmerged.
 
 The archived ADR-028 proposal is not automatically accepted or imported; this owner instruction governs the task-branch/PR execution process only.
 
@@ -31,7 +31,7 @@ The archived ADR-028 proposal is not automatically accepted or imported; this ow
 - [x] 0.3 Review `.gitignore` for .NET, Python and Unity; Unity `.meta` files must remain versioned.
 - [x] 0.4 Record the archive/live-tree divergence in `docs/operations/RECONCILIATION_2026-11-21.md`.
 - [x] 0.5 Add contribution guidance, a documentation index, and explicit verification/CI procedures.
-- [x] 0.6 Review branch safeguards without bypassing them. The 2026-11-22 and 2026-11-30 repository-level reads confirmed `main` unprotected and repository rulesets empty; a 2026-11-26 branch-protection read returned 403. Current repository-level protection is therefore CONFIRMED DISABLED; organization-level inherited rules remain unverified.
+- [x] 0.6 Review branch safeguards without bypassing them. A repository ruleset `main` (ID `28387274`) was read as `active` on 2026-11-30 and targets `~DEFAULT_BRANCH`; it enforces PRs with one approving review, stale-review dismissal, review-thread resolution, deletion prevention, and non-fast-forward prevention. The ruleset currently has an EMPTY required-status-check list. The legacy branch-protection endpoint returns 403 to the available integration, and organization-level inherited rules remain unverified. Therefore safeguards are partially verified, but required CI enforcement and effective inherited protections remain unresolved.
 
 ## Phase 1 — Documentation and decisions
 
