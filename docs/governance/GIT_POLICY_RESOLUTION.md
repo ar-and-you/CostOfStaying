@@ -80,7 +80,7 @@ GOV-01 — **CLOSED**.
 4. حد التغيير الافتراضي لكل PR هو 20 ملفاً و1,000 سطر مضاف/محذوف؛ التجاوز يتطلب موافقة مالك صريحة وسبباً موثقاً.
 5. يجب أن يحدد كل PR النطاق والسبب والمخاطر والأثر ومعايير القبول والاختبارات وخطة rollback وروابط أدلة CI على SHA الدقيق.
 6. لا يدمج PR قبل التحقق الإداري من Branch Protection وRequired Reviews وRequired Status Checks ومنع force-push والحذف. لا يجوز تجاوز إعدادات الحماية.
-7. بيانات GitHub المقروءة للفرع `main` تُظهر `protected=false` و`protection.enabled=false`، كما أعادت قائمة repository-level rulesets مصفوفة فارغة. لذلك حماية المستودع على مستوى الفرع **مؤكد أنها غير مفعلة**؛ أما القواعد الموروثة على مستوى المؤسسة فغير متحققة. endpoint التفصيلي للحماية أعاد 403 وصلاحية التكامل `admin=false`، لذا يجب على مسؤول إداري تفعيل الحماية والتحقق منها.
+7. قراءة repository rulesets بتاريخ 2026-11-30 أظهرت ruleset `main` (ID `28387274`) بحالة `active` يستهدف `~DEFAULT_BRANCH`. يفرض PR وموافقة واحدة على الأقل، وإبطال الموافقات القديمة، وحل review threads، ومنع الحذف وnon-fast-forward؛ لكن `required_status_checks` فارغة. endpoint الحماية التقليدية أعاد 403 للتكامل المتاح، ولا تزال قواعد المؤسسة غير متحققة. يجب أن يضبط مسؤول إداري CI checks الثلاث كـRequired Status Checks ويتحقق من القواعد الفعالة قبل الدمج.
 8. أسماء Required Status Checks الفعلية التي تم التحقق منها هي `Domain (.NET 10) and simulator regressions (Python)`، و`Build and test standalone Core`، و`document-governance`. يجب جعل هذه checks الثلاث Required بعد التحقق من ظهورها ونجاحها على SHA الـPR. يجب التحقق من ظهورها ونجاحها على SHA الـPR قبل جعلها Required.
 9. PR #2 التاريخي يبقى مغلقاً وغير مدمج؛ لا تُستورد محتوياته تلقائياً.
 10. لا ترفع ZIP أو `.git` من الأرشيف داخل المستودع. استورد الملفات المحددة بعد مقارنة البصمات والفرق.
