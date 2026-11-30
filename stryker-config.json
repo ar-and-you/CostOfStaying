@@ -1,13 +1,11 @@
 {
-  "$schema": "https://stryker-mutator.io/schema/stryker-config.json",
-  "project": "src/CostOfStaying.Domain/CostOfStaying.Domain.csproj",
-  "test-projects": [
-    "tests/CostOfStaying.Domain.Tests/CostOfStaying.Domain.Tests.csproj"
-  ],
-  "ignore-mutations": [],
-  "thresholds": {
-    "high": 80,
-    "low": 60,
-    "break": 0
+  "stryker-config": {
+    "project": "CostOfStaying.Domain.csproj",
+    "ignore-mutations": [],
+    "thresholds": {
+      "high": 80,
+      "low": 60,
+      "break": 0
+    }
   }
 }
