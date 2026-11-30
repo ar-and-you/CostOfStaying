@@ -1,6 +1,6 @@
 # Repository Inventory
 
-**Audit date:** 2026-11-30  
+**Inventory execution timestamp:** 2026-11-29 UTC (2026-11-30 UTC+02:00)  
 **Repository:** `ar-and-you/CostOfStaying`  
 **Branch / baseline SHA:** `main` / `0deea09e0a0dabe6fd70cdd6189a6d1140978042`  
 **Source:** [baseline commit](https://github.com/ar-and-you/CostOfStaying/commit/0deea09e0a0dabe6fd70cdd6189a6d1140978042)
