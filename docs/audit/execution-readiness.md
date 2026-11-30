@@ -7,13 +7,24 @@
 |---|---|---|
 | Audit complete | PARTIAL | Ten baseline reports prepared; local build and some security checks unavailable |
 | Findings reviewed | COMPLETE (classification) | findings-review.md |
-| Findings approved | BLOCKED | Owner dispositions remain TBD |
+| Findings approved | BLOCKED | F-008 is Approved With Changes for governance only; dispositions for F-001–F-007 and F-009–F-013 remain TBD |
 | Work register ready | PARTIAL | Audit documentation authorized; remediation items not approved |
 | Branch protection enabled | FAIL — repository-level protection disabled | `/branches/main`: `protected=false`, `protection.enabled=false`; repository rulesets `[]`; inherited organization rules not verified |
 | Backup created | PARTIAL | Backup branch created; no tag or independent backup |
 | Rollback ready | NOT VERIFIED | Procedures documented; no restore test |
-| Metrics defined | PARTIAL | success-metrics.md maps phases 0–17; some thresholds and the revised .NET 10 target require owner acknowledgement |
+| Metrics defined | PARTIAL | success-metrics.md maps phases 0–17; remaining thresholds and product decisions require owner acknowledgement. The .NET 10 test-SDK alignment was subsequently merged in PR #6. |
 | CI baseline captured | YES | Three tracked workflows succeeded on exact baseline SHA |
+
+## Current-state addendum — 2026-11-30
+
+The baseline table above remains anchored to SHA `0deea09e0a0dabe6fd70cdd6189a6d1140978042`. Subsequent repository state was checked separately:
+
+- PR #6 is merged: root SDK `10.0.100`; Domain.Tests and Core.Tests target `net10.0`; production Domain/Core remain `netstandard2.1`.
+- PR #7 is merged at main SHA `5949e915626c87cf10259782bdf063527206305e`; Core trust-boundary hardening is partial, not closure of all F-001–F-004.
+- Domain and Python CI, Core CI (.NET 10), and Documentation Governance passed on that exact main SHA.
+- Repository-level main protection remains disabled (`protected=false`, `protection.enabled=false`, rulesets `[]`). The administrator gate remains unresolved.
+
+Therefore the SDK alignment subtask is complete; overall Phase 0.99 remains NO-GO for further unapproved remediation and merge operations.
 
 ## Dry-run scope for this change set
 
@@ -34,7 +45,7 @@ These actions cannot be completed by the current GitHub connection (`admin=false
 1. In GitHub repository Settings, enable protection for `main` (or a repository ruleset) with:
    - Require a Pull Request before merging.
    - Require at least one approving review.
-   - Require the three actual checks on the exact PR SHA: `Build and test standalone Core`, `Domain (.NET 8) and simulator regressions (Python)`, and `document-governance`.
+   - Require the three actual checks on the exact PR SHA: `Core CI (.NET 10)`, `Domain and Python CI`, and `Documentation Governance`.
    - Block force pushes and branch deletion.
    - Do not allow bypass for routine actors; document any administrator exception.
 2. Create the requested baseline tag locally and push it:
@@ -56,4 +67,4 @@ Do not mark Phase 0.9 or Phase 0.97 complete from the presence of these instruct
 
 ## Decision
 
-Do not start Phase 1 (.NET unification), source refactoring, security-setting changes, or production-runtime work until the blockers above are resolved and the owner records the required approvals. The audit branch can be reviewed; merge is not authorized by this readiness report.
+Do not repeat the .NET 10 alignment already merged by PR #6. Do not start the remaining unapproved source refactoring, security-setting changes, or production-runtime work until the blockers above are resolved and the owner records the required approvals. The audit branch can be reviewed; merge is not authorized by this readiness report.
