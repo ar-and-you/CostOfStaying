@@ -8,7 +8,7 @@ This is the current implementation sequence for the live repository. Do not trea
 |---|---|
 | Domain library | `src/CostOfStaying.Domain`, `netstandard2.1` |
 | Core library | `src/CostOfStaying.Core`, `netstandard2.1`; separate from Domain today |
-| Automated tests | Domain: `.NET 8`; Core: `.NET 10` with a separate test-directory `global.json` |
+| Automated tests | Domain: `.NET 10` from the root `global.json`; Core: `.NET 10` with a separate test-directory `global.json` |
 | Standalone tools | Python balance simulator, parameter sweep, and simulated-playtest log generator |
 | Domain time abstraction | `IMatchClock`; tests use deterministic `ManualClock` |
 | Unity integration | Not implemented; keep Unity APIs out of Domain/Core |
@@ -54,7 +54,7 @@ The live `docs/adr/` directory contains no accepted ADR records. Reference archi
 
 ## Phase 3 — Automated tests
 
-- [x] 3.1 Domain NUnit tests exist and target `.NET 8`.
+- [x] 3.1 Domain NUnit tests exist and target `.NET 10`.
 - [x] 3.2 Core NUnit tests exist and target `.NET 10`.
 - [x] 3.3 Deterministic clock test support exists.
 - [x] 3.4 Regression coverage exists for match lifecycle, timing, voting, input validation, and command admission.
@@ -74,7 +74,7 @@ Previous local reports record Domain/Core results for their respective source sn
 
 - [x] 5.1 Add a Domain/Python workflow at `.github/workflows/ci.yml`.
 - [x] 5.2 Add a separate Core workflow at `.github/workflows/core-ci.yml` using `.NET 10`.
-- [x] 5.3 Configure the Domain `.NET 8`, Python regression, and Core `.NET 10` test commands.
+- [x] 5.3 Configure the Domain `.NET 10`, Python regression, and Core `.NET 10` test commands.
 - [x] 5.4 Verify successful GitHub Actions runs and fix any environment-specific failures; the two test workflows succeeded on `1b209b79261cba617bb68615746f115970422a8f`, `9213e4e96e3a3a680fa39d02935208958238b229`, and `2e0304bf5151b77b618053f664efaf5ad6efdef5` and `ad22b9ddb21ca48f9e30aa7f3560cf3e56f632c4`. On `ad22b9d`, Domain/Python run `45786760809`, Core run `45786760709`, and Documentation Governance run `45786760800` succeeded; CodeQL dynamic run `45786760616` also completed successfully. See `docs/operations/GITHUB_TOOLING.md`.
 - [ ] 5.5 Complete complementary security scanning, repository-quality checks, and dependency automation; CodeQL default setup is configured and its first analysis succeeded, but this wider work remains open.
 
