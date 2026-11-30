@@ -31,7 +31,7 @@ The archived ADR-028 proposal is not automatically accepted or imported; this ow
 - [x] 0.3 Review `.gitignore` for .NET, Python and Unity; Unity `.meta` files must remain versioned.
 - [x] 0.4 Record the archive/live-tree divergence in `docs/operations/RECONCILIATION_2026-11-21.md`.
 - [x] 0.5 Add contribution guidance, a documentation index, and explicit verification/CI procedures.
-- [x] 0.6 Review branch safeguards without bypassing them; the 2026-11-22 read reported main unprotected and rulesets empty, but a later branch-protection read on 2026-11-26 returned 403. Treat the earlier result as historical only; current protection status is UNKNOWN until a readable endpoint confirms it.
+- [x] 0.6 Review branch safeguards without bypassing them. The 2026-11-22 and 2026-11-30 repository-level reads confirmed `main` unprotected and repository rulesets empty; a 2026-11-26 branch-protection read returned 403. Current repository-level protection is therefore CONFIRMED DISABLED; organization-level inherited rules remain unverified.
 
 ## Phase 1 — Documentation and decisions
 
@@ -43,7 +43,7 @@ The archived ADR-028 proposal is not automatically accepted or imported; this ow
 - [x] 1.6 Run `tools/docs_audit.sh` and verify the Documentation Governance workflow on `9213e4e96e3a3a680fa39d02935208958238b229` (run `45704375790`, `completed/success`).
 - [x] 1.7 Establish provider-neutral AI agent roles, least-privilege permissions, safety policy, evaluation protocol, toolchain guidance, and six portable skills.
 
-The live `docs/adr/` directory contains no accepted ADR records. Reference archives include conflicting candidates (including two differently titled ADR-005 records), so 1.3–1.5 remain open pending a source-by-source review and owner decisions; see `docs/adr/README.md`. Do not import those records in bulk or infer acceptance.
+The live `docs/adr/` directory contains no accepted ADR records. Reference archives include conflicting candidates (including two differently titled ADR-005 records), so 1.3–1.4 remain open pending a source-by-source review and owner decisions; see `docs/adr/README.md`. Item 1.5 is complete: the ADR-028 proposal was reconciled with the active task-branch/PR policy without importing or accepting the archived ADR. Do not import other records in bulk or infer acceptance.
 
 ## Phase 2 — Domain and Core architecture
 
