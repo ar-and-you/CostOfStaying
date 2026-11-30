@@ -14,7 +14,7 @@
 | Secret scanning / Push protection | Active (آخر قراءة موثقة) | لقطة إعدادات تاريخية | 2026-11-24 | ليست تأكيداً للحالة الحالية. |
 | حماية فرع main | `protected=false` في استجابة branch API | قراءة API مباشرة لفرع main | 2026-11-28 | هذه إشارة الفرع التي أعادها endpoint؛ لم تُثبت هذه القراءة حالة كل rulesets أو سياسات المؤسسة. |
 | فحص تاريخ Git بحثاً عن أسرار | NOT RUN | لم يُنفّذ | 2026-11-27 | محاولة المرحلة 76 تعذرت بسبب فشل DNS عند الوصول إلى `github.com`. |
-| Gitleaks في Workflows المتتبعة | غير موجود في الملفات الثلاثة المفحوصة | فحص ملفات `.github/workflows/` | 2026-11-28 | لا توجد خطوة Gitleaks في `ci.yml` أو `core-ci.yml` أو `docs-governance.yml`. |
+| Gitleaks في Workflows المتتبعة | غير موجود في الملفات الثلاثة المفحوصة (baseline) | فحص ملفات `.github/workflows/` | 2026-11-28 | baseline لا يشمل فرع حزمة الأمان والجودة الجاري مراجعتها؛ يضيف ذلك الفرع workflow مستقلاً، ولا يصبح فعالاً على main قبل الدمج. |\n| Gitleaks / actionlint / zizmor | مضافة في فرع PR المقترح، غير نافذة على main بعد | ملفات workflow في فرع `security-quality-hardening` | 2026-12-01 | لم تُشغّل CI بعد؛ لا يُسجل نجاح scan أو lint قبل run فعلي. |
 
 ## قيود التفسير
 
