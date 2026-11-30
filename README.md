@@ -6,7 +6,7 @@
 
 - `src/CostOfStaying.Domain/`: منطق المجال المستقل عن Unity، ويستهدف `netstandard2.1`.
 - `src/CostOfStaying.Core/`: طبقة Core منفصلة حالياً، وتستهدف `netstandard2.1`.
-- `tests/CostOfStaying.Domain.Tests/`: اختبارات NUnit تستهدف `.NET 8`.
+- `tests/CostOfStaying.Domain.Tests/`: اختبارات NUnit تستهدف `.NET 10`.
 - `tests/CostOfStaying.Core.Tests/`: اختبارات NUnit تستهدف `.NET 10` وتستخدم `global.json` مستقلاً داخل مجلد الاختبارات.
 - `tools/balance_simulator/`: محاكي Python وملفات presets ومسح المعاملات.
 - `tools/playtest/`: مولد سجلات جلسات محاكاة آلية؛ لا ينتج جلسات لعب بشرية.
@@ -45,8 +45,8 @@ python3 tools/playtest/run_sessions.py --sessions 10 --preset default
 
 ## Git وCI
 
-- يبقى `main` الفرع الدائم، وتُنفذ التحديثات المعتمدة مباشرة عليه وفق تعليمات `ROADMAP.md` الحالية.
-- لا تستخدم `force push` ولا تستبدل تاريخ Git أو مجلد `.git`.
+- يبقى `main` الفرع الدائم؛ كل تغيير معتمد ينفذ في فرع مهمة مستقل ثم يرسل عبر Pull Request إلى `main` وفق `ROADMAP.md` و`docs/governance/GIT_AND_MERGE_POLICY.md`.
+- يمنع الدفع المباشر إلى `main` و`force push` وإعادة كتابة تاريخ Git أو حذف `main` أو تجاوز Branch Protection.
 - يحتوي المستودع ثلاثة Workflows: `.github/workflows/ci.yml` لـDomain/Python، و`.github/workflows/core-ci.yml` لـCore/.NET 10، و`.github/workflows/docs-governance.yml` لتدقيق الوثائق. يعمل خطا Domain/Python وCore عند الدفع وطلبات الدمج، وبجدولة أسبوعية كل يوم اثنين (03:17 و03:47 UTC على الترتيب)، مع إمكانية التشغيل اليدوي. يتضمن خط Domain/Python فحص صياغة Python عبر `compileall` قبل الاختبارات. لا يشغّل أي من خطي الاختبارات `tools/playtest/run_sessions.py` أو `tools/audit.py`؛ ولا يُعد فحص الصياغة بديلاً عن الاختبارات السلوكية.
 - إعداد workflow لا يثبت نجاح CI. يجب التحقق من نتيجة GitHub Actions الفعلية وربطها بـcommit SHA قبل وصف الفحوص بأنها `VERIFIED`.
 - آخر قراءة موثقة لإعدادات Secret scanning وPush protection كانت بتاريخ 2026-11-24 وأظهرت تفعيلهما؛ لم تتوفر إعادة تأكيد أحدث في قراءة 2026-11-27. لا يوجد تقرير مسح كامل لتاريخ Git بأداة متخصصة. نجاح CodeQL لا يثبت خلو قائمة التنبيهات.

@@ -8,7 +8,7 @@ This is the current implementation sequence for the live repository. Do not trea
 |---|---|
 | Domain library | `src/CostOfStaying.Domain`, `netstandard2.1` |
 | Core library | `src/CostOfStaying.Core`, `netstandard2.1`; separate from Domain today |
-| Automated tests | Domain: `.NET 8`; Core: `.NET 10` with a separate test-directory `global.json` |
+| Automated tests | Domain: `.NET 10`; Core: `.NET 10` with a separate test-directory `global.json` |
 | Standalone tools | Python balance simulator, parameter sweep, and simulated-playtest log generator |
 | Domain time abstraction | `IMatchClock`; tests use deterministic `ManualClock` |
 | Unity integration | Not implemented; keep Unity APIs out of Domain/Core |
@@ -18,9 +18,11 @@ The live `main` branch is authoritative for current files and history. The conso
 
 ## Git policy
 
-Approved repository changes are committed directly to `main`, consistent with the current live repository policy and the owner's direct-push instruction for this reconciliation. Do not create task branches or pull requests under this current policy. Never force-push, delete `main`, replace `.git`, or bypass repository protections. If GitHub rejects an authorized direct update, stop and report the access or protection blocker.
+The owner has superseded the 2026-11-29 Direct-to-main instruction for future work by the execution decision recorded in `docs/governance/GIT_POLICY_RESOLUTION.md` (2026-11-30). Use one task branch per approved Epic/change set and submit a Pull Request to `main`; direct commits to `main` are not permitted. Never force-push, delete `main`, replace `.git`, or bypass repository protections.
 
-The bundle includes a later hybrid-branch proposal (ADR-028), but its governance record is not present in the live `main` tree. Do not silently treat it as the active policy. A future explicit governance update may replace this section once the complete ADR record and dependent documents are reviewed and committed.
+Repository-level protection for `main` is currently **CONFIRMED DISABLED**: GitHub branch metadata reports `protected=false` and `protection.enabled=false`, and repository-level rulesets are empty. Organization-level inherited rules remain unverified. PR creation and CI review may proceed, but merging is blocked until a repository administrator enables and verifies the required protections. Required checks must use the actual workflow job names recorded in the PR's exact-SHA checks. The historical PR #2 remains closed/unmerged and is not reopened by this policy change.
+
+The archived ADR-028 proposal is not automatically accepted or imported; this owner instruction governs the task-branch/PR execution process only.
 
 ## Phase 0 — Repository setup and guardrails
 
@@ -37,7 +39,7 @@ The bundle includes a later hybrid-branch proposal (ADR-028), but its governance
 - [x] 1.2 Correct documentation that described absent tools, workflows, or integrations as active.
 - [ ] 1.3 Import and reconcile the ADR catalogue; validate dependencies and cross-references.
 - [ ] 1.4 Finalize the accepted Domain/Core boundary before any code migration.
-- [ ] 1.5 Reconcile the archived ADR-028 branch-policy proposal with the live direct-to-main instruction.
+- [x] 1.5 Reconcile the archive-only ADR-028 proposal with the active task-branch/PR policy; preserve historical GOV-01.
 - [x] 1.6 Run `tools/docs_audit.sh` and verify the Documentation Governance workflow on `9213e4e96e3a3a680fa39d02935208958238b229` (run `45704375790`, `completed/success`).
 - [x] 1.7 Establish provider-neutral AI agent roles, least-privilege permissions, safety policy, evaluation protocol, toolchain guidance, and six portable skills.
 
@@ -54,14 +56,14 @@ The live `docs/adr/` directory contains no accepted ADR records. Reference archi
 
 ## Phase 3 — Automated tests
 
-- [x] 3.1 Domain NUnit tests exist and target `.NET 8`.
+- [x] 3.1 Domain NUnit tests exist and target `.NET 10`.
 - [x] 3.2 Core NUnit tests exist and target `.NET 10`.
 - [x] 3.3 Deterministic clock test support exists.
 - [x] 3.4 Regression coverage exists for match lifecycle, timing, voting, input validation, and command admission.
 - [x] 3.5 Obtain successful GitHub Actions runs for both test lines and record the tested commit SHA (`1b209b79261cba617bb68615746f115970422a8f`; follow-ups passed on `9213e4e96e3a3a680fa39d02935208958238b229` and `2e0304bf5151b77b618053f664efaf5ad6efdef5` and `ad22b9ddb21ca48f9e30aa7f3560cf3e56f632c4`; see `docs/operations/GITHUB_TOOLING.md`).
 - [ ] 3.6 Add cross-language tests only if a real C#↔Python parity contract is specified. The current `test_parity.py` does not provide this.
 
-Previous local reports record Domain/Core results for their respective source snapshots. They are historical local results, not current GitHub Actions evidence.
+Current main SHA `5949e915626c87cf10259782bdf063527206305e` passed Domain and Python CI (run `46324533134`), Core CI (.NET 10) (run `46324533133`), and Documentation Governance (run `46324533105`). Previous local reports remain historical and are not substitutes for current GitHub Actions evidence.
 
 ## Phase 4 — Development tools
 
@@ -74,8 +76,8 @@ Previous local reports record Domain/Core results for their respective source sn
 
 - [x] 5.1 Add a Domain/Python workflow at `.github/workflows/ci.yml`.
 - [x] 5.2 Add a separate Core workflow at `.github/workflows/core-ci.yml` using `.NET 10`.
-- [x] 5.3 Configure the Domain `.NET 8`, Python regression, and Core `.NET 10` test commands.
-- [x] 5.4 Verify successful GitHub Actions runs and fix any environment-specific failures; the two test workflows succeeded on `1b209b79261cba617bb68615746f115970422a8f`, `9213e4e96e3a3a680fa39d02935208958238b229`, and `2e0304bf5151b77b618053f664efaf5ad6efdef5` and `ad22b9ddb21ca48f9e30aa7f3560cf3e56f632c4`. On `ad22b9d`, Domain/Python run `45786760809`, Core run `45786760709`, and Documentation Governance run `45786760800` succeeded; CodeQL dynamic run `45786760616` also completed successfully. See `docs/operations/GITHUB_TOOLING.md`.
+- [x] 5.3 Configure the Domain `.NET 10`, Python regression, and Core `.NET 10` test commands.
+- [x] 5.4 Verify successful GitHub Actions runs and fix any environment-specific failures; the two test workflows succeeded on `1b209b79261cba617bb68615746f115970422a8f`, `9213e4e96e3a3a680fa39d02935208958238b229`, and `2e0304bf5151b77b618053f664efaf5ad6efdef5` and `ad22b9ddb21ca48f9e30aa7f3560cf3e56f632c4`. On `ad22b9d`, Domain/Python run `45786760809`, Core run `45786760709`, and Documentation Governance run `45786760800` succeeded; CodeQL dynamic run `45786760616` also completed successfully. Current main SHA `5949e915626c87cf10259782bdf063527206305e` also passed all three workflows. See `docs/operations/GITHUB_TOOLING.md`.
 - [ ] 5.5 Complete complementary security scanning, repository-quality checks, and dependency automation; CodeQL default setup is configured and its first analysis succeeded, but this wider work remains open.
 
 Workflow configuration was added in the 2026-11-22 follow-up. Both workflows completed successfully on SHA `1b209b79261cba617bb68615746f115970422a8f`: [Domain/Python run 44966048222](https://github.com/ar-and-you/CostOfStaying/actions/runs/44966048222) and [Core run 44966048268](https://github.com/ar-and-you/CostOfStaying/actions/runs/44966048268). The Domain job emitted non-blocking XML-documentation warnings. The CI deliberately excludes simulated playtest sessions and absent audit utilities. See `docs/operations/GITHUB_TOOLING.md` for remaining limits and live GitHub settings.
