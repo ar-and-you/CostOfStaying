@@ -6,7 +6,7 @@
 
 - `src/CostOfStaying.Domain/`: منطق المجال المستقل عن Unity، ويستهدف `netstandard2.1`.
 - `src/CostOfStaying.Core/`: طبقة Core منفصلة حالياً، وتستهدف `netstandard2.1`.
-- `tests/CostOfStaying.Domain.Tests/`: اختبارات NUnit تستهدف `.NET 8`.
+- `tests/CostOfStaying.Domain.Tests/`: اختبارات NUnit تستهدف `.NET 10`.
 - `tests/CostOfStaying.Core.Tests/`: اختبارات NUnit تستهدف `.NET 10` وتستخدم `global.json` مستقلاً داخل مجلد الاختبارات.
 - `tools/balance_simulator/`: محاكي Python وملفات presets ومسح المعاملات.
 - `tools/playtest/`: مولد سجلات جلسات محاكاة آلية؛ لا ينتج جلسات لعب بشرية.
@@ -14,6 +14,8 @@
 - لا يوجد مشروع Unity أو بناء Android/iOS أو خادم شبكي قابل للتشغيل في هذا المستودع حتى تاريخ هذه المراجعة.
 
 ## التحقق المحلي
+
+تستهدف مشروعات الاختبارات Domain وCore إطار `.NET 10` (`net10.0`)، بينما تظل مكتبتا Domain وCore على `netstandard2.1`.
 
 من جذر المستودع، شغّل خط Domain وPython:
 
@@ -44,6 +46,8 @@ python3 tools/playtest/run_sessions.py --sessions 10 --preset default
 كل مخرجات المحاكاة فرضيات استكشافية فقط؛ لا تمثل جلسات لعب بشرية ولا تثبت توازناً معتمداً.
 
 ## Git وCI
+
+إعداد Stryker.NET التجريبي موجود في `stryker-config.json`، ومخصص لـDomain فقط؛ لم يُشغّل في CI. عند تجربة mutation testing، شغّل من مجلد `tests/CostOfStaying.Domain.Tests` باستخدام `dotnet stryker --config-file ../../stryker-config.json` بعد تثبيت أداة Stryker محلياً.
 
 - يبقى `main` الفرع الدائم، وتُنفذ التحديثات المعتمدة مباشرة عليه وفق تعليمات `ROADMAP.md` الحالية.
 - لا تستخدم `force push` ولا تستبدل تاريخ Git أو مجلد `.git`.
