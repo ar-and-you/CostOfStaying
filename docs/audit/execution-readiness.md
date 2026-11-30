@@ -45,7 +45,7 @@ These actions cannot be completed by the current GitHub connection (`admin=false
 1. In GitHub repository Settings, enable protection for `main` (or a repository ruleset) with:
    - Require a Pull Request before merging.
    - Require at least one approving review.
-   - Require the three actual checks on the exact PR SHA: `Core CI (.NET 10)`, `Domain and Python CI`, and `Documentation Governance`.
+   - Require the three actual checks on the exact PR SHA: `Build and test standalone Core`, `Domain (.NET 10) and simulator regressions (Python)`, and `document-governance`.
    - Block force pushes and branch deletion.
    - Do not allow bypass for routine actors; document any administrator exception.
 2. Create the requested baseline tag locally and push it:
