@@ -4,7 +4,7 @@
 
 | Finding | Status | Decision / constraint |
 |---|---|---|
-| F-001 | TBD | No SDK/TFM/package changes until compatibility and migration plan approved |
+| F-001 | TBD | The SDK/TFM alignment is already merged in PR #6; remaining package consolidation or further target changes need a separate approved plan |
 | F-002 | TBD | Parity framework design may be investigated; no claim of parity |
 | F-003 | TBD | Human playtest protocol requires owner/product approval |
 | F-004 | TBD | Encapsulation changes require consumer inventory and compatibility plan |
@@ -16,7 +16,7 @@
 | F-010 | TBD | Unity/runtime work is future scope pending product/platform decisions |
 | F-011 | TBD | ADRs are individually approved decisions, not bulk imports |
 | F-012 | TBD | Coverage/mutation thresholds require measured baseline and scope |
-| F-013 | TBD | Owner decision required: replace proposed net8.0 test target with supported .NET 10 LTS; do not migrate until acknowledged |
+| F-013 | Superseded by implementation evidence | The proposed net8.0-to-net10.0 migration was completed in PR #6. This row is not an owner approval for any additional SDK, TFM, or package changes; any remaining package consolidation requires a separate decision. |
 
 Allowed dispositions: `Approved`, `Approved With Changes`, `Deferred`, `Rejected`.
 
