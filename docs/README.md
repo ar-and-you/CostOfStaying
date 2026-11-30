@@ -87,6 +87,7 @@
 - [مراجعة عيوب Domain والإصلاحات — 2026-11-25](quality/DOMAIN_DEFECT_REVIEW_2026-11-25.md)
 - [مصالحة تقرير الفحص العميق الأرشيفي مع المصدر الحي — 2026-11-26](quality/DEEP_AUDIT_ARCHIVE_CROSSCHECK_2026-11-26.md)
 - [خطة اختبار اللعب البشري](quality/PLAYTEST_PLAN.md)
+- [تدقيق ما قبل حتمية محاكاة اللعب — 2026-11-30](quality/PLAYTEST_DETERMINISM_PREFLIGHT_2026-11-30.md) — PRE-FLIGHT؛ مراجعة ساكنة لقابلية إعادة الإنتاج، ولا تدّعي تحققاً وقت التشغيل.
 - [نموذج توثيق أدلة جلسة اللعب البشرية](quality/PLAYTEST_EVIDENCE_TEMPLATE.md)
 - [مراجعة مخاطر التوازن](quality/BALANCE_RISK_REVIEW.md)
 - [ميزانية الأداء المقترحة](quality/PERFORMANCE_BUDGET.md)
