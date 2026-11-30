@@ -1,3 +1,19 @@
+# ملحق حالة D3 — 2026-11-30
+
+> تحديث حي فوق لقطة السجل المؤرخة 2026-11-27 أدناه؛ لا يغير التاريخ أو القرارات السابقة.
+
+| البند | الحالة الحالية | الدليل والمتبقي |
+|---|---|---|
+| Repository ruleset | PARTIALLY_VERIFIED | ruleset `main` ID `28387274` بحالة `active` يستهدف `~DEFAULT_BRANCH`; يفرض PR وموافقة واحدة على الأقل، dismiss stale approvals، حل review threads، ومنع deletion/non-fast-forward. |
+| Required status checks | BLOCKED | `required_status_checks=[]` في ruleset؛ يجب على مسؤول إداري إضافة Domain/Python وCore وDocumentation Governance بأسمائها الفعلية والتحقق من ظهورها على PR SHA. |
+| Legacy branch protection | UNKNOWN | endpoint أعاد 403 للتكامل المتاح؛ لا يجوز استنتاج الحالة. |
+| Organization inherited rulesets | UNKNOWN | لم تتوفر قراءة موثوقة. |
+| Human approval | OPEN | يلزم اعتماد بشري مستقل واحد على الأقل وفق ruleset؛ المراجعة الآلية لا تحل محله. |
+
+**حالة D3 الإجمالية: BLOCKED — PARTIALLY VERIFIED.** لا دمج حتى اكتمال إعداد required checks والتحقق الإداري من القواعد الفعالة والحصول على المراجعة البشرية المطلوبة. لم تتغير إعدادات GitHub من خلال هذه المراجعة.
+
+---
+
 # سجل القرارات المفتوحة وبوابات الاعتماد
 
 **تاريخ اللقطة:** 2026-11-27  
