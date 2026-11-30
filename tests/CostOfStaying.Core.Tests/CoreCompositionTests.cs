@@ -159,6 +159,19 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
+        public void MatchAdmissionFactories_RejectQueueOwnedByAnotherMatch()
+        {
+            CoreComposition first = CoreComposition.Create(new MatchId(1));
+            CoreComposition second = CoreComposition.Create(new MatchId(2));
+            var sessions = second.CreateSessionRegistry(4);
+            IMatchPlayerRegistry players = second.CreateMatchPlayerRegistry(new MatchId(2), 4);
+            var firstMatchQueue = first.CreateCommandAdmissionQueue<string>(8, 4, 8);
+
+            Assert.Throws<System.ArgumentException>(() =>
+                second.CreateMatchCommandAdmissionService(sessions, players, firstMatchQueue));
+        }
+
+        [Test]
         public void CreateMatchCommandAdmissionService_UsesProvidedSessionRegistryAndMatchRoster()
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(42));
