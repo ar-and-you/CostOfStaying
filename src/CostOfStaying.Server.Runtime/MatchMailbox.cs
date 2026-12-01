@@ -24,6 +24,8 @@ namespace CostOfStaying.Server.Runtime
         private readonly Channel<TMessage> _channel;
         private bool _completed;
         private int _consumerStarted;
+        private readonly TaskCompletionSource<bool> _consumerStopped =
+            new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public MatchMailbox(int capacity)
         {
@@ -46,8 +48,8 @@ namespace CostOfStaying.Server.Runtime
         /// <summary>Number of accepted messages waiting to be read (excludes the active handler).</summary>
         public int PendingCount => _channel.Reader.Count;
 
-        /// <summary>Completes when the writer is closed and all accepted messages are drained.</summary>
-        public Task Completion => _channel.Reader.Completion;
+        /// <summary>Completes when the consumer has exited after finishing or abandoning its active handler.</summary>
+        public Task ConsumerStopped => _consumerStopped.Task;
 
         /// <summary>Whether the mailbox's single consumer has been started.</summary>
         public bool IsConsumerStarted => Volatile.Read(ref _consumerStarted) != 0;
@@ -128,6 +130,7 @@ namespace CostOfStaying.Server.Runtime
                 {
                     // Release queued messages; this mailbox cannot be restarted.
                 }
+                _consumerStopped.TrySetResult(true);
             }
         }
     }
