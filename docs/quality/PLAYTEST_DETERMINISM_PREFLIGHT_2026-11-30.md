@@ -39,12 +39,15 @@ The current simulator has a deterministic core when given the same preset, confi
 ## 4. Recommended implementation sequence (no gameplay changes)
 
 ### P1 — Separate deterministic result from run metadata
+
 Introduce a stable, versioned simulation-result payload containing only deterministic fields: normalized configuration, seed, outcome, winner, player snapshots, and ordered events. Keep wall-clock timestamp, output directory, and generated filenames in a separate run envelope. Do not remove useful provenance.
 
 ### P2 — Add normalization and serialization rules
+
 Define explicit schema/version, finite-number requirements, float precision, null handling, stable player ordering, stable event ordering, and UTF-8 JSON serialization. Preserve exact source values internally; apply rounding only at the documented export boundary.
 
 ### P3 — Add reproducibility regression tests
+
 - Run the same preset/config/seed twice and compare normalized result objects.
 - Verify event sequence and player snapshots are stable.
 - Verify a modified input configuration is reflected in the manifest.
@@ -52,12 +55,15 @@ Define explicit schema/version, finite-number requirements, float precision, nul
 - Verify wall-clock metadata does not leak into the deterministic result payload.
 
 ### P4 — Add run provenance
+
 Record full source commit SHA when available, simulator contract version, Python implementation/version, preset name, seed, and configuration digest. If the SHA cannot be determined in a local source archive, record it as unavailable rather than guessing.
 
 ### P5 — CI and artifacts
+
 Run the deterministic regression tests in the existing Python CI job without adding a dependency. Upload only bounded, non-sensitive diagnostic artifacts when useful. Keep CI outputs separate from human participant data.
 
 ### P6 — Reassess cross-language parity separately
+
 The simulator documentation explicitly says it is not an implementation-level mirror. Determinism within Python does not establish parity with C# Domain. Golden vectors must continue to come from the approved C# oracle, not from Python-generated expected output.
 
 ## 5. Acceptance gates
@@ -76,6 +82,7 @@ The simulator documentation explicitly says it is not an implementation-level mi
 ## 6. Explicit non-claims
 
 This preflight does not claim:
+
 - deterministic behavior has been runtime-verified;
 - Python/C# parity exists;
 - the simulator models production gameplay faithfully;

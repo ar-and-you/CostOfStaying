@@ -48,9 +48,9 @@
 
 1. قارن حالة المباراة واللاعبين: State، Outcome، Winner، Vitality، BaseDecay، Betrayal، Debuff count/bonus/remaining/transferable، collapse schedule، votes، ونتيجة الأمر.
 2. يجب أن ينشئ C# Domain harness الـexpected snapshots مباشرةً من تنفيذ Domain باستخدام مدخلات وسيناريوهات ثابتة؛ لا يُسمح لـPython بإنشاء أو تحديث expected snapshots.
-3. شغّل Python وC# على نفس event vectors، ثم قارن مخرجات Python بمخرجات C# المرجعية. فشل المقارنة لا يحدّث fixture تلقائياً.
+3. في كل تشغيل CI، شغّل تنفيذ C# Domain الحالي وPython على نفس event vectors. قارن أولاً مخرجات C# الحالية بالـchecked-in fixture لاكتشاف أي drift داخل Domain، ثم قارن مخرجات Python بمخرجات C# الحالية لاكتشاف cross-language drift. الـfixture expected data مصدره C# فقط، ولا يُحدّث تلقائياً عند الفشل.
 4. لا تقارن GUID العشوائي للـDebuff أو event log الخام في v1.
-5. حوّل القيم غير المحدودة مثل `NegativeInfinity` إلى `null` في JSON، ولا تسمح بـNaN/Infinity في الملف.
+5. ارفض NaN قبل التسلسل. مثّل اللانهاية الموجبة والسالبة بتمثيل tagged قابل للعكس: `{"$number":"Infinity"}` و`{"$number":"-Infinity"}`؛ احتفظ بـ`null` للقيم الغائبة فقط ولا تدمج اللانهاية مع الغياب.
 6. رتّب اللاعبين وحقول القواميس قبل التسلسل.
 7. لا تستخدم بذوراً عشوائية ما دامت السيناريوهات قائمة على event sequences صريحة؛ seed غير مستخدم ليس دليلاً على determinism.
 8. لا تجعل exporter يعيد كتابة fixture في CI بصمت. تحديث Golden Master يجب أن ينتج diff يراجعه الإنسان.
@@ -78,8 +78,8 @@
 | P1.0 | تثبيت drift matrix واختيار Domain كمرجع لسلوك اللعب | اعتماد نطاق المقارنة وعدم ادعاء parity شامل |
 | P1.1 | توحيد Python transfer validation/result names مع C# حيث يتطابق العقد | اختبارات Python الحالية والجديدة تمر |
 | P1.2 | بناء C# Domain exporter باستخدام `System.Text.Json` لإنتاج expected Golden Master | إخراج deterministic، sorted، ورفض NaN/Infinity؛ لا يعتمد على Python |
-| P1.3 | إضافة NUnit parity test يشغّل Python ويفحص مخرجاته مقابل C#-generated fixture | كل snapshots والنتائج تطابق Domain ضمن epsilon المقاس |
-| P1.4 | ربط fixture باختبارات Python وDomain الحالية | فشل CI عند أي drift دون تحديث تلقائي للfixture |
+| P1.3 | إضافة NUnit parity test يشغّل C# Domain الحالي وPython على نفس vectors؛ يقارن C# الحالي بالـfixture وPython بمخرجات C# الحالية | يكشف كل من C# drift وPython/C# drift ضمن epsilon المقاس |
+| P1.4 | ربط fixture ومقارنة التنفيذين بخط CI الحالي | يفشل CI عند أي drift في C# أو Python دون تحديث تلقائي للfixture |
 | P1.5 | تحديث README وCI matrix بعد نجاح exact-SHA workflows | توثيق ما يغطيه parity وما لا يغطيه |
 
 ## 6. قرارات تقنية
@@ -88,7 +88,7 @@
 - لا نغير `CostOfStaying.Domain` من `netstandard2.1` ضمن P1.
 - لا نغير معادلات اللعب أو قيم التوازن.
 - لا نضيف Unity أو Networking أو Backend.
-- Golden Master يثبت ثبات المخرجات المسجلة، وليس صحتها بذاته؛ أبقِ assertions صريحة للثوابت الحرجة وراجع أي تحديث للfixture يدوياً.
+- Golden Master يثبت ثبات المخرجات المسجلة، وليس صحتها بذاته؛ يجب مقارنة C# الحالي بالfixture في CI ومقارنة Python بمخرجات C# الحالية. أبقِ assertions صريحة للثوابت الحرجة وراجع أي تحديث للfixture يدوياً.
 - يجب أن يكون C# Domain هو مصدر الـexpected data. Python implementation طرف مقارنة، وليس oracle ولا أداة اعتماد للنتائج المتوقعة.
 
 ## 7. المراجع
