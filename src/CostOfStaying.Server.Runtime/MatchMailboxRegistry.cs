@@ -70,7 +70,7 @@ namespace CostOfStaying.Server.Runtime
 
                 try
                 {
-                    mailbox = new MatchMailbox<TMessage>(_mailboxCapacity);
+                    mailbox = new MatchMailbox<TMessage>(_mailboxCapacity, _resourceBudget);
                     _mailboxes.Add(key, new RegisteredMailbox(mailbox, lease));
                     return true;
                 }

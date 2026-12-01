@@ -132,14 +132,16 @@ namespace CostOfStaying.Server.Runtime.Tests
         [Test]
         public async Task TryCreate_HoldsGlobalMatchLeaseUntilConsumerStopsAndRetirementCompletes()
         {
-            var budget = new ServerResourceBudget(10, 10, 1, 10);
+            var budget = new ServerResourceBudget(10, 10, 1, 1);
             var registry = new MatchMailboxRegistry<string, int>(10, 2, budget);
 
             Assert.That(registry.TryCreate("match-a", out MatchMailbox<int>? mailbox), Is.True);
             Assert.That(budget.ActiveMatches, Is.EqualTo(1));
             Assert.That(registry.TryCreate("match-b", out _), Is.False);
+            Assert.That(mailbox!.TryPost(1), Is.EqualTo(MailboxPostResult.Accepted));
+            Assert.That(mailbox.TryPost(2), Is.EqualTo(MailboxPostResult.ResourceLimit));
 
-            Task runner = mailbox!.RunAsync((_, _) => ValueTask.CompletedTask);
+            Task runner = mailbox.RunAsync((_, _) => ValueTask.CompletedTask);
             Assert.That(registry.TryRetire("match-a"), Is.True);
             await runner.WaitAsync(TimeSpan.FromSeconds(5));
 
