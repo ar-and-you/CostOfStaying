@@ -79,6 +79,32 @@
 
 لا يحتوي هذا الفهرس على كتالوج أوامر معتمد؛ موافقة مالك المنتج بوابة منفصلة قبل تنفيذ Policies أو Handlers.
 
+
+## تدقيق خط الأساس التاريخي — Phase 0
+
+اقرأ [ملحق الحالة الحالية 2026-12-01](audit/current-state-addendum-2026-12-01.md) أولاً؛ جميع تقارير هذا القسم snapshots تاريخية مرتبطة بـSHA `0deea09e0a0dabe6fd70cdd6189a6d1140978042` ولا تصف الحالة الحية بعد تغييرات PR #6 وPR #14 وما بعدها.
+
+- [ملخص خط الأساس وقرار Phase 0](audit/baseline-summary.md)
+- [ملحق الحالة الحالية وقرارات المعالجة](audit/current-state-addendum-2026-12-01.md)
+- [جرد المستودع](audit/repository-inventory.md)
+- [خط أساس المعمارية](audit/architecture-baseline.md)
+- [تدقيق SDK والأطر](audit/framework-audit.md)
+- [تدقيق البناء والاختبارات](audit/build-baseline.md)
+- [تدقيق CI والأتمتة](audit/ci-audit.md)
+- [تدقيق الاعتماديات](audit/dependency-audit.md)
+- [تدقيق الوثائق والحوكمة](audit/documentation-audit.md)
+- [مراجعة النتائج الأولية](audit/findings-review.md)
+- [سجل الموافقات على النتائج](audit/findings-approval.md)
+- [سجل الأعمال المعتمدة](audit/approved-work-items.md)
+- [سجل المخاطر الأولي](audit/risk-register-initial.md)
+- [نطاق التنفيذ وسلامة التغيير](audit/execution-scope.md)
+- [جاهزية التنفيذ وGo/No-Go](audit/execution-readiness.md)
+- [مصفوفة أثر التغيير](audit/change-impact-matrix.md)
+- [خط أساس النسخ الاحتياطي](audit/backup-baseline.md)
+- [التحقق من التراجع](audit/rollback-validation.md)
+- [مقاييس النجاح والقبول](audit/success-metrics.md)
+- [تدقيق الاختبارات](audit/test-audit.md)
+
 ## الجودة والتحقق
 
 - [استراتيجية الاختبارات](quality/TEST_STRATEGY.md)
