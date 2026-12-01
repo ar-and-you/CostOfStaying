@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Bounded CI smoke test for the simulated-playtest harness; not a human playtest."""
+
 import csv
 import json
 import pathlib
