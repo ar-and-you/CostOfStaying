@@ -2,7 +2,6 @@ namespace CostOfStaying.Server.Runtime
 {
     using System;
     using System.Threading;
-    
 
     /// <summary>
     /// Process-local hard limits for aggregate runtime resources.
