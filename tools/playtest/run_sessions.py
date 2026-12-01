@@ -48,9 +48,7 @@ def build_deterministic_result(match, preset_name, seed, cfg):
     """Build simulation-only output; run timestamps and host metadata stay outside."""
     config = dict(cfg)
     death_times = [
-        round(event_time, 1)
-        for event_time, kind, _ in match.events
-        if kind == "died"
+        round(event_time, 1) for event_time, kind, _ in match.events if kind == "died"
     ]
     players = [
         {
