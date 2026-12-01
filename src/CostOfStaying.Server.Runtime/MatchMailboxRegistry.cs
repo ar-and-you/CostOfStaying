@@ -69,9 +69,36 @@ namespace CostOfStaying.Server.Runtime
         }
 
         /// <summary>
+        /// Requests retirement without waiting for the consumer to stop. This is safe
+        /// to call from the mailbox's own handler: accepted work drains after that
+        /// handler returns, then the registry releases the key and capacity.
+        /// </summary>
+        public bool TryRetire(TKey key)
+        {
+            if (key is null)
+                throw new ArgumentNullException(nameof(key));
+
+            MatchMailbox<TMessage> mailbox;
+            lock (_gate)
+            {
+                if (!_mailboxes.TryGetValue(key, out mailbox!))
+                    return false;
+
+                if (!mailbox.IsConsumerStarted)
+                    return false;
+
+                mailbox.Complete();
+            }
+
+            _ = RemoveAfterConsumerStoppedAsync(key, mailbox);
+            return true;
+        }
+
+        /// <summary>
         /// Completes and removes a mailbox only after its consumer has started and
-        /// all previously accepted messages have drained. The key continues to occupy
-        /// capacity while draining, preventing overlapping owners for the same match.
+        /// all previously accepted messages have drained. Do not await this method
+        /// from that mailbox's own handler; use <see cref="TryRetire"/> instead.
+        /// The key continues to occupy capacity while draining.
         /// </summary>
         public async Task<bool> TryRemoveAsync(TKey key, CancellationToken cancellationToken = default)
         {
@@ -91,7 +118,17 @@ namespace CostOfStaying.Server.Runtime
             }
 
             await mailbox.ConsumerStopped.WaitAsync(cancellationToken).ConfigureAwait(false);
+            return RemoveMailbox(key, mailbox);
+        }
 
+        private async Task RemoveAfterConsumerStoppedAsync(TKey key, MatchMailbox<TMessage> mailbox)
+        {
+            await mailbox.ConsumerStopped.ConfigureAwait(false);
+            RemoveMailbox(key, mailbox);
+        }
+
+        private bool RemoveMailbox(TKey key, MatchMailbox<TMessage> mailbox)
+        {
             lock (_gate)
             {
                 if (!_mailboxes.TryGetValue(key, out MatchMailbox<TMessage>? current) ||

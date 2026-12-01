@@ -103,5 +103,30 @@ namespace CostOfStaying.Server.Runtime.Tests
             await runner.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.That(await registry.TryRemoveAsync("match-a"), Is.True);
         }
+
+        [Test]
+        public async Task TryRetire_CanBeRequestedFromOwnHandlerWithoutDeadlock()
+        {
+            var registry = new MatchMailboxRegistry<string, int>(1, 1);
+            Assert.That(registry.TryCreate("match-a", out MatchMailbox<int>? mailbox), Is.True);
+
+            var retirementRequested = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task runner = mailbox!.RunAsync((_, _) =>
+            {
+                retirementRequested.TrySetResult(registry.TryRetire("match-a"));
+                return ValueTask.CompletedTask;
+            });
+
+            Assert.That(mailbox.TryPost(1), Is.EqualTo(MailboxPostResult.Accepted));
+            Assert.That(await retirementRequested.Task.WaitAsync(TimeSpan.FromSeconds(5)), Is.True);
+            await runner.WaitAsync(TimeSpan.FromSeconds(5));
+
+            DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+            while (registry.Count != 0 && DateTime.UtcNow < deadline)
+                await Task.Delay(10);
+
+            Assert.That(registry.Count, Is.Zero);
+            Assert.That(registry.TryCreate("match-b", out _), Is.True);
+        }
     }
 }
