@@ -35,7 +35,7 @@ Blocking items:
 
 This is not a stop to read-only audit work or preparation of approval artifacts. It is a stop to SDK/TFM changes, source refactors, business-rule changes, security-setting changes, and merging.
 
-# Current-state addendum — 2026-12-01
+## Current-state addendum — 2026-12-01
 
 **Addendum date:** 2026-12-01  
 **Historical baseline covered:** `0deea09e0a0dabe6fd70cdd6189a6d1140978042`  

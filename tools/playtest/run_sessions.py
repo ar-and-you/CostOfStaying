@@ -82,16 +82,28 @@ def build_deterministic_result(match, preset_name, seed, cfg):
     }
 
 
-def source_commit_sha():
-    """Return the executing commit when available; never invent a revision."""
-    environment_sha = os.environ.get("GITHUB_SHA", "")
-    if len(environment_sha) == 40 and all(
-        character in "0123456789abcdefABCDEF" for character in environment_sha
-    ):
-        return environment_sha.lower()
+def _is_sha(value):
+    return len(value) == 40 and all(
+        character in "0123456789abcdefABCDEF" for character in value
+    )
+
+
+def revision_metadata():
+    """Describe the checked-out revision without attributing a dirty tree to CI."""
+    github_sha = os.environ.get("GITHUB_SHA", "").strip().lower()
+    if not _is_sha(github_sha):
+        github_sha = None
     try:
-        result = subprocess.run(
-            ["git", "rev-parse", "HEAD"],
+        revision = subprocess.run(
+            ["git", "rev-parse", "--verify", "HEAD"],
+            cwd=ROOT,
+            capture_output=True,
+            check=True,
+            text=True,
+            timeout=3,
+        )
+        status = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no"],
             cwd=ROOT,
             capture_output=True,
             check=True,
@@ -99,13 +111,25 @@ def source_commit_sha():
             timeout=3,
         )
     except (OSError, subprocess.SubprocessError):
-        return None
-    commit_sha = result.stdout.strip()
-    if len(commit_sha) == 40 and all(
-        character in "0123456789abcdefABCDEF" for character in commit_sha
-    ):
-        return commit_sha.lower()
-    return None
+        return {
+            "source_commit": None,
+            "github_sha": github_sha,
+            "revision_matches_github_sha": None,
+            "working_tree_dirty": None,
+        }
+    source_commit = revision.stdout.strip().lower()
+    if not _is_sha(source_commit):
+        source_commit = None
+    return {
+        "source_commit": source_commit,
+        "github_sha": github_sha,
+        "revision_matches_github_sha": (
+            source_commit == github_sha
+            if source_commit is not None and github_sha is not None
+            else None
+        ),
+        "working_tree_dirty": bool(status.stdout.strip()),
+    }
 
 
 def main():
@@ -140,7 +164,7 @@ def main():
     started = datetime.now(UTC)
     timestamp = started.strftime("%Y%m%dT%H%M%S.%fZ")
     started_at = started.isoformat(timespec="microseconds").replace("+00:00", "Z")
-    source_commit = source_commit_sha()
+    revision = revision_metadata()
     summaries = []
 
     for i in range(args.sessions):
@@ -154,7 +178,7 @@ def main():
             "run": {
                 "session_id": session_id,
                 "started_at": started_at,
-                "source_commit": source_commit,
+                **revision,
                 "python_implementation": platform.python_implementation(),
                 "python_version": platform.python_version(),
                 "platform": sys.platform,
