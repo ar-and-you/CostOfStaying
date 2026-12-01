@@ -2,11 +2,11 @@
 
 > تنبيه حوكمي: أرقام ADR المشار إليها في نسخ سابقة هي مواد أرشيفية ما لم توجد في `docs/adr/` بحالة مقبولة على `main`.
 
-**مرجع الشجرة الحالي لهذه المراجعة:** `5949e915626c87cf10259782bdf063527206305e` (2026-11-29). تغيّر خط اختبارات Domain إلى `net10.0` مع SDK `10.0.100` الجذري؛ اختبارات Core تستخدم SDK نفسه. نتائج CI التفصيلية أدناه سجلات تاريخية مرتبطة بالـSHAs وRun IDs المذكورة ولا تُنسب إلى HEAD الحالي. قراءات إعدادات GitHub محدودة الصلاحيات ومؤرخة كما هو موضح أدناه.
+**مرجع main عند بدء مراجعة PR #14:** `5949e915626c87cf10259782bdf063527206305e` (2026-11-29). خط Domain/Core الحالي لاختبارات .NET 10 يستخدم SDK `10.0.100` من `global.json` الجذري. التعديلات الجارية محفوظة في PR #14؛ نتائج CI تُقرأ من SHA رأس PR ولا تُنسب إلى main قبل الدمج.
 
 | المجال | الموجود | ما لا يثبته |
 |---|---|---|
-| Git/GitHub | `main` ومستودع GitHub؛ آخر قراءة branch protection بتاريخ 2026-11-27 أعادت 403، والحالة UNKNOWN/NOT VERIFIED؛ repository rulesets أعادت `[]` ضمن نطاق القراءة | لا يثبت أن `main` محمي أو غير محمي على مستوى المؤسسة أو عبر قواعد غير متاحة للتكامل |
+| Git/GitHub | رفض GitHub تحديثاً مباشراً إلى `main` في 2026-12-01، وأفاد بأن الفرع محمي ويتطلب 3/3 required status checks؛ تفاصيل القاعدة وأسماء الفحوص غير مقروءة بسبب 403 | يؤكد مسار الحماية واشتراط PR؛ لا يكشف إعدادات القاعدة الكاملة أو أي قواعد مؤسسة غير متاحة |
 | Domain | C# `netstandard2.1` واختبارات NUnit/.NET 10 | لا يثبت تشغيل خادم أو Unity |
 | Core | C# `netstandard2.1` وخدمات/عقود واختبارات NUnit/.NET 10 | لا يثبت دمج قواعد Domain داخل Core |
 | Domain/Python CI | `ci.yml`؛ run `45283036745` `completed/success` على SHA `589e3be` | يثبت الوظائف المحددة في workflow فقط؛ لا يثبت الأمن أو التوازن أو الشبكة |
@@ -17,7 +17,7 @@
 
 ## فجوات مفتوحة
 
-gitleaks وactionlint وzizmor وCODEOWNERS وفحوص network integration وUnity Test Framework وبناء/أداء Android وDedicated Server وBackend وhuman playtest ما زالت غير متاحة/غير منفذة في الشجرة المفحوصة. Secret scanning وPush protection مفعّلان في فحص 2026-11-24. كانت تنبيهات Dependabot ورسم الاعتماديات مسجلتين على أنهما مفعّلان في فحص 2026-11-22، لكن لم يُعد فحص إعداد التنبيهات؛ كما تعذرت قراءة قائمة التنبيهات في 2026-11-24 بسبب `403 Resource not accessible by integration`، ولا يُعرف محتواها أو عددها. Dependabot security updates معطّلة ولا يوجد `dependabot.yml`. تعذرت أيضاً قراءة تنبيهات Code Scanning بسبب 403. لا توجد repository rulesets وحماية `main` غائبة في فحص 2026-11-24.
+gitleaks وactionlint وzizmor وCODEOWNERS وفحوص network integration وUnity Test Framework وبناء/أداء Android وDedicated Server وBackend وhuman playtest ما زالت غير متاحة/غير منفذة في الشجرة المفحوصة. Secret scanning وPush protection مفعّلان في فحص 2026-11-24. كانت تنبيهات Dependabot ورسم الاعتماديات مسجلتين على أنهما مفعّلان في فحص 2026-11-22، لكن لم يُعد فحص إعداد التنبيهات؛ كما تعذرت قراءة قائمة التنبيهات في 2026-11-24 بسبب `403 Resource not accessible by integration`، ولا يُعرف محتواها أو عددها. Dependabot security updates معطّلة ولا يوجد `dependabot.yml`. تعذرت أيضاً قراءة تنبيهات Code Scanning بسبب 403. رفض GitHub الدفع المباشر إلى `main` في 2026-12-01 وأكد الحماية واشتراط 3/3 status checks؛ endpoint تفاصيل الحماية ما زال يعيد 403، لذلك لا تُخمن أسماء الفحوص أو تفاصيل القاعدة.
 
 قبل إضافة أي أداة: وثّق سبب الحاجة، الترخيص، الإصدار المثبت، صلاحيات التشغيل، مسارات CI، وكيفية التعامل مع false positives. لا تضف خدمة مدفوعة بلا موافقة مالك.
 
@@ -41,7 +41,7 @@ gitleaks وactionlint وzizmor وCODEOWNERS وفحوص network integration وUni
 
 ## إعدادات GitHub — قراءة محدودة الصلاحيات (2026-11-27)
 
-Branch protection endpoint أعاد 403، لذا حالته UNKNOWN/NOT VERIFIED. Repository rulesets أعادت `[]` ضمن نطاق القراءة. Endpoints الخاصة بتنبيهات Dependabot وCode Scanning وSecret Scanning غير متاحة في التكامل الحالي؛ لا يمكن الجزم بوجود التنبيهات أو خلوها. Secret scanning وPush protection آخر حالة موثقة لهما تعود إلى 2026-11-24 ولم تُؤكد مجدداً. لم تُغيّر الإعدادات. التفاصيل في [GITHUB_TOOLING.md](GITHUB_TOOLING.md) وتقرير المرحلة 54.
+Branch protection endpoint أعاد 403، لكن محاولة تحديث `main` في 2026-12-01 رُفضت صراحةً لأن الفرع محمي ويتطلب 3/3 required status checks. تفاصيل القاعدة وأسماء الفحوص غير مقروءة. Repository rulesets أعادت `[]` ضمن نطاق القراءة. Endpoints الخاصة بتنبيهات Dependabot وCode Scanning وSecret Scanning غير متاحة؛ لا يمكن الجزم بوجود التنبيهات أو خلوها. Secret scanning وPush protection آخر حالة موثقة لهما تعود إلى 2026-11-24 ولم تُؤكد مجدداً. لم تُغيّر الإعدادات. التفاصيل في [GITHUB_TOOLING.md](GITHUB_TOOLING.md) وتقرير المرحلة 54.
 
 
 ## تحقق حي أحدث — 2026-11-27 — SHA `94b341a681930e875fdbeee6ff3ccecb77476a14`
