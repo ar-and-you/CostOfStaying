@@ -19,9 +19,9 @@
 ## تحديث لاحق — 2026-12-01 (فرع PR #15، وليس main)
 
 - رفض GitHub تحديثاً مباشراً إلى `main` وأفاد بأن الفرع محمي ويتطلب 3/3 required status checks. تعذر قراءة تفاصيل القاعدة وأسماء الفحوص بسبب 403؛ لا تُخمنها.
-- أضيفت في فرع PR #15 Workflows مستقلة لـGitleaks v3.0.0 (تاريخ Git كامل)، وactionlint 1.7.12 (تحقق SHA-256)، وzizmor 1.33.1، وRuff 0.17.6. هذه الإضافات لا تصبح نافذة على `main` قبل الدمج.
-- نجحت فحوص Gitleaks/actionlint/zizmor/Ruff/Codacy على PR #15 SHA `83f5ab044fd230dc3637c920f1edab2b6a4ec471` بعد إصلاح تنسيق وlint ملفات Python؛ لا تنقل هذه النتيجة إلى main قبل الدمج.
-- نجحت فحوص Core/Domain/Python/Docs/Gitleaks/actionlint/zizmor/Codacy على PR #16 SHA `9c99b98b19a1a8d173e0c66c511d13c81105c2e7`؛ F-004 موثق كـVERIFIED على هذا الفرع فقط.
+- أضيف في فرع PR #15 Gitleaks Action v3.0.0 لفحص نطاق PR/push ومهمة CLI منفصلة لـGitleaks v8.30.1 لمسح التاريخ الكامل بعد الدمج، إضافة إلى actionlint 1.7.12 وzizmor 1.33.1 وRuff 0.17.6. لا تصبح هذه الإضافات نافذة على `main` قبل الدمج.
+- نجحت فحوص Domain/Python وCore وDocs وGitleaks PR scan وactionlint وzizmor وRuff على PR #15 SHA `80f858db781f016c064a858608438712ceb54174`. مهمة full-history كانت skipped على pull_request عمداً؛ أول مسح تاريخي فعلي ما زال pending.
+- نجحت فحوص Core/Domain/Python/Docs/Gitleaks/actionlint/zizmor على PR #16 SHA `9c99b98b19a1a8d173e0c66c511d13c81105c2e7`. أضيف لاحقاً ربط SessionRegistry بـMatchId في head أحدث؛ إعادة التحقق من هذا التغيير pending، لذلك F-004 ليس VERIFIED على الرأس الحالي بعد.
 - بقيت قوائم Dependabot وCode Scanning alerts غير مقروءة، وحالة Dependabot security updates آخر ما وثق عنها أنها معطلة في 2026-11-24. لم تُغيّر إعدادات GitHub في هذه الدفعة.
 
 ## قيود التفسير
@@ -30,7 +30,11 @@
 - نجاح Workflow أو تحليل CodeQL لا يعادل قراءة قائمة التنبيهات.
 - `protected=false` هي قيمة استجابة branch endpoint بتاريخ اللقطة، ولا تعني أن كل إعدادات rulesets أو الحماية على مستوى المؤسسة قد فُحصت.
 - لا توصف الإعدادات المؤرخة في 2026-11-24 بأنها حالية دون قراءة جديدة.
-- لم يُجرَ مسح كامل لتاريخ Git؛ راجع [خطة فحص تاريخ Git](GIT_HISTORY_SCAN_PLAN.md).
+- لم يُثبت بعد نجاح أول تشغيل كامل لتاريخ Git؛ راجع [خطة فحص تاريخ Git](GIT_HISTORY_SCAN_PLAN.md).
+
+## تحديث نطاق العزل — PR #16
+
+أضاف PR #16 ربط `ISessionRegistry.MatchId` بـCoreComposition، ورفض استخدام SessionRegistry من composition آخر في مصانع connection/admission/authorization/cleanup. هذا تعديل مصدر واختبارات على فرع PR فقط؛ لا يثبت نجاحه حتى تكتمل فحوص الرأس الجديد.
 
 ## شروط تحديث هذه اللقطة
 

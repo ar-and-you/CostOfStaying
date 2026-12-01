@@ -201,14 +201,14 @@
 
 ## 6. ما بقي
 
-تظل مطلوبة مراجعة تنبيهات Dependabot بعد إتاحة صلاحية القراءة، ومراجعة التنبيهات الناتجة من Code Scanning بعد منح صلاحية القراءة، وإعادة قراءة حالة إعداد CodeQL، وحسم إعداد حماية `main` مع المالك. تحديثات Dependabot الأمنية الآلية وملف `dependabot.yml` مؤجلان حتى يعتمد المالك سلوك PRs التلقائية. تبقى أعمال gitleaks وفحوص workflow المتخصصة خارج الإعدادات المفعّلة حالياً.
+تظل مطلوبة مراجعة تنبيهات Dependabot بعد إتاحة صلاحية القراءة، ومراجعة التنبيهات الناتجة من Code Scanning بعد منح صلاحية القراءة، وإعادة قراءة حالة إعداد CodeQL، وحسم إعداد حماية `main` مع المالك. تحديثات Dependabot الأمنية الآلية وملف `dependabot.yml` مؤجلان حتى يعتمد المالك سلوك PRs التلقائية. أضيفت أدوات Gitleaks/actionlint/zizmor/Ruff في PR #15؛ لم تصبح نافذة على main قبل الدمج، وأول مسح تاريخي كامل ينتظر أول تشغيل على main.
 
 ## 7. متابعة حزمة الأمن والجودة — 2026-12-01
 
 - PR #15 مبني فوق PR #14 لتفادي تكرار تغييرات توحيد الحوكمة وSDK. لا تنسب نتائجه إلى `main` قبل دمج السلسلة.
-- يحتوي الفرع على Gitleaks v3.0.0 مع `fetch-depth: 0`، وactionlint 1.7.12 مع تحقق SHA-256، وzizmor 1.33.1، وRuff 0.17.6.
-- PR #15 final head `83f5ab044fd230dc3637c920f1edab2b6a4ec471` passed all eight checks: Domain/Python, Core, Docs, Gitleaks full-history, actionlint, zizmor 1.33.1, Ruff 0.17.6, and Codacy. Earlier Ruff format/lint failures were fixed before this head; Codacy reports success.
-- PR #16 source head `9c99b98b19a1a8d173e0c66c511d13c81105c2e7` passed Core, Domain/Python, Docs, Gitleaks, actionlint, zizmor, and Codacy. F-004 is verified on that branch; no main merge has occurred.
+- يحتوي فرع PR #15 على Gitleaks Action v3.0.0 لفحص نطاق PR/push بصلاحيات قراءة محدودة، ومهمة CLI منفصلة لـGitleaks v8.30.1 لمسح التاريخ الكامل بعد الدمج؛ كما يحتوي على actionlint 1.7.12 مع تحقق SHA-256، وzizmor 1.33.1، وRuff 0.17.6.
+- PR #15 head `80f858db781f016c064a858608438712ceb54174` passed Domain/Python, Core, Docs, Gitleaks PR scan, actionlint, zizmor 1.33.1, and Ruff 0.17.6. The full-history job was intentionally skipped on pull_request; the first main-history scan remains pending. Do not describe the PR run as a full-history scan.
+- PR #16 earlier head `9c99b98b19a1a8d173e0c66c511d13c81105c2e7` passed Core, Domain/Python, Docs, Gitleaks, actionlint, zizmor, and Codacy. The new session-registry scope enforcement is an additional change and awaits fresh CI on the updated head.
 - PR #17 preflight head `21ece7e0789e696ef49315166eb8239a7e09fd96` passed Docs/Core/Domain/security checks and Codacy reported 0 new issues. A subsequent workflow-only commit enables stacked PR validation; checks on the newer head must be read separately.
 - Stryker.NET 5.1.0 يبقى إعداداً يدوياً خارج CI. لا توجد نتيجة mutation testing حتى يُشغّل فعلياً ويُراجع تقريره.
 - PR #14 head `66bba4e53a87053bbb7a9df39df678d08651b0cf` passed all nine checks, but GitHub rejected merge because at least one approving review from a write-access reviewer is required. This is a human merge gate, not a failing CI result.

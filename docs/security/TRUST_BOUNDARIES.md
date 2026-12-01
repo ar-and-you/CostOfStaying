@@ -18,7 +18,7 @@
 
 منطق Domain يعمل داخل عملية .NET ويستقبل بعض القيم مثل المسافة من caller. توجد عقود وخدمات Core للأوامر والجلسات والتحقق. لا يعني ذلك وجود مصادقة transport أو قياس مسافة خادمي فعلي أو rate limiting شبكي.
 
-Core يتحقق من session Authenticated وmatch roster وauthorization policy وtyped payload قبل/بعد dequeue، ويطبق per-session sequence وbounded queue. Payload validation تسبق authentication، لذلك يجب أن تكون رخيصة ومحدودة. TryAuthenticate يستقبل ActorId موثوقاً من host؛ لا credential validation. CoreComposition يتطلب الآن MatchId صالحاً وثابتاً، ويربط BetrayalLedger به، كما يربط admission queue بنفس النطاق ويرفض تمرير queue من MatchId آخر إلى factories الخاصة بالـadmission/authorization/cleanup. لا يزال BetrayalLedger لا يتحقق من roster membership؛ Trusted Gameplay Handler وعقد ActorId↔Player.Id يظلان فجوة F-002 مفتوحة.
+Core يتحقق من session Authenticated وmatch roster وauthorization policy وtyped payload قبل/بعد dequeue، ويطبق per-session sequence وbounded queue. Payload validation تسبق authentication، لذلك يجب أن تكون رخيصة ومحدودة. TryAuthenticate يستقبل ActorId موثوقاً من host؛ لا credential validation. CoreComposition يتطلب الآن MatchId صالحاً وثابتاً، ويربط BetrayalLedger وSessionRegistry وCommandAdmissionQueue به. مصانع connection/admission/authorization/cleanup ترفض session registry أو queue من MatchId آخر؛ لذلك لا يمكن مشاركة SessionRegistry بين compositions مختلفة. لا يزال BetrayalLedger لا يتحقق من roster membership؛ Trusted Gameplay Handler وعقد ActorId↔Player.Id يظلان فجوة F-002 مفتوحة.
 
 ## ما يجب اختباره قبل الاتصال
 

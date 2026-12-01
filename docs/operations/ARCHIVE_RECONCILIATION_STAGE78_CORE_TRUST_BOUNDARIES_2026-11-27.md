@@ -86,4 +86,4 @@
 
 ## تحديث لاحق — 2026-12-01 (PR #16؛ لم يُدمج بعد)
 
-الملاحظة التاريخية أعلاه تصف baseline `5949e915` كما كان وقت الفحص. أضاف PR #16 ربطاً إلزامياً بـMatchId في `CoreComposition.Create(MatchId)`، ووسم `BetrayalLedger` و`CommandAdmissionQueue` بالنطاق، ورفض إعادة استخدام queue أو match resources عبر MatchIds مختلفة. تبقى هذه المعالجة مقترحة على فرع PR حتى نجاح فحوص SHA النهائي والدمج؛ ولا تُنسب إلى `main` بعد.
+الملاحظة التاريخية أعلاه تصف baseline `5949e915` كما كان وقت الفحص. أضاف PR #16 ربطاً إلزامياً بـMatchId في `CoreComposition.Create(MatchId)`، ووسم `BetrayalLedger` و`SessionRegistry` و`CommandAdmissionQueue` بالنطاق، ورفض إعادة استخدام session registry أو queue أو match resources عبر MatchIds مختلفة. تبقى هذه المعالجة مقترحة على فرع PR حتى نجاح فحوص SHA النهائي والدمج؛ ولا تُنسب إلى `main` بعد.
