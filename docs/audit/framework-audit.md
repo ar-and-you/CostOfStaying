@@ -36,11 +36,7 @@ Root `Directory.Packages.props` enables Central Package Management. The nearer `
 
 Microsoft's official support policy lists .NET 8 end of support as **2026-11-10** and .NET 10 LTS as supported through **2028-11-14** (support policy last updated 2026-11-10). At the historical baseline SHA, the Domain test lane's `net8.0` target and root SDK 8.0.400 were recorded as configured. This is a baseline observation, not the current repository state: PR #6 subsequently migrated both test projects to `net10.0` and the root SDK to `10.0.100`.
 
-Official sources:
-
-- [Microsoft .NET Support Policy](https://dotnet.microsoft.com/en-us/platform/support/policy)
-- [.NET 8 and .NET 9 end of support announcement](https://devblogs.microsoft.com/dotnet/dotnet-8-9-end-of-support/)
-- [Announcing .NET 10 LTS](https://devblogs.microsoft.com/dotnet/announcing-dotnet-10/)
+Official sources: [Microsoft .NET Support Policy](https://dotnet.microsoft.com/en-us/platform/support/policy), [.NET 8 and .NET 9 end of support announcement](https://devblogs.microsoft.com/dotnet/dotnet-8-9-end-of-support/), and [Announcing .NET 10 LTS](https://devblogs.microsoft.com/dotnet/announcing-dotnet-10/).
 
 ### Revised Phase 1 recommendation
 

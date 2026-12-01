@@ -93,3 +93,27 @@ No gameplay formulas, balance values, Domain public APIs, production library TFM
 ## Rollback
 
 The audit pack is documentation-only. Revert the audit-document commit and its index additions to remove this historical baseline pack. Do not delete the underlying historical evidence or rewrite Git history.
+
+## Related audit documents
+
+The following 18 reports and control documents form the remainder of this 19-document historical Phase 0 package:
+
+- [Repository inventory](repository-inventory.md)
+- [Architecture baseline](architecture-baseline.md)
+- [Backup baseline](backup-baseline.md)
+- [Build baseline](build-baseline.md)
+- [Change impact matrix](change-impact-matrix.md)
+- [CI audit](ci-audit.md)
+- [Dependency audit](dependency-audit.md)
+- [Documentation audit](documentation-audit.md)
+- [Execution readiness](execution-readiness.md)
+- [Execution scope](execution-scope.md)
+- [Findings approval](findings-approval.md)
+- [Findings review](findings-review.md)
+- [Framework audit](framework-audit.md)
+- [Initial risk register](risk-register-initial.md)
+- [Rollback validation](rollback-validation.md)
+- [Success metrics](success-metrics.md)
+- [Test audit](test-audit.md)
+- [Approved work items](approved-work-items.md)
+

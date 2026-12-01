@@ -12,6 +12,7 @@
 - [التحكم في التغيير والاعتماد](governance/CHANGE_CONTROL.md)
 - [سياسة Git والدمج](governance/GIT_AND_MERGE_POLICY.md)
 - [سجل قرارات سياسة Git: GOV-01 التاريخي وGOV-02 النافذ](governance/GIT_POLICY_RESOLUTION.md) — فروع عمل وPull Requests إلى `main` المحمي؛ GOV-01 محفوظ كسجل تاريخي مستبدل.
+- [حزمة تدقيق خط الأساس التاريخي Phase 0 وملحق الحالة الحالية](audit/baseline-summary.md) — 19 وثيقة (10 تقارير baseline و9 وثائق ضبط تنفيذ)؛ يتضمن الملخص فهرس الروابط وقرارات المعالجة.
 - [حالات العمل ومعايير الأدلة](governance/STATUS_AND_EVIDENCE.md)
 - [سجل القرارات المفتوحة وبوابات الاعتماد](governance/OPEN_DECISION_REGISTER.md)
 - [سياسة الوكلاء والأتمتة](governance/AI_AND_AUTOMATION_POLICY.md)
@@ -79,29 +80,6 @@
 
 لا يحتوي هذا الفهرس على كتالوج أوامر معتمد؛ موافقة مالك المنتج بوابة منفصلة قبل تنفيذ Policies أو Handlers.
 
-## تدقيق خط الأساس التاريخي — Phase 0
-
-اقرأ [ملحق الحالة الحالية 2026-12-01 داخل ملخص خط الأساس](audit/baseline-summary.md#current-state-addendum-2026-12-01) أولاً؛ تتكون الحزمة من 19 وثيقة: 10 تقارير baseline هي snapshots مرتبطة بـSHA `0deea09e0a0dabe6fd70cdd6189a6d1140978042`، و9 وثائق ضبط تنفيذ Phase 0.5–0.99 مشتقة من نتائج التدقيق. لا تصف هذه الوثائق الحالة الحية بعد تغييرات PR #6 وPR #14 وما بعدها.
-
-- [ملخص خط الأساس وقرار Phase 0](audit/baseline-summary.md)
-- [جرد المستودع](audit/repository-inventory.md)
-- [خط أساس المعمارية](audit/architecture-baseline.md)
-- [تدقيق SDK والأطر](audit/framework-audit.md)
-- [تدقيق البناء والاختبارات](audit/build-baseline.md)
-- [تدقيق CI والأتمتة](audit/ci-audit.md)
-- [تدقيق الاعتماديات](audit/dependency-audit.md)
-- [تدقيق الوثائق والحوكمة](audit/documentation-audit.md)
-- [مراجعة النتائج الأولية](audit/findings-review.md)
-- [سجل الموافقات على النتائج](audit/findings-approval.md)
-- [سجل الأعمال المعتمدة](audit/approved-work-items.md)
-- [سجل المخاطر الأولي](audit/risk-register-initial.md)
-- [نطاق التنفيذ وسلامة التغيير](audit/execution-scope.md)
-- [جاهزية التنفيذ وGo/No-Go](audit/execution-readiness.md)
-- [مصفوفة أثر التغيير](audit/change-impact-matrix.md)
-- [خط أساس النسخ الاحتياطي](audit/backup-baseline.md)
-- [التحقق من التراجع](audit/rollback-validation.md)
-- [مقاييس النجاح والقبول](audit/success-metrics.md)
-- [تدقيق الاختبارات](audit/test-audit.md)
 
 ## الجودة والتحقق
 
