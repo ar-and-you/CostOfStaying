@@ -157,7 +157,6 @@ namespace CostOfStaying.Core
         {
             EnsureSessionRegistryScope(sessions);
             EnsureQueueScope(queue);
-            RegisterReplayQueue(sessions, queue);
             if (!(connections is ConnectionSessionRegistry connectionRegistry) ||
                 !connectionRegistry.IsBackedBy(sessions))
             {
@@ -166,6 +165,7 @@ namespace CostOfStaying.Core
                     nameof(connections));
             }
 
+            RegisterReplayQueue(sessions, queue);
             ISessionCleanupService<TCommand> inner = new SessionCleanupService<TCommand>(
                 sessions,
                 ReplayStateCoordinator.GetFor(sessions));
