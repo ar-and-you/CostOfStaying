@@ -11,6 +11,7 @@ APPLY=false
 OPEN_PR=false
 AUTO_MERGE=false
 RUN_FORMAT=false
+FORMAT_BEFORE_EACH=false
 
 usage() {
   cat <<'EOF'
@@ -19,6 +20,8 @@ Usage: tools/reconcile_all_branches.sh [options]
 Options:
   --apply       Create/replace the local integration branch and perform merges.
   --format      Run available Ruff and dotnet formatters after merging.
+  --format-before-each-merge
+                Format and commit the integration branch before every merge.
   --open-pr     Push the integration branch and open a PR to main with gh.
   --auto-merge  Request GitHub auto-merge for the created PR.
   --report PATH Write the reconciliation report to PATH.
@@ -36,6 +39,7 @@ while (($#)); do
   case "$1" in
     --apply) APPLY=true ;;
     --format) RUN_FORMAT=true ;;
+    --format-before-each-merge) FORMAT_BEFORE_EACH=true ;;
     --open-pr) OPEN_PR=true; APPLY=true ;;
     --auto-merge) AUTO_MERGE=true; OPEN_PR=true; APPLY=true ;;
     --report) shift; REPORT="${1:?missing report path}" ;;
@@ -116,9 +120,27 @@ fi
 
 git switch --create "$TARGET_BRANCH" "$BASE_REF"
 
+format_current_tree() {
+  if command -v ruff >/dev/null && [[ -d tools ]]; then
+    ruff format tools/
+    ruff check tools/ --fix
+  fi
+  if command -v dotnet >/dev/null && compgen -G '*.sln' >/dev/null; then
+    dotnet format --no-restore
+  fi
+  git diff --check
+  git add -u
+  if ! git diff --cached --quiet; then
+    git commit -m "chore: format integration branch before merge"
+  fi
+}
+
 for branch in "${BRANCHES[@]}"; do
   ref="$REMOTE/$branch"
   echo "Merging $ref"
+  if [[ "$FORMAT_BEFORE_EACH" == true ]]; then
+    format_current_tree
+  fi
   if ! git merge --no-ff --no-edit "$ref"; then
     git merge --abort || true
     {
