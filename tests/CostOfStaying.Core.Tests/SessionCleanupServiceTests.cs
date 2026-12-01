@@ -253,6 +253,67 @@ namespace CostOfStaying.Core.Tests
                 second.SessionId, new CommandSequenceId(1), new ServerTick(2), "next")).IsSuccess, Is.True);
         }
 
+        [Test]
+        public void CleanupFactory_MismatchedConnectionRegistryDoesNotBindQueue()
+        {
+            CoreComposition composition = CoreComposition.Create(new MatchId(12));
+            var firstSessions = composition.CreateSessionRegistry(4);
+            var secondSessions = composition.CreateSessionRegistry(4);
+            var queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 4);
+            IConnectionSessionRegistry wrongConnections =
+                composition.CreateConnectionSessionRegistry(secondSessions, 4);
+
+            Assert.Throws<System.ArgumentException>(() =>
+                composition.CreateSessionCleanupService(firstSessions, queue, wrongConnections));
+
+            Assert.DoesNotThrow(() =>
+                composition.CreateSessionCleanupService(
+                    secondSessions,
+                    queue,
+                    composition.CreateConnectionSessionRegistry(secondSessions, 4)));
+        }
+
+        [Test]
+        public void Cleanup_PrunesAbandonedQueueWithoutKeepingItAlive()
+        {
+            CoreComposition composition = CoreComposition.Create(new MatchId(13));
+            var sessions = composition.CreateSessionRegistry(4);
+            var session = new SessionLifecycle(new SessionId(50));
+            Assert.That(sessions.Register(session).IsSuccess, Is.True);
+            session.TryClose();
+
+            System.WeakReference<CommandAdmissionQueue<string>> abandoned =
+                RegisterAndAbandonQueue(composition, sessions, session.SessionId);
+            for (int attempt = 0; attempt < 3 && abandoned.TryGetTarget(out _); attempt++)
+            {
+                System.GC.Collect();
+                System.GC.WaitForPendingFinalizers();
+                System.GC.Collect();
+            }
+
+            Assert.That(abandoned.TryGetTarget(out _), Is.False);
+
+            var cleanupQueue = composition.CreateCommandAdmissionQueue<int>(8, 4, 4);
+            IConnectionSessionRegistry connections = composition.CreateConnectionSessionRegistry(sessions, 4);
+            ISessionCleanupService<int> cleanup =
+                composition.CreateSessionCleanupService(sessions, cleanupQueue, connections);
+            Assert.That(cleanup.TryRemoveClosedSession(session.SessionId).IsSuccess, Is.True);
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(
+            System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static System.WeakReference<CommandAdmissionQueue<string>> RegisterAndAbandonQueue(
+            CoreComposition composition,
+            SessionRegistry sessions,
+            SessionId sessionId)
+        {
+            var queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 4);
+            composition.CreateCommandAdmissionService(sessions, queue);
+            Assert.That(queue.TryEnqueue(new CommandEnvelope<string>(
+                sessionId, new CommandSequenceId(1), new ServerTick(1), "abandoned")).IsSuccess, Is.True);
+            return new System.WeakReference<CommandAdmissionQueue<string>>(queue);
+        }
+
         private sealed class AllowAllPolicy<TCommand> : IMatchCommandAuthorizationPolicy<TCommand>
         {
             public Result Authorize(MatchCommandAuthorizationContext<TCommand> context) => Result.Success();
