@@ -8,8 +8,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from run_sessions import sha256_json
+from run_sessions import revision_metadata, sha256_json
 
 SCRIPT = pathlib.Path(__file__).with_name("run_sessions.py")
 
@@ -133,6 +134,18 @@ class RunSessionsSmokeTests(unittest.TestCase):
         self.assertEqual(metadata["source_commit"], checkout_sha)
         self.assertEqual(metadata["github_sha"], checkout_sha)
         self.assertTrue(metadata["revision_matches_github_sha"])
+
+    def test_revision_metadata_handles_unavailable_git_metadata(self):
+        with (
+            patch.dict(os.environ, {"GITHUB_SHA": "a" * 40}),
+            patch("run_sessions.subprocess.run", side_effect=FileNotFoundError),
+        ):
+            metadata = revision_metadata()
+
+        self.assertIsNone(metadata["source_commit"])
+        self.assertEqual(metadata["github_sha"], "a" * 40)
+        self.assertIsNone(metadata["revision_matches_github_sha"])
+        self.assertIsNone(metadata["working_tree_dirty"])
 
     def test_revision_metadata_marks_untracked_checkout_dirty(self):
         repository_root = SCRIPT.resolve().parents[2]
