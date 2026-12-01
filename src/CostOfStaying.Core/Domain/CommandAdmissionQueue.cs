@@ -56,11 +56,11 @@ namespace CostOfStaying.Core.Domain
         /// </summary>
         internal Result TryEnqueue(CommandEnvelope<TCommand> envelope)
         {
-            if (_isRetired)
-                return Result.Failure(CoreErrorCode.InvalidState);
-
             if (!envelope.IsValid)
                 return Result.Failure(CoreErrorCode.InvalidArgument);
+
+            if (_isRetired)
+                return Result.Failure(CoreErrorCode.InvalidState);
 
             if (_pending.Count >= Capacity)
                 return Result.Failure(CoreErrorCode.CapacityExceeded);
@@ -93,6 +93,7 @@ namespace CostOfStaying.Core.Domain
                 return false;
 
             _isRetired = true;
+            _ownerSessions = null;
             return true;
         }
 
