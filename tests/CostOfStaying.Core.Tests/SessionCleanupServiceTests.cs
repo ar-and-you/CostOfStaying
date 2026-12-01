@@ -162,6 +162,57 @@ namespace CostOfStaying.Core.Tests
                 composition.CreateCommandAdmissionService(secondSessions, sharedQueue));
         }
 
+        [Test]
+        public void AuthorizationFactory_NullPolicyDoesNotBindQueueToRegistry()
+        {
+            CoreComposition composition = CoreComposition.Create(new MatchId(8));
+            var firstSessions = composition.CreateSessionRegistry(4);
+            var secondSessions = composition.CreateSessionRegistry(4);
+            var players = composition.CreateMatchPlayerRegistry(composition.MatchId, 4);
+            IMatchLifecycle match = composition.CreateMatchLifecycle(composition.MatchId);
+            var queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 4);
+
+            Assert.Throws<System.ArgumentNullException>(() =>
+                composition.CreateMatchCommandAuthorizationService(
+                    firstSessions, match, players, queue, null!));
+
+            Assert.DoesNotThrow(() =>
+                composition.CreateCommandAdmissionService(secondSessions, queue));
+        }
+
+        [Test]
+        public void Composition_RejectsDelegatingSessionRegistryBeforeBindingQueue()
+        {
+            CoreComposition composition = CoreComposition.Create(new MatchId(9));
+            var sessions = composition.CreateSessionRegistry(4);
+            var queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 4);
+            var wrapper = new DelegatingSessionRegistry(sessions);
+
+            Assert.Throws<System.ArgumentException>(() =>
+                composition.CreateCommandAdmissionService(wrapper, queue));
+
+            Assert.DoesNotThrow(() =>
+                composition.CreateCommandAdmissionService(sessions, queue));
+        }
+
+        private sealed class DelegatingSessionRegistry : ISessionRegistry
+        {
+            private readonly ISessionRegistry _inner;
+
+            internal DelegatingSessionRegistry(ISessionRegistry inner)
+            {
+                _inner = inner;
+            }
+
+            public MatchId MatchId => _inner.MatchId;
+            public int Capacity => _inner.Capacity;
+            public int Count => _inner.Count;
+            public Result Register(ISessionLifecycle session) => _inner.Register(session);
+            public Result<ISessionLifecycle> Get(SessionId sessionId) => _inner.Get(sessionId);
+            public System.Collections.Generic.IReadOnlyList<SessionId> GetSessionIdsSnapshot() =>
+                _inner.GetSessionIdsSnapshot();
+        }
+
         private static SessionCleanupService<string> CreateService(
             out SessionRegistry sessions,
             out CommandAdmissionQueue<string> queue)
