@@ -69,7 +69,7 @@ namespace CostOfStaying.Server.Runtime
                 }
 
                 current++;
-                lease = new ResourceLease(this, (byte)kind);
+                lease = new ResourceLease(this, kind);
                 return true;
             }
         }
@@ -126,7 +126,7 @@ namespace CostOfStaying.Server.Runtime
                 throw new ArgumentOutOfRangeException(parameterName, "Resource limits must be positive.");
         }
 
-        private enum ResourceKind : byte
+        internal enum ResourceKind : byte
         {
             Connection,
             Session,
@@ -140,10 +140,10 @@ namespace CostOfStaying.Server.Runtime
             private ServerResourceBudget? _owner;
             private readonly ResourceKind _kind;
 
-            internal ResourceLease(ServerResourceBudget owner, byte kind)
+            internal ResourceLease(ServerResourceBudget owner, ResourceKind kind)
             {
                 _owner = owner;
-                _kind = (ResourceKind)kind;
+                _kind = kind;
             }
 
             public void Dispose()
