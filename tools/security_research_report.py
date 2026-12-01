@@ -27,7 +27,10 @@ def http_json(
     url: str, *, method: str = "GET", payload: dict | None = None
 ) -> object | None:
     data = None
-    headers = {"Accept": "application/json", "User-Agent": "CostOfStaying-security-research/1.0"}
+    headers = {
+        "Accept": "application/json",
+        "User-Agent": "CostOfStaying-security-research/1.0",
+    }
     token = os.environ.get("GITHUB_TOKEN")
     if token and url.startswith(GITHUB_API):
         headers["Authorization"] = f"Bearer {token}"
