@@ -37,7 +37,7 @@ while (($#)); do
     --apply) APPLY=true ;;
     --dotnet) DOTNET_OUTDATED=true ;;
     --push) PUSH=true ;;
-    --open-pr) OPEN_PR=true; PUSH=true ;;
+    --open-pr) OPEN_PR=true; PUSH=true; APPLY=true ;;
     --no-tests) RUN_TESTS=false ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown argument: $1" >&2; usage >&2; exit 2 ;;
@@ -45,7 +45,7 @@ while (($#)); do
   shift
 done
 
-if ! git diff --quiet || ! git diff --cached --quiet; then
+if [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
   echo "Refusing to start: working tree or index is not clean." >&2
   exit 2
 fi
@@ -76,7 +76,8 @@ if [[ "$DOTNET_OUTDATED" == true ]]; then
     dotnet tool install --global dotnet-outdated-tool
     export PATH="$HOME/.dotnet/tools:$PATH"
   fi
-  dotnet-outdated --upgrade --no-restore
+  dotnet-outdated --upgrade
+  dotnet restore
 fi
 
 if command -v ruff >/dev/null && [[ -d tools ]]; then
@@ -95,7 +96,7 @@ if [[ "$RUN_TESTS" == true ]]; then
     ruff check tools/
   fi
   if command -v dotnet >/dev/null && [[ -f CostOfStaying.sln ]]; then
-    dotnet test CostOfStaying.sln --configuration Release --no-restore
+    dotnet test CostOfStaying.sln --configuration Release
   fi
 fi
 
