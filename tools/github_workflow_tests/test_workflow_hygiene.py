@@ -137,7 +137,9 @@ class WorkflowHygieneTests(unittest.TestCase):
 
 
     def test_python_quality_runs_when_its_workflow_changes(self):
-        workflow = next(path for path in self.files if path.name == "python-quality.yml")
+        workflow = next(
+            path for path in self.files if path.name == "python-quality.yml"
+        )
         text = self.contents[workflow]
         self.assertIn('"**.py"', text)
         self.assertGreaterEqual(
@@ -147,7 +149,9 @@ class WorkflowHygieneTests(unittest.TestCase):
         )
 
     def test_gitleaks_scans_full_history(self):
-        workflow = next(path for path in self.files if path.name == "security-hardening.yml")
+        workflow = next(
+            path for path in self.files if path.name == "security-hardening.yml"
+        )
         self.assertRegex(
             self.contents[workflow],
             r"(?ms)^  gitleaks:\n.*?fetch-depth:\s*0",
