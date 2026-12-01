@@ -10,6 +10,7 @@ EXPECTED_WORKFLOWS = {
     "docs-governance.yml",
     "security-hardening.yml",
     "python-quality.yml",
+    "security-research.yml",
 }
 SHA_PIN = re.compile(r"^[^@\s]+@([0-9a-f]{40})$")
 
