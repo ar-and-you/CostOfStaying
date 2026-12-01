@@ -95,10 +95,14 @@
 |---|---|
 | Ownership | منع مالكين متزامنين لنفس MatchId؛ كل mutation عبر mailbox واحد |
 | Ingress | oversized/compressed payload وinvalid DTO لا تنشئ mutation ولا تستهلك sequence |
+| Mailbox ordering | تزامن ingress/tick/disconnect لا ينفذ Core admission خارج owner mailbox |
 | Authentication | لا أمر قبل auth؛ انتهاء Pending يغلق binding ويحرر السعة |
-| Authorization | تبديل Session/Actor/Match والعضوية المنتهية يرفض عند admission وعند dequeue |
+| Authorization | تبديل Session/Actor/Match والعضوية المنتهية يرفض داخل mailbox عند admission وعند dequeue |
 | Replay | duplicate/reordered/gap/sequence reuse واختبارات reset/retirement بعد drain |
-| Disconnect | لا أمر بعد detach؛ لا cleanup قبل انتهاء handler والqueue |
+| Payload ownership | تغيير command بعد handoff لا يغير البيانات التي تمت مراجعتها |
+| Per-session cleanup | خروج Session A لا ينتظر queue أعمال Session B؛ reset A بعد drain الخاص بها |
+| Match retirement | إزالة mailbox للمباراة لا تتم إلا بعد اكتمال handler وdrain لكل الأعمال |
+| Disconnect | لا أمر بعد detach؛ لا cleanup قبل انتهاء handler الخاص بالجلسة |
 | Backpressure | حدود per-match وglobal؛ لا unbounded accumulation؛ سلوك الامتلاء موثق |
 | Isolation | حمل Match لا يغير حالة Match آخر |
 | Resilience | process restart لا يدّعي replay/persistence دون مخزن دائم |
