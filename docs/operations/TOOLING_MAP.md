@@ -14,10 +14,11 @@
 | CodeQL | تشغيل إعداد افتراضي ديناميكي `45283036409` `completed/success` على SHA `589e3be` | لا يوجد workflow متتبع؛ نجاح التشغيل لا يثبت خلو التنبيهات |
 | محاكي Python | simulate/presets/sweep/test | لا يمثل قواعد C# ولا توازناً معتمداً |
 | Playtest harness | جلسات محاكاة | ليست جلسات بشرية |
+| Security / Python quality | Gitleaks 3.0.0، actionlint 1.7.12، zizmor 1.33.1، Ruff 0.17.6 مضافة في PR #15 | لا تصبح فعالة على main قبل الدمج؛ يلزم فحص أحدث SHA بعد كل تعديل |
 
 ## فجوات مفتوحة
 
-gitleaks وactionlint وzizmor وCODEOWNERS وفحوص network integration وUnity Test Framework وبناء/أداء Android وDedicated Server وBackend وhuman playtest ما زالت غير متاحة/غير منفذة في الشجرة المفحوصة. Secret scanning وPush protection مفعّلان في فحص 2026-11-24. كانت تنبيهات Dependabot ورسم الاعتماديات مسجلتين على أنهما مفعّلان في فحص 2026-11-22، لكن لم يُعد فحص إعداد التنبيهات؛ كما تعذرت قراءة قائمة التنبيهات في 2026-11-24 بسبب `403 Resource not accessible by integration`، ولا يُعرف محتواها أو عددها. Dependabot security updates معطّلة ولا يوجد `dependabot.yml`. تعذرت أيضاً قراءة تنبيهات Code Scanning بسبب 403. رفض GitHub الدفع المباشر إلى `main` في 2026-12-01 وأكد الحماية واشتراط 3/3 status checks؛ endpoint تفاصيل الحماية ما زال يعيد 403، لذلك لا تُخمن أسماء الفحوص أو تفاصيل القاعدة.
+Gitleaks وactionlint وzizmor وRuff أضيفت في فرع PR #15 وتنتظر فحوص الرأس النهائي والمراجعة والدمج؛ لا تُسجل كأدوات مفعلة على main بعد. ما زالت CODEOWNERS وفحوص network integration وUnity Test Framework وبناء/أداء Android وDedicated Server وBackend وhuman playtest غير متاحة/غير منفذة. Secret scanning وPush protection مفعّلان في فحص 2026-11-24. كانت تنبيهات Dependabot ورسم الاعتماديات مسجلتين على أنهما مفعّلان في فحص 2026-11-22، لكن لم يُعد فحص إعداد التنبيهات؛ كما تعذرت قراءة قائمة التنبيهات في 2026-11-24 بسبب `403 Resource not accessible by integration`، ولا يُعرف محتواها أو عددها. Dependabot security updates معطّلة ولا يوجد `dependabot.yml`. تعذرت أيضاً قراءة تنبيهات Code Scanning بسبب 403. رفض GitHub الدفع المباشر إلى `main` في 2026-12-01 وأكد الحماية واشتراط 3/3 status checks؛ endpoint تفاصيل الحماية ما زال يعيد 403، لذلك لا تُخمن أسماء الفحوص أو تفاصيل القاعدة.
 
 قبل إضافة أي أداة: وثّق سبب الحاجة، الترخيص، الإصدار المثبت، صلاحيات التشغيل، مسارات CI، وكيفية التعامل مع false positives. لا تضف خدمة مدفوعة بلا موافقة مالك.
 

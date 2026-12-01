@@ -185,7 +185,7 @@
 - **Dependabot security updates:** معطّلة في قراءة 2026-11-24. لم يُضف `.github/dependabot.yml`، ولن تُفعّل التحديثات الأمنية الآلية دون توجيه جديد من مالك المشروع؛ تجنباً لفتح PRs آلية. لا تخلط بين تنبيهات Dependabot (التي لم تُقرأ) والتحديثات الآلية.
 - **CodeQL:** أظهرت المراجعة المؤرخة 2026-11-22 إعداد GitHub default setup للغات C# وPython وGitHub Actions، باستخدام query suite `default` وthreat model `remote_and_local`. لا ينتج ذلك ملف workflow في المستودع. اكتمل التشغيل الأول [45004680726](https://github.com/ar-and-you/CostOfStaying/actions/runs/45004680726) بحالة `completed/success` على SHA الأساس `1b209b79261cba617bb68615746f115970422a8f`. لم تُعد قراءة إعداد CodeQL في فحص 2026-11-24.
 - **قراءة Code Scanning:** أعادت `GET /code-scanning/alerts?per_page=1` في 2026-11-24 الخطأ `403 Resource not accessible by integration`. نجاح تشغيل CodeQL لا يكشف وحده قائمة التنبيهات؛ لا يمكن الجزم بعدم وجود نتائج.
-- لا يوجد في المستودع حالياً `security.yml` أو gitleaks أو actionlint أو zizmor workflow، ولا اختبارات إعداد GitHub في `tools/github_config_tests/`.
+- في لقطة baseline بتاريخ 2026-11-28 لم تكن Workflows المتخصصة Gitleaks/actionlint/zizmor موجودة. أضيفت هذه الفحوص لاحقاً في PR #15 مع Ruff؛ لا تُعد نافذة على main قبل الدمج. لا توجد اختبارات إعداد GitHub في `tools/github_config_tests/`.
 
 ## 4. حماية الفرع والحوكمة
 
@@ -202,3 +202,13 @@
 ## 6. ما بقي
 
 تظل مطلوبة مراجعة تنبيهات Dependabot بعد إتاحة صلاحية القراءة، ومراجعة التنبيهات الناتجة من Code Scanning بعد منح صلاحية القراءة، وإعادة قراءة حالة إعداد CodeQL، وحسم إعداد حماية `main` مع المالك. تحديثات Dependabot الأمنية الآلية وملف `dependabot.yml` مؤجلان حتى يعتمد المالك سلوك PRs التلقائية. تبقى أعمال gitleaks وفحوص workflow المتخصصة خارج الإعدادات المفعّلة حالياً.
+
+## 7. متابعة حزمة الأمن والجودة — 2026-12-01
+
+- PR #15 مبني فوق PR #14 لتفادي تكرار تغييرات توحيد الحوكمة وSDK. لا تنسب نتائجه إلى `main` قبل دمج السلسلة.
+- يحتوي الفرع على Gitleaks v3.0.0 مع `fetch-depth: 0`، وactionlint 1.7.12 مع تحقق SHA-256، وzizmor 1.33.1، وRuff 0.17.6.
+- فشل تشغيل Ruff السابق على PR #13 بسبب تنسيق سبعة ملفات؛ تمت إعادة تنسيق الملفات بواسطة Ruff 0.17.6، وتُنتظر نتائج إعادة التشغيل على SHA الجديد.
+- تشغيلات PR #13 السابقة نجحت فيها Gitleaks وactionlint وzizmor، لكنها لا تثبت نتيجة الفحوص على رأس PR #15.
+- Stryker.NET 5.1.0 يبقى إعداداً يدوياً خارج CI. لا توجد نتيجة mutation testing حتى يُشغّل فعلياً ويُراجع تقريره.
+- لا تزال قراءة Dependabot/Code Scanning alerts غير متاحة؛ لم تُفعّل Dependabot security updates ولم تتغير إعدادات الحماية أو الصلاحيات.
+

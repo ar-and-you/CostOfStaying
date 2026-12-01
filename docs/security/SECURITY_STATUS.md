@@ -16,6 +16,13 @@
 | فحص تاريخ Git بحثاً عن أسرار | NOT RUN | لم يُنفّذ | 2026-11-27 | محاولة المرحلة 76 تعذرت بسبب فشل DNS عند الوصول إلى `github.com`. |
 | Gitleaks في Workflows المتتبعة | غير موجود في الملفات الثلاثة المفحوصة | فحص ملفات `.github/workflows/` | 2026-11-28 | لا توجد خطوة Gitleaks في `ci.yml` أو `core-ci.yml` أو `docs-governance.yml`. |
 
+## تحديث لاحق — 2026-12-01 (فرع PR #15، وليس main)
+
+- رفض GitHub تحديثاً مباشراً إلى `main` وأفاد بأن الفرع محمي ويتطلب 3/3 required status checks. تعذر قراءة تفاصيل القاعدة وأسماء الفحوص بسبب 403؛ لا تُخمنها.
+- أضيفت في فرع PR #15 Workflows مستقلة لـGitleaks v3.0.0 (تاريخ Git كامل)، وactionlint 1.7.12 (تحقق SHA-256)، وzizmor 1.33.1، وRuff 0.17.6. هذه الإضافات لا تصبح نافذة على `main` قبل الدمج.
+- في PR #13 السابق نجحت تشغيلات Gitleaks/actionlint/zizmor على SHA `b1dceab0351ef42129fbc9a4270be350d9734a1b`، لكن Ruff format فشل لأن سبعة ملفات Python لم تكن منسقة، وأعاد Codacy `action_required` مع issue واحدة. عولج التنسيق في فرع PR #15؛ يجب الاعتماد على نتائج التشغيلات الجديدة المرتبطة برأس PR #15 فقط.
+- بقيت قوائم Dependabot وCode Scanning alerts غير مقروءة، وحالة Dependabot security updates آخر ما وثق عنها أنها معطلة في 2026-11-24. لم تُغيّر إعدادات GitHub في هذه الدفعة.
+
 ## قيود التفسير
 
 - `UNKNOWN` لا تعني صفراً من التنبيهات.

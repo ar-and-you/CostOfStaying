@@ -30,6 +30,23 @@
 - حارس نطاق PR خاص بفرع `docs/stabilization` عند تحقق شرطه.
 - تشغيل `bash tools/docs_audit.sh` لفحص روابط Markdown الداخلية وقابلية الوصول إلى وثائق `docs/` من `docs/README.md`.
 
+### `security-hardening.yml` — Security & Workflow Hardening
+
+- Gitleaks v3.0.0 يمسح تاريخ Git الكامل؛ checkout يستخدم `fetch-depth: 0` و`persist-credentials: false`.
+- actionlint 1.7.12 يُنزّل من الإصدار الرسمي ويُتحقق من SHA-256 قبل التشغيل.
+- zizmor 1.33.1 يفحص ملفات Workflows في وضع offline.
+- صلاحيات Workflow الافتراضية `contents: read` فقط؛ لا تُمنح صلاحيات كتابة للتعليقات أو إعدادات المستودع.
+
+### `python-quality.yml` — Python Quality
+
+- يعمل عند تغيّر ملفات Python أو ملف Workflow نفسه أو ملفات إعداد Ruff.
+- يثبت Python 3.12 وRuff 0.17.6.
+- ينفذ `ruff format --check tools/` ثم `ruff check tools/ --output-format=github`.
+
+### أدوات يدوية خارج CI
+
+- `stryker-config.json` يجهز Mutation Testing لمشروع Domain فقط باستخدام Stryker.NET 5.1.0. لم يُضف Stryker إلى CI ولم تُسجل نتيجة Mutation Score؛ لا تعتبر وجود الإعداد تحققاً.
+
 ## عناصر منفصلة عن Workflows المتتبعة
 
 - **CodeQL:** ظهرت تشغيلات ديناميكية في GitHub، لكن لا يوجد ملف Workflow CodeQL رابع متتبع في الشجرة المفحوصة. راجع [حالة الأمان](../security/SECURITY_STATUS.md).

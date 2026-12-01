@@ -32,7 +32,7 @@ dotnet test CostOfStaying.Core.Tests.csproj --configuration Release
 
 ## GitHub Actions
 
-توجد ثلاثة Workflows: `.github/workflows/ci.yml` لـDomain/Python، و`.github/workflows/core-ci.yml` لـCore/.NET 10، و`.github/workflows/docs-governance.yml` لتدقيق الوثائق. يعمل خطا Domain/Python وCore عند الدفع وطلبات الدمج وبجدولة أسبوعية، ويتضمن الأول فحص صياغة ملفات Python عبر `compileall`. يمنح خطا البناء والاختبار `contents: read` فقط ويثبتان إصدارات Actions على SHAs كاملة. وجود YAML أو نجاح اختبار محلي لا يثبت نجاح GitHub Actions. سجّل نتيجة كل تشغيل مع رابط التشغيل وcommit SHA وإصدارات SDK وعدد الاختبارات. لا تصف CI بأنه `VERIFIED` قبل ظهور تشغيل فعلي ناجح على SHA محدد.
+توجد خمسة Workflows: `.github/workflows/ci.yml` لـDomain/Python، و`.github/workflows/core-ci.yml` لـCore/.NET 10، و`.github/workflows/docs-governance.yml` لتدقيق الوثائق، و`.github/workflows/security-hardening.yml` لفحوص Gitleaks/actionlint/zizmor، و`.github/workflows/python-quality.yml` لفحوص Ruff. يستخدم فحص الأمن صلاحيات قراءة فقط ويمسح التاريخ الكامل؛ ويثبت خط Python إصدار Ruff على 0.17.6 ويفحص `tools/`. للتشغيل المحلي بعد تثبيت Ruff 0.17.6، استخدم `ruff format --check tools/` و`ruff check tools/`. وجود YAML أو نجاح اختبار محلي لا يثبت نجاح GitHub Actions. سجّل نتيجة كل تشغيل مع رابط التشغيل وcommit SHA وإصدارات SDK وعدد الاختبارات. لا تصف CI بأنه `VERIFIED` قبل ظهور تشغيل فعلي ناجح على SHA محدد.
 
 ## التوثيق والتصميم
 

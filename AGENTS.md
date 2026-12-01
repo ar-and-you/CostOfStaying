@@ -67,13 +67,15 @@ python3 tools/balance_simulator/test_parity.py
 ```bash
 bash tools/docs_audit.sh
 python3 -m unittest discover -s tools/github_workflow_tests -v
+ruff format --check tools/
+ruff check tools/
 ```
 
 نفّذ هذه الأوامر الإضافية فقط إذا كانت المسارات موجودة في الفرع الحالي وكانت متطلباتها مثبتة. لا تسجل الأمر على أنه ناجح إذا لم يُنفذ فعلياً.
 
 ## 5. CI وGitHub Actions
 
-- تحتوي الشجرة الحالية على ثلاثة Workflows متتبعة: `.github/workflows/ci.yml` (Domain/Python)، و`.github/workflows/core-ci.yml` (Core/.NET 10)، و`.github/workflows/docs-governance.yml` (تدقيق الوثائق). افحص الشجرة الحية وسجل التشغيلات على SHA المحدد قبل وصف الحالة.
+- تحتوي الشجرة الحالية على خمسة Workflows متتبعة: `.github/workflows/ci.yml` (Domain/Python)، و`.github/workflows/core-ci.yml` (Core/.NET 10)، و`.github/workflows/docs-governance.yml` (تدقيق الوثائق)، و`.github/workflows/security-hardening.yml` (Gitleaks/actionlint/zizmor)، و`.github/workflows/python-quality.yml` (Ruff). افحص الشجرة الحية وسجل التشغيلات على SHA المحدد قبل وصف الحالة.
 - وجود ملف Workflow لا يثبت أن GitHub Actions اشتغل أو نجح. تحقق من سجل التشغيل واربط النتيجة بالـ commit SHA قبل وصف الفحوص بأنها `VERIFIED`.
 - عند تعديل Workflow، حافظ على أقل صلاحيات لازمة، وثبّت إصدارات Actions وفق سياسة المستودع، ولا تضف أسراراً أو صلاحيات كتابة دون حاجة موثقة.
 
