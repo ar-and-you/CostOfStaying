@@ -139,8 +139,10 @@ class RunSessionsSmokeTests(unittest.TestCase):
         repository_root = SCRIPT.resolve().parents[2]
         untracked = repository_root / ".playtest-untracked-provenance-test"
         try:
-            untracked.write_text("untracked test fixture\\n", encoding="utf-8")
-            with tempfile.TemporaryDirectory(prefix="costofstaying-metadata-") as output:
+            untracked.write_text("untracked test fixture\n", encoding="utf-8")
+            with tempfile.TemporaryDirectory(
+                prefix="costofstaying-metadata-"
+            ) as output:
                 result = run_simulation(output)
                 assert_success(self, result)
                 metadata = read_session(output)["run"]
