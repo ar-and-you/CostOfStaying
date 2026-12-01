@@ -90,7 +90,7 @@ Agones يعالج دورة حياة Dedicated Game Servers وFleet allocation/au
 
 - يعلن دعم TCP وUDP وcombined transport، وreliable UDP، وWebSockets، وin-memory transport.
 - يوفّر وحدات اختيارية لـAuth/session/reconnect، rooms/lobbies، matchmaking، state sync، rate limiting، TLS/TCP، frame caps، bounded inbound queues، metrics، وUnity helper.
-- يعلن المستودع قياسات throughput خاصة به؛ هذه أرقام self-reported وليست benchmark مستقلاً أو ضماناً لأداء CostOfStaying.
+- يعلن المستودع نحو 1.6M messages/sec مع send batching، ونحو 230k في الوضع الافتراضي، وحوالي 10 KB لكل endpoint. هذه أرقام self-reported من benchmark داخل المشروع وليست قياساً مستقلاً أو قابلاً للمقارنة مباشرة مع CostOfStaying.
 - يصف README استهداف المكتبة بـ. NET Standard 2.1، لكن التوافق الفعلي مع .NET 10 وUnity/IL2CPP يجب إثباته ببناء واختبارات في prototype.
 - مؤشرات المشروع الظاهرة وقت البحث: مستودع صغير نسبياً (96 commits و8 stars في لقطة GitHub التي جرى فحصها). لا تكفي هذه المؤشرات وحدها للحكم على الجودة، لكنها تمنع تصنيفه كخيار ناضج مثبت دون مراجعة source/tests/issues/releases.
 
@@ -175,8 +175,8 @@ Agones يعالج دورة حياة Dedicated Game Servers وFleet allocation/au
 
 هذه مصادر للبحث والنقاش، وليست أدلة اعتماد أو بدائل للمواصفات الرسمية:
 
-- GameDev.net — منتدى Networking and Multiplayer: أسئلة netcode، matchmaking، scheduling، server load.
-- GameDev.net Guilds — Networking & Multiplayer وEngine Development.
+- GameDev.net — منتدى [Networking and Multiplayer](https://gamedev.net/forums/forum/8-networking-and-multiplayer/): نقاشات مباشرة حول matchmaking، scheduling، server load، ticks، snapshot deltas، transport وclock synchronization. أظهرت لقطة البحث قرابة 9,900 موضوع و65,000 مشاركة؛ الأرقام متغيرة وليست مقياس جودة.
+- GameDev.net Guild [Networking & Multiplayer](https://gamedev.net/guilds/networking/): مجتمع متخصص أصغر (21 عضواً في لقطة البحث) مفيد للأسئلة المركزة وتبادل الموارد، وليس بديلاً عن مراجعة المصدر والاختبار.
 - Multiplayer Networking Resources — فهرس مشاريع ومكتبات ومراجع متعددة اللغات.
 - OWASP Game Security Framework — إطار أمني متخصص لألعاب online، authoritative server، network security، game logic/input validation، anti-cheat، privacy.
 - GitHub issue trackers للمشاريع المرجعية (Nakama, Colyseus, Agones, Orleans): تستخدم لمراجعة حالات الحافة والإصدارات، مع التحقق من الإصلاحات في المصدر/الإصدارات لا اعتماد إجابات النقاش وحدها.
@@ -193,7 +193,7 @@ Agones يعالج دورة حياة Dedicated Game Servers وFleet allocation/au
 8. Agones scheduling/autoscaling: https://performance.agones.dev/site/docs/advanced/scheduling-and-autoscaling/
 9. .NET Orleans scheduling: https://learn.microsoft.com/en-us/dotnet/orleans/implementation/scheduler
 10. GameDev.net forums: https://gamedev.net/forums/
-11. GameDev.net Networking and Multiplayer: https://gamedev.net/forums/forum/8-engine-development/
+11. GameDev.net Networking and Multiplayer forum: https://gamedev.net/forums/forum/8-networking-and-multiplayer/
 12. GameDev.net guilds: https://gamedev.net/guilds/
 13. Multiplayer Networking Resources: https://github.com/Anamikeya/Multiplayer-Networking-Resources
 14. .NET game networking resource index: https://github.com/flyhex/Game-Networking-Resources
@@ -203,6 +203,10 @@ Agones يعالج دورة حياة Dedicated Game Servers وFleet allocation/au
 18. Riptide releases: https://github.com/RiptideNetworking/Riptide/releases
 19. Cuvara RPG MMO .NET 10 architecture reference (private license; do not copy): https://github.com/Cuvara/rpg-mmo-server
 20. Microsoft .NET Channels bounded queues/backpressure: https://learn.microsoft.com/en-us/dotnet/core/extensions/channels
+21. GameDev.net Networking and Multiplayer forum: https://gamedev.net/forums/forum/8-networking-and-multiplayer/
+22. GameDev.net Networking & Multiplayer guild: https://gamedev.net/guilds/networking/
+23. Agones official Fleet scheduling/autoscaling: https://www.agones.dev/site/docs/advanced/scheduling-and-autoscaling/
+24. Nakama Matchmaker ticket lifecycle: https://heroiclabs.com/docs/nakama/concepts/multiplayer/matchmaker/
 
 ## 8. ما لم يتم فعله بعد
 
