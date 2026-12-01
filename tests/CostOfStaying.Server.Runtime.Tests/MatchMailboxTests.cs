@@ -90,7 +90,8 @@ namespace CostOfStaying.Server.Runtime.Tests
         [Test]
         public async Task RunAsync_CancellationClosesMailboxAndReleasesQueuedMessages()
         {
-            var mailbox = new MatchMailbox<int>(2);
+            var budget = new ServerResourceBudget(1, 1, 1, 2);
+            var mailbox = new MatchMailbox<int>(2, budget);
             var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             using var cancellation = new CancellationTokenSource();
 
@@ -105,12 +106,14 @@ namespace CostOfStaying.Server.Runtime.Tests
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.That(mailbox.TryPost(2), Is.EqualTo(MailboxPostResult.Accepted));
             Assert.That(mailbox.PendingCount, Is.EqualTo(1));
+            Assert.That(budget.PendingCommands, Is.EqualTo(1));
 
             cancellation.Cancel();
             Assert.ThrowsAsync<TaskCanceledException>(async () => await runner);
             await mailbox.ConsumerStopped.WaitAsync(TimeSpan.FromSeconds(5));
 
             Assert.That(mailbox.PendingCount, Is.Zero);
+            Assert.That(budget.PendingCommands, Is.Zero);
             Assert.That(mailbox.TryPost(3), Is.EqualTo(MailboxPostResult.Completed));
         }
 
@@ -122,6 +125,50 @@ namespace CostOfStaying.Server.Runtime.Tests
             Assert.That(mailbox.Complete(), Is.True);
             Assert.That(mailbox.Complete(), Is.False);
             Assert.That(mailbox.TryPost(1), Is.EqualTo(MailboxPostResult.Completed));
+        }
+
+        [Test]
+        public async Task TryPost_EnforcesGlobalPendingCommandBudgetAcrossMailboxes()
+        {
+            var budget = new ServerResourceBudget(10, 10, 10, 1);
+            var first = new MatchMailbox<int>(2, budget);
+            var second = new MatchMailbox<int>(2, budget);
+
+            Assert.That(first.TryPost(1), Is.EqualTo(MailboxPostResult.Accepted));
+            Assert.That(second.TryPost(2), Is.EqualTo(MailboxPostResult.ResourceLimit));
+            Assert.That(budget.PendingCommands, Is.EqualTo(1));
+
+            Task runner = first.RunAsync((_, _) => ValueTask.CompletedTask);
+            await runner.WaitAsync(TimeSpan.FromSeconds(5));
+
+            Assert.That(budget.PendingCommands, Is.Zero);
+            Assert.That(second.TryPost(3), Is.EqualTo(MailboxPostResult.Accepted));
+        }
+
+        [Test]
+        public async Task RunAsync_HandlerFaultReleasesQueuedCommandLeases()
+        {
+            var budget = new ServerResourceBudget(1, 1, 1, 2);
+            var mailbox = new MatchMailbox<int>(2, budget);
+            var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var fail = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            Task runner = mailbox.RunAsync(async (_, _) =>
+            {
+                entered.TrySetResult(true);
+                await fail.Task.ConfigureAwait(false);
+                throw new InvalidOperationException("handler failed");
+            });
+
+            Assert.That(mailbox.TryPost(1), Is.EqualTo(MailboxPostResult.Accepted));
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.That(mailbox.TryPost(2), Is.EqualTo(MailboxPostResult.Accepted));
+            Assert.That(budget.PendingCommands, Is.EqualTo(1));
+
+            fail.TrySetResult(true);
+            Assert.ThrowsAsync<InvalidOperationException>(async () => await runner);
+            Assert.That(budget.PendingCommands, Is.Zero);
+            Assert.That(mailbox.PendingCount, Is.Zero);
         }
 
         private static void UpdateMaximum(ref int maximum, int value)
