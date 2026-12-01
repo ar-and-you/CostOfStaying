@@ -1,6 +1,6 @@
 # Findings Review — Phase 0.5
 
-**Reference SHA:** `0deea09e0a0dabe6fd70cdd6189a6d1140978042`  
+**Reference SHA:** `0deea09e0a0dabe6fd70cdd6189a6d1140978042`
 **Review status:** Initial classification complete; owner disposition is separate.
 
 | ID | Finding | Type | Evidence / confidence |
@@ -23,12 +23,16 @@
 
 - The inspected GitHub default-branch tree is the repository baseline for this audit.
 - Absence from this tree does not prove absence in external systems or unconnected repositories.
-- Prior closure records supplied in project history remain valid unless new contrary evidence appears.
+- Prior closure records supplied in project history remain valid unless new contrary evidence
+  appears.
 
 ## Recommendations
 
-- **Mandatory before Phase 1:** owner dispositions, branch-policy reconciliation, recovery/rollback readiness, and exact-SHA CI baseline.
-- **Recommended:** investigate AUD-F-001/AUD-F-004/AUD-F-006/AUD-F-007 and create parity/human-test evidence plans.
-- **Optional / Future:** split Match, add new workflows, set coverage/mutation thresholds, introduce telemetry and production runtime components.
+- **Mandatory before Phase 1:** owner dispositions, branch-policy reconciliation, recovery/rollback
+  readiness, and exact-SHA CI baseline.
+- **Recommended:** investigate AUD-F-001/AUD-F-004/AUD-F-006/AUD-F-007 and create parity/human-test
+  evidence plans.
+- **Optional / Future:** split Match, add new workflows, set coverage/mutation thresholds, introduce
+  telemetry and production runtime components.
 
 No business rule is inferred or changed by this review.

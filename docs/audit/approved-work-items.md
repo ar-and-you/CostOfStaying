@@ -1,6 +1,7 @@
 # Approved Work Register — Phase 0.7
 
-**Status:** Phase 0 documentation is authorized; bounded P3/P4/P5/P6 contradiction-remediation, security, quality, and Core-isolation work was explicitly authorized by the owner on 2026-12-01.
+**Status:** Phase 0 documentation is authorized; bounded P3/P4/P5/P6 contradiction-remediation,
+security, quality, and Core-isolation work was explicitly authorized by the owner on 2026-12-01.
 
 | Work ID | Finding(s) | Scope | Priority | Risk | Acceptance criteria | Status | Rollback / evidence |
 |---|---|---|---|---|---|---|---|
@@ -12,6 +13,12 @@
 
 ## Scope limits and non-authorized work
 
-The owner authorized P3 documentation, P4 source/tests/tooling, P5 validation, and P6 repository updates on 2026-12-01 within the bounded contradiction-remediation scope. This does not approve gameplay/balance changes, unresolved product decisions (including parity scope), Dependabot/security-setting changes, backup/restore claims without execution, or bypassing GitHub review/protection. Merge remains PR-only and subject to required review.
+The owner authorized P3 documentation, P4 source/tests/tooling, P5 validation, and P6 repository
+updates on 2026-12-01 within the bounded contradiction-remediation scope. This does not approve
+gameplay/balance changes, unresolved product decisions (including parity scope),
+Dependabot/security-setting changes, backup/restore claims without execution, or bypassing GitHub
+review/protection. Merge remains PR-only and subject to required review.
 
-New work items may enter the Approved state only after a corresponding finding receives an explicit owner disposition and the item includes scope, acceptance criteria, impact, rollback, and evidence requirements.
+New work items may enter the Approved state only after a corresponding finding receives an explicit
+owner disposition and the item includes scope, acceptance criteria, impact, rollback, and evidence
+requirements.
