@@ -86,6 +86,32 @@ namespace CostOfStaying.Server.Runtime.Tests
         }
 
         [Test]
+        public async Task RunAsync_CancellationClosesMailboxAndReleasesQueuedMessages()
+        {
+            var mailbox = new MatchMailbox<int>(2);
+            var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var cancellation = new CancellationTokenSource();
+
+            Assert.That(mailbox.TryPost(1), Is.EqualTo(MailboxPostResult.Accepted));
+
+            Task runner = mailbox.RunAsync(async (_, token) =>
+            {
+                entered.TrySetResult(true);
+                await Task.Delay(Timeout.Infinite, token).ConfigureAwait(false);
+            }, cancellation.Token);
+
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.That(mailbox.TryPost(2), Is.EqualTo(MailboxPostResult.Accepted));
+            Assert.That(mailbox.PendingCount, Is.EqualTo(1));
+
+            cancellation.Cancel();
+            Assert.ThrowsAsync<OperationCanceledException>(async () => await runner);
+
+            Assert.That(mailbox.PendingCount, Is.Zero);
+            Assert.That(mailbox.TryPost(3), Is.EqualTo(MailboxPostResult.Completed));
+        }
+
+        [Test]
         public void Complete_IsIdempotent_AndRejectsFurtherPosts()
         {
             var mailbox = new MatchMailbox<int>(2);
