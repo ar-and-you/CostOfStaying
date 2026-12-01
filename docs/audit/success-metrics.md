@@ -11,7 +11,7 @@
 
 | Area | Measurable criterion | Evidence |
 |---|---|---|
-| Repository baseline | All 10 Phase 0 reports exist and reference the same baseline SHA | File inventory and commit SHA |
+| Repository baseline | All 19 historical Phase 0 reports exist (10 baseline reports + 9 execution-control documents) and reference the same baseline SHA | File inventory and commit SHA |
 | Findings review | 100% of listed findings have a classification and evidence pointer or explicit Evidence Missing | findings-review.md |
 | Findings approval | 100% have an owner disposition before implementation; TBD is not closure | findings-approval.md |
 | Work register | 100% of executable work items link to a finding, priority, risk, acceptance criteria and rollback | approved-work-items.md |
@@ -38,7 +38,7 @@
 |---|---|---|---|
 | 0 — Baseline | 10/10 required baseline reports exist, each cites the same baseline SHA; zero source/business-rule files changed by the audit | Git tree, report inventory, branch diff | Reports present; CI baseline evidenced; local build and full security scans not run |
 | 0.5 — Findings Review | Unclassified findings = 0; every finding has evidence or an explicit Evidence Missing record | Findings table; count all findings | Initial classification complete |
-| 0.6 — Findings Approval | Owner disposition assigned to 100% of findings; TBD count = 0 | Findings register; denominator is all listed findings | F-008 approved with changes; remaining owner decisions pending |
+| 0.6 — Findings Approval | Owner disposition assigned to 100% of findings; TBD count = 0 | Findings register; denominator is all listed findings | AUD-F-008 approved with changes; remaining owner decisions pending |
 | 0.7 — Approved Work Register | 100% of executable work items link to a finding, priority, risk, scope, acceptance criteria, and rollback | Work register; denominator is all executable items | Audit work recorded; remediation not yet approved |
 | 0.8 — Execution Safety | Every PR/change set is <=20 files and <=1,000 changed lines, or has a recorded owner exception; every item has rollback and impact assessment | Git diff statistics and work-item records | Controls documented; applies to future changes |
 | 0.9 — Repository Protection | `main protected=true`; >=1 required approval; all three required CI checks configured; force-push and deletion disabled | GitHub branch protection/ruleset configuration | FAIL: repository-level protection is disabled |
@@ -72,3 +72,10 @@ The numeric values in Phases 6 and 7 are measurable proposals, not yet approved 
 ## Phase closure
 
 `100% Of Acceptance Criteria Measurable` means each criterion has a testable observation or an explicitly documented owner decision; it does not mean every metric must be a percentage.
+
+## Current-state follow-up — 2026-12-01
+
+- The 19 historical reports are now indexed; the current-state addendum is embedded in `baseline-summary.md` to keep the audit PR within the 20-file change budget.
+- Main branch protection is enforced in practice: direct update rejected for 3/3 required checks; PR #14 merge requires at least one approving review from a write-access reviewer. Exact rule details remain unreadable (403).
+- The .NET 10 baseline, security/Ruff checks on PR #15, and Core MatchId isolation on PR #16 have passed exact-SHA CI on their respective PR branches; none of those branch results should be reported as main until merged.
+- Phase 0.99 remains NO-GO for broad production rollout because independent backup/restore evidence, product decisions, and remaining security/dependency visibility are incomplete. This does not revoke the owner's bounded P3–P6 remediation authorization.

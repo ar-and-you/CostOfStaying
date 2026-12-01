@@ -29,3 +29,11 @@ Evidence: [Domain/Python CI](https://github.com/ar-and-you/CostOfStaying/actions
 - Human playtesting: **Verified Gap**; automated simulation is not a substitute.
 - Coverage and mutation baseline: **Evidence Missing**.
 - Domain/Core unit suites: **Verified passing on the exact baseline SHA**, within their stated scope.
+
+## Current-state follow-up — 2026-12-01
+
+The historical test counts above apply only to baseline SHA `0deea09e0a0dabe6fd70cdd6189a6d1140978042`. Later exact-SHA evidence:
+- PR #14 head `66bba4e53a87053bbb7a9df39df678d08651b0cf`: Domain/Python, Core, Documentation Governance, CodeQL, Codacy, and CodeFactor passed.
+- PR #15 head `83f5ab044fd230dc3637c920f1edab2b6a4ec471`: Domain/Python, Core, Docs, Gitleaks, actionlint, zizmor, Ruff, and Codacy passed.
+- PR #16 source head `9c99b98b19a1a8d173e0c66c511d13c81105c2e7`: Core, Domain/Python, Docs, Gitleaks, actionlint, zizmor, and Codacy passed, including the unbound/cross-match queue tests.
+- These runs are PR-branch evidence only; the merge gate for PR #14 still requires one approving review.

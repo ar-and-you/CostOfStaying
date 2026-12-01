@@ -79,13 +79,11 @@
 
 لا يحتوي هذا الفهرس على كتالوج أوامر معتمد؛ موافقة مالك المنتج بوابة منفصلة قبل تنفيذ Policies أو Handlers.
 
-
 ## تدقيق خط الأساس التاريخي — Phase 0
 
-اقرأ [ملحق الحالة الحالية 2026-12-01](audit/current-state-addendum-2026-12-01.md) أولاً؛ جميع تقارير هذا القسم snapshots تاريخية مرتبطة بـSHA `0deea09e0a0dabe6fd70cdd6189a6d1140978042` ولا تصف الحالة الحية بعد تغييرات PR #6 وPR #14 وما بعدها.
+اقرأ [ملحق الحالة الحالية 2026-12-01 داخل ملخص خط الأساس](audit/baseline-summary.md#current-state-addendum-2026-12-01) أولاً؛ جميع التقارير الـ19 أدناه snapshots تاريخية مرتبطة بـSHA `0deea09e0a0dabe6fd70cdd6189a6d1140978042` ولا تصف الحالة الحية بعد تغييرات PR #6 وPR #14 وما بعدها. تتكون من 10 تقارير baseline و9 وثائق ضبط تنفيذ Phase 0.5–0.99.
 
 - [ملخص خط الأساس وقرار Phase 0](audit/baseline-summary.md)
-- [ملحق الحالة الحالية وقرارات المعالجة](audit/current-state-addendum-2026-12-01.md)
 - [جرد المستودع](audit/repository-inventory.md)
 - [خط أساس المعمارية](audit/architecture-baseline.md)
 - [تدقيق SDK والأطر](audit/framework-audit.md)
