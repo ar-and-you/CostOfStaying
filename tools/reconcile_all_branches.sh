@@ -12,6 +12,7 @@ OPEN_PR=false
 AUTO_MERGE=false
 RUN_FORMAT=false
 FORMAT_BEFORE_EACH=false
+SELECTED_BRANCHES=()
 
 usage() {
   cat <<'EOF'
@@ -22,6 +23,7 @@ Options:
   --format      Run available Ruff and dotnet formatters after merging.
   --format-before-each-merge
                 Format and commit the integration branch before every merge.
+  --branch NAME Select one remote branch to reconcile; repeat for additional branches.
   --open-pr     Push the integration branch and open a PR to main with gh.
   --auto-merge  Request GitHub auto-merge for the created PR.
   --report PATH Write the reconciliation report to PATH.
@@ -40,6 +42,7 @@ while (($#)); do
     --apply) APPLY=true ;;
     --format) RUN_FORMAT=true ;;
     --format-before-each-merge) FORMAT_BEFORE_EACH=true ;;
+    --branch) shift; SELECTED_BRANCHES+=("${1:?missing branch name}") ;;
     --open-pr) OPEN_PR=true; APPLY=true ;;
     --auto-merge) AUTO_MERGE=true; OPEN_PR=true; APPLY=true ;;
     --report) shift; REPORT="${1:?missing report path}" ;;
@@ -85,13 +88,140 @@ git show-ref --verify --quiet "refs/remotes/$BASE_REF" || {
   exit 2
 }
 
-mapfile -t BRANCHES < <(
+mapfile -t CANDIDATE_BRANCHES < <(
   git for-each-ref --format='%(refname:strip=3)' "refs/remotes/$REMOTE" \
     | sed '/^$/d' \
-    | grep -v '^HEAD$' \
+    | grep -v '^HEAD
+{
+  echo "# Branch reconciliation report"
+  echo
+  echo "- Generated: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  echo "- Base: \`$BASE_REF\`"
+  echo "- Target: \`$TARGET_BRANCH\`"
+  echo "- Candidates: ${#BRANCHES[@]}"
+  echo
+  echo "## Candidate branches"
+  for branch in "${BRANCHES[@]}"; do
+    printf '%s\n' "- \`$REMOTE/$branch\` ($(git rev-parse "$REMOTE/$branch"))"
+  done
+  echo
+} >"$REPORT_PATH"
+
+if [[ "$APPLY" != true ]]; then
+  cat "$REPORT_PATH"
+  exit 0
+fi
+
+if git show-ref --verify --quiet "refs/heads/$TARGET_BRANCH"; then
+  echo "Refusing to overwrite existing local branch: $TARGET_BRANCH" >&2
+  exit 2
+fi
+
+git switch --create "$TARGET_BRANCH" "$BASE_REF"
+
+format_current_tree() {
+  if command -v ruff >/dev/null && [[ -d tools ]]; then
+    ruff format tools/
+    ruff check tools/ --fix
+  fi
+  if command -v dotnet >/dev/null && compgen -G '*.sln' >/dev/null; then
+    dotnet format --no-restore
+  fi
+  git diff --check
+  git add -u
+  if ! git diff --cached --quiet; then
+    git commit -m "chore: format integration branch before merge"
+  fi
+}
+
+for branch in "${BRANCHES[@]}"; do
+  ref="$REMOTE/$branch"
+  echo "Merging $ref"
+  if [[ "$FORMAT_BEFORE_EACH" == true ]]; then
+    format_current_tree
+  fi
+  if ! git merge --no-ff --no-edit "$ref"; then
+    git merge --abort || true
+    {
+      echo "## STOPPED: merge conflict"
+      echo
+      echo "The merge of \`$ref\` into \`$TARGET_BRANCH\` could not be completed automatically."
+      echo "No force push or automatic conflict guess was performed. Resolve this branch manually, then rerun with a new TARGET_BRANCH."
+    } >>"$REPORT_PATH"
+    echo "Merge conflict. See $REPORT_PATH" >&2
+    exit 3
+  fi
+  printf '%s\n' "- merged \`$ref\`" >>"$REPORT_PATH"
+done
+
+if [[ "$RUN_FORMAT" == true ]]; then
+  if command -v ruff >/dev/null && [[ -d tools ]]; then
+    ruff format tools/
+    ruff check tools/ --fix
+  fi
+  if command -v dotnet >/dev/null && compgen -G '*.sln' >/dev/null; then
+    dotnet format --no-restore
+  fi
+fi
+
+git diff --check
+if [[ -n "$(git status --porcelain)" ]]; then
+  git add -A
+  git commit -m "chore: format reconciled branches"
+fi
+
+cat >>"$REPORT_PATH" <<EOF
+
+## Result
+
+- Integration branch: \`$TARGET_BRANCH\`
+- Final commit: \`$(git rev-parse HEAD)\`
+- Working tree: $(if [[ -z "$(git status --porcelain)" ]]; then echo clean; else echo dirty; fi)
+EOF
+
+if [[ "$REPORT_PATH" == "$ROOT/"* ]]; then
+  git add -- "${REPORT_PATH#"$ROOT/"}"
+fi
+if ! git diff --cached --quiet; then
+  git commit -m "docs: record all-branch reconciliation"
+fi
+
+if [[ "$OPEN_PR" == true ]]; then
+  git push --set-upstream "$REMOTE" "$TARGET_BRANCH"
+  pr_url="$(gh pr create --repo "${GH_REPO:-$(git config --get remote.$REMOTE.url | sed -E 's#.*github.com[:/]([^/]+/[^/.]+)(\.git)?$#\1#')}" \
+    --base "$BASE_BRANCH" --head "$TARGET_BRANCH" \
+    --title "chore: reconcile all remote branches into $BASE_BRANCH" \
+    --body-file "$REPORT_PATH")"
+  echo "Created PR: $pr_url"
+  if [[ "$AUTO_MERGE" == true ]]; then
+    gh pr merge "$pr_url" --auto --merge --delete-branch=false
+    echo "Auto-merge requested; GitHub protection remains authoritative."
+  fi
+else
+  echo "Integration branch ready locally: $TARGET_BRANCH"
+  echo "Use --open-pr to push it and create a protected PR."
+fi
+ \
     | grep -v "^${BASE_BRANCH//\//\\/}$" \
     | sort
 )
+
+if (( ${#SELECTED_BRANCHES[@]} > 0 )); then
+  BRANCHES=("${SELECTED_BRANCHES[@]}")
+  for branch in "${BRANCHES[@]}"; do
+    if [[ "$branch" == "$BASE_BRANCH" || "$branch" == "$TARGET_BRANCH" ]] || \
+       ! git show-ref --verify --quiet "refs/remotes/$REMOTE/$branch"; then
+      echo "Refusing unknown, base, or target branch: $branch" >&2
+      exit 2
+    fi
+  done
+else
+  BRANCHES=("${CANDIDATE_BRANCHES[@]}")
+  if [[ "$APPLY" == true ]]; then
+    echo "Refusing to merge every remote branch implicitly. Select each intended source with --branch NAME." >&2
+    exit 2
+  fi
+fi
 
 {
   echo "# Branch reconciliation report"
