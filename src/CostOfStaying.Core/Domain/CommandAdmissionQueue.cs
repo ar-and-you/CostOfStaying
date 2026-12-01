@@ -3,6 +3,7 @@ namespace CostOfStaying.Core.Domain
     using System;
     using System.Collections.Generic;
     using CostOfStaying;
+    using CostOfStaying.Core.Contracts;
 
     /// <summary>
     /// Bounded FIFO for trusted server-side command envelopes.
