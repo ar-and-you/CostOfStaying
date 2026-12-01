@@ -103,7 +103,7 @@ def revision_metadata():
             timeout=3,
         )
         status = subprocess.run(
-            ["git", "status", "--porcelain", "--untracked-files=no"],
+            ["git", "status", "--porcelain", "--untracked-files=all"],
             cwd=ROOT,
             capture_output=True,
             check=True,
