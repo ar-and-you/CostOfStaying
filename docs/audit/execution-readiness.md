@@ -7,7 +7,7 @@
 |---|---|---|
 | Audit complete | PARTIAL | Ten baseline reports prepared; local build and some security checks unavailable |
 | Findings reviewed | COMPLETE (classification) | findings-review.md |
-| Findings approved | BLOCKED | F-008 is Approved With Changes for governance only; dispositions for F-001–F-007 and F-009–F-013 remain TBD |
+| Findings approved | BLOCKED | AUD-F-008 is Approved With Changes for governance only; dispositions for AUD-F-001–AUD-F-007 and AUD-F-009–AUD-F-013 remain TBD |
 | Work register ready | PARTIAL | Audit documentation authorized; remediation items not approved |
 | Branch protection enabled | FAIL — repository-level protection disabled | `/branches/main`: `protected=false`, `protection.enabled=false`; repository rulesets `[]`; inherited organization rules not verified |
 | Backup created | PARTIAL | Backup branch created; no tag or independent backup |
@@ -20,7 +20,7 @@
 The baseline table above remains anchored to SHA `0deea09e0a0dabe6fd70cdd6189a6d1140978042`. Subsequent repository state was checked separately:
 
 - PR #6 is merged: root SDK `10.0.100`; Domain.Tests and Core.Tests target `net10.0`; production Domain/Core remain `netstandard2.1`.
-- PR #7 is merged at main SHA `5949e915626c87cf10259782bdf063527206305e`; Core trust-boundary hardening is partial, not closure of all F-001–F-004.
+- PR #7 is merged at main SHA `5949e915626c87cf10259782bdf063527206305e`; Core trust-boundary hardening is partial, not closure of all AUD-F-001–AUD-F-004.
 - Domain and Python CI, Core CI (.NET 10), and Documentation Governance passed on exact `main` SHA `5949e915626c87cf10259782bdf063527206305e` (runs `46324533134`, `46324533133`, and `46324533105`).
 - PR #3 governance head `bbe789b31310d14210f7d2e914132d0a8b783b91` passed Domain/Python run `46396606740`, Core run `46396606835`, and Documentation Governance run `46396606658` on that exact head. CodeQL run `46327079769` succeeded on the preceding code-equivalent head `b474d7bd940f4373dd36fd96031952e2548e6222`; the later `bbe789b` change is documentation-only. This satisfies current-head CI evidence for PR #3 / GOV-001.
 - PR #5 remains stacked on `governance/task-branch-policy` at the older base SHA `b474d7bd940f4373dd36fd96031952e2548e6222`; its exact head is tracked in live PR metadata rather than duplicated here. No CI result is claimed for the current audit head. After PR #3 merges, update the PR base to `main`, integrate the latest governance changes, resolve any conflicts, and run all required checks on the final PR #5 head.
