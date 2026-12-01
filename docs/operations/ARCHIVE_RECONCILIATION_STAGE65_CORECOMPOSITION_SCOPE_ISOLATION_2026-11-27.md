@@ -32,4 +32,4 @@
 
 ## تحديث لاحق — 2026-12-01 (PR #16؛ لم يُدمج بعد)
 
-الملاحظة التاريخية أعلاه تصف baseline `5949e915` كما كان وقت الفحص. أضاف PR #16 ربطاً إلزامياً بـMatchId في `CoreComposition.Create(MatchId)`، ووسم `BetrayalLedger` و`SessionRegistry` و`CommandAdmissionQueue` بالنطاق، ورفض إعادة استخدام session registry أو queue أو match resources عبر MatchIds مختلفة. تبقى هذه المعالجة مقترحة على فرع PR حتى نجاح فحوص SHA النهائي والدمج؛ ولا تُنسب إلى `main` بعد.
+الملاحظة التاريخية أعلاه تصف baseline `5949e915` كما كان وقت الفحص. أضاف PR #16 ربطاً إلزامياً بـMatchId في `CoreComposition.Create(MatchId)`، ووسم `BetrayalLedger` و`SessionRegistry` و`CommandAdmissionQueue` بالنطاق، ورفض إعادة استخدام session registry أو queue أو match resources عبر MatchIds مختلفة. نجحت فحوص Core `46622079301` وDomain/Python `46622079367` وDocs `46622079333` وSecurity `46622079431` وCodacy `142554723142` على PR #16 head `115408b916b9b22eff862def19fb2958c49c9fef`. المعالجة VERIFIED على هذا الفرع فقط، ولا تُنسب إلى `main` قبل الدمج.
