@@ -138,11 +138,16 @@ Agones يعالج دورة حياة Dedicated Game Servers وFleet allocation/au
 - مراجعة PR #24 لتصحيح تشغيل Core CI على stacked branches.
 - إثبات single-writer في host integration، لا الاكتفاء بتعليق CoreComposition.
 - اختبارات queue retirement وmulti-queue cleanup وsession lifecycle.
+- PR #23 يعالج تنسيق Replay cleanup متعدد الطوابير؛ PR #24 يصحح pull_request branch filters، وكلاهما ما زال غير مدمج.
 - نتيجة الخروج: كل check مطلوب أخضر على SHA الحالي، وCodex review مكتمل بلا findings غير محلولة.
 
 ### المرحلة B — عقد المضيف والـtransport
 - إنشاء ADR يحدد Host boundary دون اختيار مزود نهائي.
-- تصميم ingress: frame limit → bounded decompression/deserialize → connection binding → credential validation → authenticate → payload validation → membership/authorization → sequence/admission → trusted handler.
+- تصميم ingress الصحيح: frame limit → bounded decompression/deserialize → server-owned connection lookup للـrouting فقط → immutable envelope → per-match mailbox → داخل mailbox إعادة تحقق session/auth/roster → Core payload validation/admission/sequence/replay → dequeue revalidation → trusted handler.
+- لا تنفذ Core authorization/admission من transport callbacks؛ هذه الخدمات تقرأ وتعدل shared state ويجب أن تكون داخل mailbox owner.
+- credential verification يحدث في Host قبل Core `TryAuthenticate`؛ لا يعني ذلك السماح لـtransport callback بتغيير Core session state.
+- cleanup لجلسة منفردة ينتظر أوامرها المعلقة فقط؛ لا يشترط أن يصبح queue المباراة كله فارغاً. queue retirement للمباراة كلها فقط عند teardown وبعد drain كامل.
+- payload command immutable أو exclusive ownership بعد handoff؛ لا تعدّل بين validation وhandler.
 - إضافة rate limits منفصلة للمصادقة والاتصال والجلسة والأمر.
 - إضافة Pending-session TTL وإغلاق/تنظيف الاتصالات stale.
 - إضافة global caps للمباريات والجلسات والاتصالات والأوامر المعلقة.
@@ -151,11 +156,13 @@ Agones يعالج دورة حياة Dedicated Game Servers وFleet allocation/au
 ### المرحلة C — lifecycle والاستعادة
 - قرار مالك D-R3: reconnect، multi-session، وما يحدث للتصويت/المباراة عند الانقطاع.
 - تصميم reconnect lease/token، مع فصل transient disconnect عن final leave.
+- تنفيذ detach/cleanup داخل mailbox؛ per-session Replay reset بعد drain الخاص بالجلسة، دون حجز cleanup بسبب نشاط بقية اللاعبين.
 - اختبارات race بين disconnect/reconnect/cleanup، منع replay من جلسة سابقة، ومنع connection ID reuse.
 - قرار D-04/F-003 للاحتفاظ وidempotency قبل حذف أو تقليم أي سجل.
 
 ### المرحلة D — prototype وقياس
-- Host محلي قابل للتشغيل أولاً، دون Unity requirement.
+- أول prototype: mailbox bounded single-consumer + registry يفرض key ownership وmaximum active matches؛ التنفيذ الأولي موجود في PR #28 (غير مدمج) ويغطي 10 اختبارات.
+- استكمال Host executable/loop وCoreComposition wiring؛ الـmailbox primitive وحده ليس Dedicated Server ولا transport.
 - اختبارات integration عبر loopback ثم network fault injection.
 - قياس tick P50/P95، queue depth، allocations، CPU/RAM، reconnect success، payload throughput.
 - إضافة load scenarios تدريجياً وتسجيل SHA/build/host configuration لكل نتيجة.
