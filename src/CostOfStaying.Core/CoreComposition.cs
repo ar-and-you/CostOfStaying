@@ -183,6 +183,19 @@ namespace CostOfStaying.Core
             return service;
         }
 
+        /// <summary>
+        /// Retires a queue after its pending work has drained. A retired queue cannot be
+        /// admitted again and is removed from the session's replay-cleanup coordination set.
+        /// </summary>
+        public Result RetireCommandAdmissionQueue<TCommand>(
+            ISessionRegistry sessions,
+            CommandAdmissionQueue<TCommand> queue)
+        {
+            EnsureSessionRegistryScope(sessions);
+            EnsureQueueScope(queue);
+            return ReplayStateCoordinator.GetFor(sessions).RetireQueue(queue);
+        }
+
         public CommandAdmissionQueue<TCommand> CreateCommandAdmissionQueue<TCommand>(
             ulong maximumSequenceJump,
             int maximumTrackedSessions,

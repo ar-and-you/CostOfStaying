@@ -13,6 +13,7 @@ namespace CostOfStaying.Core.Domain
     public sealed class CommandAdmissionQueue<TCommand>
     {
         private ISessionRegistry? _ownerSessions;
+        private bool _isRetired;
         private readonly Queue<CommandEnvelope<TCommand>> _pending;
         private readonly CommandSequenceTracker _sequenceTracker;
 
@@ -55,6 +56,9 @@ namespace CostOfStaying.Core.Domain
         /// </summary>
         internal Result TryEnqueue(CommandEnvelope<TCommand> envelope)
         {
+            if (_isRetired)
+                return Result.Failure(CoreErrorCode.InvalidState);
+
             if (!envelope.IsValid)
                 return Result.Failure(CoreErrorCode.InvalidArgument);
 
@@ -71,7 +75,7 @@ namespace CostOfStaying.Core.Domain
 
         internal bool TryBindTo(ISessionRegistry sessions)
         {
-            if (sessions is null)
+            if (sessions is null || _isRetired)
                 return false;
 
             if (_ownerSessions is null)
@@ -81,6 +85,15 @@ namespace CostOfStaying.Core.Domain
             }
 
             return ReferenceEquals(_ownerSessions, sessions);
+        }
+
+        internal bool TryRetireFrom(ISessionRegistry sessions)
+        {
+            if (_isRetired || !ReferenceEquals(_ownerSessions, sessions) || _pending.Count != 0)
+                return false;
+
+            _isRetired = true;
+            return true;
         }
 
         internal bool HasPending(SessionId sessionId)

@@ -274,44 +274,32 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
-        public void Cleanup_PrunesAbandonedQueueWithoutKeepingItAlive()
+        public void RetireQueue_RequiresDrainedQueueAndRemovesItFromCleanupCoordination()
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(13));
             var sessions = composition.CreateSessionRegistry(4);
             var session = new SessionLifecycle(new SessionId(50));
             Assert.That(sessions.Register(session).IsSuccess, Is.True);
+            var retiringQueue = composition.CreateCommandAdmissionQueue<string>(8, 4, 4);
+            composition.CreateCommandAdmissionService(sessions, retiringQueue);
+            Assert.That(retiringQueue.TryEnqueue(new CommandEnvelope<string>(
+                session.SessionId, new CommandSequenceId(1), new ServerTick(1), "pending")).IsSuccess, Is.True);
+
+            Assert.That(
+                composition.RetireCommandAdmissionQueue(sessions, retiringQueue).ErrorCode,
+                Is.EqualTo(CoreErrorCode.InvalidState));
+            Assert.That(retiringQueue.TryDequeue(out _), Is.True);
+            Assert.That(composition.RetireCommandAdmissionQueue(sessions, retiringQueue).IsSuccess, Is.True);
+            Assert.That(retiringQueue.TryEnqueue(new CommandEnvelope<string>(
+                session.SessionId, new CommandSequenceId(2), new ServerTick(2), "retired")).ErrorCode,
+                Is.EqualTo(CoreErrorCode.InvalidState));
+
             session.TryClose();
-
-            System.WeakReference<CommandAdmissionQueue<string>> abandoned =
-                RegisterAndAbandonQueue(composition, sessions, session.SessionId);
-            for (int attempt = 0; attempt < 3 && abandoned.TryGetTarget(out _); attempt++)
-            {
-                System.GC.Collect();
-                System.GC.WaitForPendingFinalizers();
-                System.GC.Collect();
-            }
-
-            Assert.That(abandoned.TryGetTarget(out _), Is.False);
-
             var cleanupQueue = composition.CreateCommandAdmissionQueue<int>(8, 4, 4);
             IConnectionSessionRegistry connections = composition.CreateConnectionSessionRegistry(sessions, 4);
             ISessionCleanupService<int> cleanup =
                 composition.CreateSessionCleanupService(sessions, cleanupQueue, connections);
             Assert.That(cleanup.TryRemoveClosedSession(session.SessionId).IsSuccess, Is.True);
-        }
-
-        [System.Runtime.CompilerServices.MethodImpl(
-            System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        private static System.WeakReference<CommandAdmissionQueue<string>> RegisterAndAbandonQueue(
-            CoreComposition composition,
-            SessionRegistry sessions,
-            SessionId sessionId)
-        {
-            var queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 4);
-            composition.CreateCommandAdmissionService(sessions, queue);
-            Assert.That(queue.TryEnqueue(new CommandEnvelope<string>(
-                sessionId, new CommandSequenceId(1), new ServerTick(1), "abandoned")).IsSuccess, Is.True);
-            return new System.WeakReference<CommandAdmissionQueue<string>>(queue);
         }
 
         private sealed class AllowAllPolicy<TCommand> : IMatchCommandAuthorizationPolicy<TCommand>

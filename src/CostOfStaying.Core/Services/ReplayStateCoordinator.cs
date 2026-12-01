@@ -91,6 +91,23 @@ namespace CostOfStaying.Core.Services
             }
         }
 
+        internal Result RetireQueue<TCommand>(CommandAdmissionQueue<TCommand> queue)
+        {
+            if (queue is null)
+                return Result.Failure(CoreErrorCode.InvalidArgument);
+
+            if (!queue.TryRetireFrom(_sessions))
+                return Result.Failure(CoreErrorCode.InvalidState);
+
+            for (int index = _queues.Count - 1; index >= 0; index--)
+            {
+                if (ReferenceEquals(_queues[index].QueueIdentity, queue))
+                    _queues.RemoveAt(index);
+            }
+
+            return Result.Success();
+        }
+
         internal Result ResetSession(SessionId sessionId)
         {
             PruneRetiredQueues();
