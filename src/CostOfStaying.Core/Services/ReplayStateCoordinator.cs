@@ -12,18 +12,30 @@ namespace CostOfStaying.Core.Services
         Result ResetReplayState(SessionId sessionId);
     }
 
-    internal sealed class ReplayStateQueueAdapter<TCommand> : ISessionReplayStateQueue
+    internal interface IRetirableReplayStateQueue
     {
-        private readonly CommandAdmissionQueue<TCommand> _queue;
+        bool IsAlive { get; }
+    }
+
+    internal sealed class ReplayStateQueueAdapter<TCommand> : ISessionReplayStateQueue, IRetirableReplayStateQueue
+    {
+        private readonly WeakReference<CommandAdmissionQueue<TCommand>> _queueReference;
 
         internal ReplayStateQueueAdapter(CommandAdmissionQueue<TCommand> queue)
         {
-            _queue = queue;
+            _queueReference = new WeakReference<CommandAdmissionQueue<TCommand>>(queue);
         }
 
-        public object QueueIdentity => _queue;
-        public bool HasPending(SessionId sessionId) => _queue.HasPending(sessionId);
-        public Result ResetReplayState(SessionId sessionId) => _queue.ResetSession(sessionId);
+        public object QueueIdentity => _queueReference.TryGetTarget(out CommandAdmissionQueue<TCommand>? queue)
+            ? queue
+            : this;
+        public bool IsAlive => _queueReference.TryGetTarget(out _);
+        public bool HasPending(SessionId sessionId) =>
+            _queueReference.TryGetTarget(out CommandAdmissionQueue<TCommand>? queue) && queue.HasPending(sessionId);
+        public Result ResetReplayState(SessionId sessionId) =>
+            _queueReference.TryGetTarget(out CommandAdmissionQueue<TCommand>? queue)
+                ? queue.ResetSession(sessionId)
+                : Result.Failure(CoreErrorCode.NotFound);
     }
 
     /// <summary>
@@ -58,6 +70,7 @@ namespace CostOfStaying.Core.Services
             if (queue is null || !queue.TryBindTo(_sessions))
                 return false;
 
+            PruneRetiredQueues();
             foreach (ISessionReplayStateQueue registered in _queues)
             {
                 if (ReferenceEquals(registered.QueueIdentity, queue))
@@ -68,8 +81,18 @@ namespace CostOfStaying.Core.Services
             return true;
         }
 
+        private void PruneRetiredQueues()
+        {
+            for (int index = _queues.Count - 1; index >= 0; index--)
+            {
+                if (_queues[index] is IRetirableReplayStateQueue retirable && !retirable.IsAlive)
+                    _queues.RemoveAt(index);
+            }
+        }
+
         internal Result ResetSession(SessionId sessionId)
         {
+            PruneRetiredQueues();
             if (!sessionId.IsValid)
                 return Result.Failure(CoreErrorCode.InvalidArgument);
 

@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, chore/reconcile-baseline-and-pr-policy, security/phase1-hardening]
+    branches: [main, chore/reconcile-baseline-and-pr-policy, security/phase1-hardening, 'core/**', 'fix/**']
   schedule:
     - cron: "47 3 * * 1"
   workflow_dispatch:

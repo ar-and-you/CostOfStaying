@@ -87,8 +87,9 @@ namespace CostOfStaying.Core
             EnsureNotGameplaySensitive<TCommand>();
             EnsureSessionRegistryScope(sessions);
             EnsureQueueScope(queue);
+            ICommandAdmissionService<TCommand> service = new CommandAdmissionService<TCommand>(sessions, queue);
             RegisterReplayQueue(sessions, queue);
-            return new CommandAdmissionService<TCommand>(sessions, queue);
+            return service;
         }
 
         /// <summary>
@@ -107,9 +108,11 @@ namespace CostOfStaying.Core
 
             EnsureMatchScope(players.MatchId);
             EnsureQueueScope(queue);
-            RegisterReplayQueue(sessions, queue);
             ICommandAdmissionService<TCommand> inner = new CommandAdmissionService<TCommand>(sessions, queue);
-            return new MatchCommandAdmissionService<TCommand>(sessions, players, inner);
+            IMatchCommandAdmissionService<TCommand> service =
+                new MatchCommandAdmissionService<TCommand>(sessions, players, inner);
+            RegisterReplayQueue(sessions, queue);
+            return service;
         }
 
         public IMatchCommandAuthorizationService<TCommand> CreateMatchCommandAuthorizationService<TCommand>(
@@ -128,15 +131,20 @@ namespace CostOfStaying.Core
             EnsureMatchScope(match.MatchId);
             EnsureMatchScope(players.MatchId);
             EnsureQueueScope(queue);
-            RegisterReplayQueue(sessions, queue);
+            if (policy is null)
+                throw new ArgumentNullException(nameof(policy));
+
             IMatchCommandAdmissionService<TCommand> admission =
                 CreateMatchCommandAdmissionServiceForAuthorizedPipeline(sessions, players, queue);
-            return new MatchCommandAuthorizationService<TCommand>(
-                sessions,
-                match,
-                players,
-                admission,
-                policy);
+            IMatchCommandAuthorizationService<TCommand> service =
+                new MatchCommandAuthorizationService<TCommand>(
+                    sessions,
+                    match,
+                    players,
+                    admission,
+                    policy);
+            RegisterReplayQueue(sessions, queue);
+            return service;
         }
 
         public IMatchCommandPayloadValidationService<TCommand> CreateMatchCommandPayloadValidationService<TCommand>(
@@ -157,7 +165,6 @@ namespace CostOfStaying.Core
         {
             EnsureSessionRegistryScope(sessions);
             EnsureQueueScope(queue);
-            RegisterReplayQueue(sessions, queue);
             if (!(connections is ConnectionSessionRegistry connectionRegistry) ||
                 !connectionRegistry.IsBackedBy(sessions))
             {
@@ -169,7 +176,10 @@ namespace CostOfStaying.Core
             ISessionCleanupService<TCommand> inner = new SessionCleanupService<TCommand>(
                 sessions,
                 ReplayStateCoordinator.GetFor(sessions));
-            return new ConnectionAwareSessionCleanupService<TCommand>(inner, connections);
+            ISessionCleanupService<TCommand> service =
+                new ConnectionAwareSessionCleanupService<TCommand>(inner, connections);
+            RegisterReplayQueue(sessions, queue);
+            return service;
         }
 
         public CommandAdmissionQueue<TCommand> CreateCommandAdmissionQueue<TCommand>(
@@ -196,6 +206,13 @@ namespace CostOfStaying.Core
         {
             if (sessions is null)
                 throw new ArgumentNullException(nameof(sessions));
+
+            if (!(sessions is SessionRegistry))
+            {
+                throw new ArgumentException(
+                    "CoreComposition requires the canonical SessionRegistry instance; delegating wrappers are not supported.",
+                    nameof(sessions));
+            }
 
             EnsureMatchScope(sessions.MatchId);
         }
