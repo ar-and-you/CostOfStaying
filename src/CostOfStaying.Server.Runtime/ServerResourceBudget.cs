@@ -1,7 +1,7 @@
 namespace CostOfStaying.Server.Runtime
 {
     using System;
-    using System.Threading;
+    
 
     /// <summary>
     /// Process-local hard limits for aggregate runtime resources.
@@ -39,10 +39,25 @@ namespace CostOfStaying.Server.Runtime
         public int MaximumMatches { get; }
         public int MaximumPendingCommands { get; }
 
-        public int ActiveConnections => Volatile.Read(ref _activeConnections);
-        public int ActiveSessions => Volatile.Read(ref _activeSessions);
-        public int ActiveMatches => Volatile.Read(ref _activeMatches);
-        public int PendingCommands => Volatile.Read(ref _pendingCommands);
+        public int ActiveConnections
+        {
+            get { lock (_gate) return _activeConnections; }
+        }
+
+        public int ActiveSessions
+        {
+            get { lock (_gate) return _activeSessions; }
+        }
+
+        public int ActiveMatches
+        {
+            get { lock (_gate) return _activeMatches; }
+        }
+
+        public int PendingCommands
+        {
+            get { lock (_gate) return _pendingCommands; }
+        }
 
         public bool TryAcquireConnection(out ResourceLease? lease) =>
             TryAcquire(ResourceKind.Connection, out lease);
