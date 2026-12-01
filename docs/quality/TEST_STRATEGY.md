@@ -8,8 +8,8 @@
 
 | الخط | المشروع | SDK | Workflow |
 |---|---|---|---|
-| Domain | `tests/CostOfStaying.Domain.Tests/` | .NET 8 من `global.json` الجذري | `.github/workflows/ci.yml` |
-| Core | `tests/CostOfStaying.Core.Tests/` | .NET 10 من `tests/CostOfStaying.Core.Tests/global.json` | `.github/workflows/core-ci.yml` |
+| Domain | `tests/CostOfStaying.Domain.Tests/` | .NET 10 من `global.json` الجذري | `.github/workflows/ci.yml` |
+| Core | `tests/CostOfStaying.Core.Tests/` | .NET 10 من `global.json` الجذري | `.github/workflows/core-ci.yml` |
 | Python simulator | `tools/balance_simulator/test_parity.py` | Python 3.12 في CI | `ci.yml` |
 
 ## نطاق التغطية
@@ -30,4 +30,4 @@ Domain tests تشمل Vitality/Collapse، Transfer، Spirit، Vote/Endgame، و�
 
 ## أوامر التنفيذ
 
-انظر الأوامر الدقيقة في `README.md` و`CONTRIBUTING.md`. نفّذ Core من مجلد الاختبارات حتى يقرأ SDK 10.
+انظر الأوامر الدقيقة في `README.md` و`CONTRIBUTING.md`. نفّذ Core من مجلد الاختبارات؛ يكتشف .NET ملف `global.json` الجذري ويستخدم SDK 10.0.100.

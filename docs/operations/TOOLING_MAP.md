@@ -2,12 +2,12 @@
 
 > تنبيه حوكمي: أرقام ADR المشار إليها في نسخ سابقة هي مواد أرشيفية ما لم توجد في `docs/adr/` بحالة مقبولة على `main`.
 
-**مرجع الشجرة الحالي لهذه المراجعة:** `60d15bc8f7aafb99f31ea2d61a6fd750719e53d8` (2026-11-27). تم التحقق من check-runs على SHA نفسه: Domain/Python CI وCore CI وDocumentation Governance وCodeQL dynamic اكتملت جميعها بنجاح؛ التفاصيل أدناه. نتائج CI مقيدة بهذا SHA ولا تثبت تكاملات غير موجودة. قراءات إعدادات GitHub محدودة الصلاحيات ومؤرخة كما هو موضح أدناه.
+**مرجع الشجرة الحالي لهذه المراجعة:** `5949e915626c87cf10259782bdf063527206305e` (2026-11-29). تغيّر خط اختبارات Domain إلى `net10.0` مع SDK `10.0.100` الجذري؛ اختبارات Core تستخدم SDK نفسه. نتائج CI التفصيلية أدناه سجلات تاريخية مرتبطة بالـSHAs وRun IDs المذكورة ولا تُنسب إلى HEAD الحالي. قراءات إعدادات GitHub محدودة الصلاحيات ومؤرخة كما هو موضح أدناه.
 
 | المجال | الموجود | ما لا يثبته |
 |---|---|---|
 | Git/GitHub | `main` ومستودع GitHub؛ آخر قراءة branch protection بتاريخ 2026-11-27 أعادت 403، والحالة UNKNOWN/NOT VERIFIED؛ repository rulesets أعادت `[]` ضمن نطاق القراءة | لا يثبت أن `main` محمي أو غير محمي على مستوى المؤسسة أو عبر قواعد غير متاحة للتكامل |
-| Domain | C# `netstandard2.1` واختبارات NUnit/.NET 8 | لا يثبت تشغيل خادم أو Unity |
+| Domain | C# `netstandard2.1` واختبارات NUnit/.NET 10 | لا يثبت تشغيل خادم أو Unity |
 | Core | C# `netstandard2.1` وخدمات/عقود واختبارات NUnit/.NET 10 | لا يثبت دمج قواعد Domain داخل Core |
 | Domain/Python CI | `ci.yml`؛ run `45283036745` `completed/success` على SHA `589e3be` | يثبت الوظائف المحددة في workflow فقط؛ لا يثبت الأمن أو التوازن أو الشبكة |
 | Core CI | `core-ci.yml`؛ run `45283036869` `completed/success` على SHA `589e3be` | يثبت بناء واختبارات Core المحددة فقط؛ لا يثبت Unity أو server integration |

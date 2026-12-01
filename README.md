@@ -6,8 +6,8 @@
 
 - `src/CostOfStaying.Domain/`: منطق المجال المستقل عن Unity، ويستهدف `netstandard2.1`.
 - `src/CostOfStaying.Core/`: طبقة Core منفصلة حالياً، وتستهدف `netstandard2.1`.
-- `tests/CostOfStaying.Domain.Tests/`: اختبارات NUnit تستهدف `.NET 8`.
-- `tests/CostOfStaying.Core.Tests/`: اختبارات NUnit تستهدف `.NET 10` وتستخدم `global.json` مستقلاً داخل مجلد الاختبارات.
+- `tests/CostOfStaying.Domain.Tests/`: اختبارات NUnit تستهدف `.NET 10`.
+- `tests/CostOfStaying.Core.Tests/`: اختبارات NUnit تستهدف `.NET 10` وتستخدم SDK الجذري نفسه المحدد في `global.json`.
 - `tools/balance_simulator/`: محاكي Python وملفات presets ومسح المعاملات.
 - `tools/playtest/`: مولد سجلات جلسات محاكاة آلية؛ لا ينتج جلسات لعب بشرية.
 - `test_parity.py` يختبر سلوك محاكي Python فقط؛ لا يشغّل C# ولا يثبت التكافؤ بين اللغتين.
@@ -24,7 +24,7 @@ dotnet test CostOfStaying.sln --configuration Release --no-build
 python3 tools/balance_simulator/test_parity.py
 ```
 
-اختبارات Core تستخدم SDK منفصلاً. شغّلها من مجلدها حتى يقرأ `dotnet` ملف `global.json` المحلي:
+اختبارات Core تستخدم SDK الجذري نفسه. شغّلها من مجلد الاختبارات لتنفيذ أوامر المشروع في موضعها المعتاد؛ سيكتشف .NET ملف `global.json` الجذري:
 
 ```bash
 cd tests/CostOfStaying.Core.Tests

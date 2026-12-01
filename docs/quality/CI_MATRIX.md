@@ -1,7 +1,7 @@
 # مصفوفة CI — ملفات Workflows الفعلية
 
 > مصدر الحقيقة: ملفات `.github/workflows/` على `main`.
-> مرجع اللقطة: `e7e5b5e54f46490c44aaf30888280d55239bb670` — التاريخ: 2026-11-28.
+> مرجع مراجعة المصدر: `5949e915626c87cf10259782bdf063527206305e` — التاريخ: 2026-11-29. نتائج التشغيلات التاريخية أدناه تبقى مرتبطة بالـSHA وRun ID المسجلين لكل نتيجة.
 > يجب تحديث هذه المصفوفة عند تغيير أي Workflow.
 
 ## Workflows المتتبعة
@@ -14,14 +14,14 @@
 2. إعداد Python 3.12.
 3. `python3 -m compileall -q tools/balance_simulator tools/playtest` — فحص صياغة Python.
 4. `python3 -m unittest discover -s tools/github_workflow_tests -v` — اختبارات Workflow Hygiene.
-5. اختبارات Domain عبر NUnit باستخدام .NET 8.
+5. اختبارات Domain عبر NUnit باستخدام .NET 10 من `global.json` الجذري.
 6. `python3 tools/balance_simulator/test_parity.py` — اختبارات محاكي Python فقط؛ لا تشغّل C# ولا تقارن مخرجات اللغتين.
 7. `python3 tools/playtest/test_cli.py` — اختبارات واجهة CLI لمحاكاة اللعب.
 8. `python3 tools/playtest/test_smoke.py -v` — اختبار smoke محدود لمحاكاة اللعب.
 
 ### `core-ci.yml` — Core CI (.NET 10)
 
-- إعداد .NET SDK من `tests/CostOfStaying.Core.Tests/global.json`.
+- إعداد .NET SDK `10.0.100` من `global.json` الجذري، كما في خط Domain.
 - تشغيل NUnit من مجلد `tests/CostOfStaying.Core.Tests` باستخدام `dotnet test CostOfStaying.Core.Tests.csproj --configuration Release`.
 
 ### `docs-governance.yml` — Documentation Governance
