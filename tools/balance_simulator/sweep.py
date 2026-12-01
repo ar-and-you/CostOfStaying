@@ -6,9 +6,8 @@ This is a DESIGN TOOL — not VERIFIED performance data.
 
 import argparse
 import csv
-import json
-import pathlib
 import itertools
+import pathlib
 import tempfile
 import time
 

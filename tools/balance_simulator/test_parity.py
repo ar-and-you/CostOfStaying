@@ -6,10 +6,6 @@ or compare against the C# Domain implementation and therefore do not establish
 cross-language parity.
 """
 
-import pathlib
-import sys
-
-sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from simulate import MatchSim, PRESETS, validate_presets
 
 

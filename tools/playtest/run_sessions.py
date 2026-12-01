@@ -9,9 +9,9 @@ import argparse
 import csv
 import json
 import pathlib
+import sys
 import tempfile
 import time
-import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "balance_simulator"))
@@ -150,7 +150,7 @@ def main():
     ]:
         report += f"- {outcome}: {cnt.get(outcome, 0)}\n"
 
-    report += f"""
+    report += """
 ## Sessions
 | Session | Duration | Outcome | Transfers | Collapses |
 |---|---:|---|---:|---:|

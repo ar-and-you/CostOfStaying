@@ -10,9 +10,8 @@ This is a DESIGN TOOL — outputs are hypotheses, not VERIFIED performance.
 import argparse
 import json
 import math
-import random
 import pathlib
-import time
+import random
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PRESETS_PATH = pathlib.Path(__file__).with_name("presets.json")
@@ -49,7 +48,7 @@ def validate_presets(raw_presets):
         if not isinstance(preset_name, str) or not preset_name.strip():
             raise ValueError("preset names must be non-empty strings")
         if not isinstance(raw_config, dict):
-            raise ValueError(f"preset '{preset_name}' must be a JSON object")
+            raise TypeError(f"preset '{preset_name}' must be a JSON object")
 
         missing = set(_PRESET_FIELDS) - _OPTIONAL_PRESET_FIELDS - set(raw_config)
         unknown = set(raw_config) - set(_PRESET_FIELDS) - {"note"}
@@ -69,7 +68,7 @@ def validate_presets(raw_presets):
         for field, (kind, expected_type) in _PRESET_FIELDS.items():
             value = config[field]
             if isinstance(value, bool) or not isinstance(value, (int, float)):
-                raise ValueError(
+                raise TypeError(
                     f"preset '{preset_name}' field '{field}' must be numeric"
                 )
             if not math.isfinite(value):

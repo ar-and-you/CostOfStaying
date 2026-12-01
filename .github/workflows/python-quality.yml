@@ -42,5 +42,7 @@ jobs:
         run: python -m pip install ruff==0.17.6
       - name: Check formatting
         run: ruff format --check tools/
+      - name: Preview Ruff import fixes
+        run: ruff check --select I --fix --diff tools/ || true
       - name: Lint
         run: ruff check tools/ --output-format=github
