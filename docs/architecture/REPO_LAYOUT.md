@@ -6,7 +6,7 @@
 
 - `src/CostOfStaying.Domain/`: منطق المباراة والقواعد الحالية.
 - `src/CostOfStaying.Core/`: عقود وخدمات الأوامر والجلسات.
-- `tests/CostOfStaying.Domain.Tests/`: اختبارات Domain/.NET 8.
+- `tests/CostOfStaying.Domain.Tests/`: اختبارات Domain/.NET 10.
 - `tests/CostOfStaying.Core.Tests/`: اختبارات Core/.NET 10.
 - `tools/balance_simulator/`: محاكي Python واستكشاف معاملات.
 - `tools/playtest/`: توليد جلسات اصطناعية.
@@ -17,7 +17,7 @@
 ## قواعد الهيكل
 
 1. لا تنقل ملفات إعدادات SDK أو MSBuild من مواقعها دون اختبار discovery.
-2. أبقِ `global.json` الجذري خاصاً بخط .NET 8، وملف Core المحلي داخل مجلد اختبارات Core خاصاً بـ.NET 10.
+2. استخدم `global.json` الجذري لتثبيت SDK `10.0.100` لخطّي Domain وCore؛ لا تضف ملف SDK محلياً مطابقاً إلا إذا اختلفت متطلبات SDK فعلياً وتم توثيقها واختبار اكتشافها.
 3. لا تضع ZIP أو build output أو cache أو أسراراً في مستودع المصدر.
 4. ملفات Unity `.meta` يجب ألا تُستبعد إذا أُضيف مشروع Unity مستقبلاً.
 5. أضف الوثائق إلى الفهرس وراجع الروابط الداخلية.

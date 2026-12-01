@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """CLI regression tests for the simulated-playtest harness."""
+
 import pathlib
 import subprocess
 import sys
 import unittest
-
 
 SCRIPT = pathlib.Path(__file__).with_name("run_sessions.py")
 

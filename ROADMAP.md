@@ -8,7 +8,7 @@ This is the current implementation sequence for the live repository. Do not trea
 |---|---|
 | Domain library | `src/CostOfStaying.Domain`, `netstandard2.1` |
 | Core library | `src/CostOfStaying.Core`, `netstandard2.1`; separate from Domain today |
-| Automated tests | Domain: `.NET 8`; Core: `.NET 10` with a separate test-directory `global.json` |
+| Automated tests | Domain and Core: `.NET 10`, selected from the root `global.json` |
 | Standalone tools | Python balance simulator, parameter sweep, and simulated-playtest log generator |
 | Domain time abstraction | `IMatchClock`; tests use deterministic `ManualClock` |
 | Unity integration | Not implemented; keep Unity APIs out of Domain/Core |
@@ -18,9 +18,9 @@ The live `main` branch is authoritative for current files and history. The conso
 
 ## Git policy
 
-Approved repository changes are committed directly to `main`, consistent with the current live repository policy and the owner's direct-push instruction for this reconciliation. Do not create task branches or pull requests under this current policy. Never force-push, delete `main`, replace `.git`, or bypass repository protections. If GitHub rejects an authorized direct update, stop and report the access or protection blocker.
+`main` هو الفرع الدائم المحمي. تُنفذ التغييرات عبر فروع عمل قصيرة العمر وPull Requests إلى `main`. لا تدفع مباشرة إلى `main`، ولا تتجاوز حماية الفرع أو required status checks. لا تدمج PR إلا بعد اجتياز الفحوص والمراجعة المطلوبة. يحظر `force push` وحذف `main` واستبدال `.git`. إذا تعذر إنشاء فرع أو PR بسبب الصلاحيات، توقف ووثّق العائق.
 
-The bundle includes a later hybrid-branch proposal (ADR-028), but its governance record is not present in the live `main` tree. Do not silently treat it as the active policy. A future explicit governance update may replace this section once the complete ADR record and dependent documents are reviewed and committed.
+قرار المالك الصريح بتاريخ 2026-12-01، مع رفض GitHub الدفع المباشر برسالة حماية الفرع التي تتطلب 3 فحوص حالة، اعتمد مسار الفروع وPull Requests. هذا تحديث سياسة تشغيلي صادر عن المالك، وليس اعتماداً تلقائياً لمحتوى ADR-028 الأرشيفي؛ لا تستورد ADR-028 دون مراجعة منفصلة.
 
 ## Phase 0 — Repository setup and guardrails
 
@@ -29,7 +29,7 @@ The bundle includes a later hybrid-branch proposal (ADR-028), but its governance
 - [x] 0.3 Review `.gitignore` for .NET, Python and Unity; Unity `.meta` files must remain versioned.
 - [x] 0.4 Record the archive/live-tree divergence in `docs/operations/RECONCILIATION_2026-11-21.md`.
 - [x] 0.5 Add contribution guidance, a documentation index, and explicit verification/CI procedures.
-- [x] 0.6 Review branch safeguards without bypassing them; the 2026-11-22 read reported main unprotected and rulesets empty, but a later branch-protection read on 2026-11-26 returned 403. Treat the earlier result as historical only; current protection status is UNKNOWN until a readable endpoint confirms it.
+- [x] 0.6 Review branch safeguards without bypassing them; on 2026-12-01 GitHub rejected a direct update to `main` because the branch is protected and requires 3 of 3 status checks. The integration cannot read the exact rule/check names (403); preserve protection and use PRs.
 
 ## Phase 1 — Documentation and decisions
 
@@ -37,11 +37,11 @@ The bundle includes a later hybrid-branch proposal (ADR-028), but its governance
 - [x] 1.2 Correct documentation that described absent tools, workflows, or integrations as active.
 - [ ] 1.3 Import and reconcile the ADR catalogue; validate dependencies and cross-references.
 - [ ] 1.4 Finalize the accepted Domain/Core boundary before any code migration.
-- [ ] 1.5 Reconcile the archived ADR-028 branch-policy proposal with the live direct-to-main instruction.
+- [x] 1.5 Reconcile the archived branch-policy proposal against the owner's explicit 2026-12-01 decision and observed protected-main requirement; the active policy is branch + PR, without importing or accepting archive-only ADR-028.
 - [x] 1.6 Run `tools/docs_audit.sh` and verify the Documentation Governance workflow on `9213e4e96e3a3a680fa39d02935208958238b229` (run `45704375790`, `completed/success`).
 - [x] 1.7 Establish provider-neutral AI agent roles, least-privilege permissions, safety policy, evaluation protocol, toolchain guidance, and six portable skills.
 
-The live `docs/adr/` directory contains no accepted ADR records. Reference archives include conflicting candidates (including two differently titled ADR-005 records), so 1.3–1.5 remain open pending a source-by-source review and owner decisions; see `docs/adr/README.md`. Do not import those records in bulk or infer acceptance.
+The live `docs/adr/` directory contains no accepted ADR records. Reference archives include conflicting candidates (including two differently titled ADR-005 records), so 1.3–1.4 remain open pending a source-by-source review and owner decisions; see `docs/adr/README.md`. Do not import those records in bulk or infer acceptance.
 
 ## Phase 2 — Domain and Core architecture
 
@@ -54,7 +54,7 @@ The live `docs/adr/` directory contains no accepted ADR records. Reference archi
 
 ## Phase 3 — Automated tests
 
-- [x] 3.1 Domain NUnit tests exist and target `.NET 8`.
+- [x] 3.1 Domain NUnit tests exist and target `.NET 10`.
 - [x] 3.2 Core NUnit tests exist and target `.NET 10`.
 - [x] 3.3 Deterministic clock test support exists.
 - [x] 3.4 Regression coverage exists for match lifecycle, timing, voting, input validation, and command admission.
@@ -74,9 +74,10 @@ Previous local reports record Domain/Core results for their respective source sn
 
 - [x] 5.1 Add a Domain/Python workflow at `.github/workflows/ci.yml`.
 - [x] 5.2 Add a separate Core workflow at `.github/workflows/core-ci.yml` using `.NET 10`.
-- [x] 5.3 Configure the Domain `.NET 8`, Python regression, and Core `.NET 10` test commands.
+- [x] 5.3 Configure the Domain `.NET 10`, Python regression, and Core `.NET 10` test commands.
 - [x] 5.4 Verify successful GitHub Actions runs and fix any environment-specific failures; the two test workflows succeeded on `1b209b79261cba617bb68615746f115970422a8f`, `9213e4e96e3a3a680fa39d02935208958238b229`, and `2e0304bf5151b77b618053f664efaf5ad6efdef5` and `ad22b9ddb21ca48f9e30aa7f3560cf3e56f632c4`. On `ad22b9d`, Domain/Python run `45786760809`, Core run `45786760709`, and Documentation Governance run `45786760800` succeeded; CodeQL dynamic run `45786760616` also completed successfully. See `docs/operations/GITHUB_TOOLING.md`.
-- [ ] 5.5 Complete complementary security scanning, repository-quality checks, and dependency automation; CodeQL default setup is configured and its first analysis succeeded, but this wider work remains open.
+- [ ] 5.5 Complete complementary security scanning and repository-quality checks. Gitleaks, actionlint, zizmor, and Ruff are added in the security/quality PR sequence; mark complete only after successful checks on the final PR head and merge.
+- [ ] 5.6 Review Dependabot alerts and decide whether to enable automated security updates; alert visibility and owner approval remain separate requirements.
 
 Workflow configuration was added in the 2026-11-22 follow-up. Both workflows completed successfully on SHA `1b209b79261cba617bb68615746f115970422a8f`: [Domain/Python run 44966048222](https://github.com/ar-and-you/CostOfStaying/actions/runs/44966048222) and [Core run 44966048268](https://github.com/ar-and-you/CostOfStaying/actions/runs/44966048268). The Domain job emitted non-blocking XML-documentation warnings. The CI deliberately excludes simulated playtest sessions and absent audit utilities. See `docs/operations/GITHUB_TOOLING.md` for remaining limits and live GitHub settings.
 

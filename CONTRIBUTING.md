@@ -8,20 +8,20 @@
 
 ## Git والتحديثات
 
-الفرع الدائم الحالي هو `main`، وتوثّق `ROADMAP.md` و`docs/governance/GIT_AND_MERGE_POLICY.md` إدخال التغييرات المعتمدة مباشرة إلى `main`. اتبع السياسة الحية وتعليمات مالك المستودع لهذه المهمة. لا تفرض PR-only ولا تنشئ سياسة فروع جديدة من تلقاء نفسك، ولا تتجاوز حماية المستودع. إذا رُفض الدفع أو ظهر تعارض، أوقف العملية ووثّق السبب. يحظر `force push` واستبدال تاريخ Git أو مجلد `.git`.
+الفرع الدائم هو `main`، وهو محمي ويتطلب فحوص حالة قبل التحديث. أنشئ فرع عمل لكل تغيير وافتح Pull Request إلى `main`. لا تدفع مباشرة إلى `main`، ولا تتجاوز حماية المستودع أو الفحوص المطلوبة. لا تدمج PR إلا بعد نجاح المتطلبات والمراجعة/الموافقة المنطبقة. إذا رُفض إنشاء الفرع أو PR أو ظهر تعارض، أوقف العملية ووثّق السبب. يحظر `force push` واستبدال تاريخ Git أو مجلد `.git`.
 
 اجعل كل تغيير محدوداً وقابلاً للمراجعة. لا ترفع أسراراً أو ملفات `.env` أو شهادات توقيع أو مخرجات محاكاة. حدّث الفهارس والتقارير والبصمات ذات الصلة عندما تتغير الوثائق أو إعدادات CI.
 
 ## التحقق المحلي
 
-اختبارات Domain تستهدف .NET 8؛ شغّلها من جذر المستودع حتى يُقرأ `global.json` الجذري:
+اختبارات Domain تستهدف .NET 10؛ شغّلها من جذر المستودع حتى يُقرأ `global.json` الجذري:
 
 ```bash
 dotnet test tests/CostOfStaying.Domain.Tests/CostOfStaying.Domain.Tests.csproj --configuration Release
 python3 tools/balance_simulator/test_parity.py
 ```
 
-اختبارات Core تستهدف .NET 10 وتستخدم `global.json` مستقلاً. شغّلها من مجلد الاختبارات:
+اختبارات Core تستهدف .NET 10 وتستخدم `global.json` الجذري نفسه. شغّلها من مجلد الاختبارات:
 
 ```bash
 cd tests/CostOfStaying.Core.Tests
@@ -32,7 +32,7 @@ dotnet test CostOfStaying.Core.Tests.csproj --configuration Release
 
 ## GitHub Actions
 
-توجد ثلاثة Workflows: `.github/workflows/ci.yml` لـDomain/Python، و`.github/workflows/core-ci.yml` لـCore/.NET 10، و`.github/workflows/docs-governance.yml` لتدقيق الوثائق. يعمل خطا Domain/Python وCore عند الدفع وطلبات الدمج وبجدولة أسبوعية، ويتضمن الأول فحص صياغة ملفات Python عبر `compileall`. يمنح خطا البناء والاختبار `contents: read` فقط ويثبتان إصدارات Actions على SHAs كاملة. وجود YAML أو نجاح اختبار محلي لا يثبت نجاح GitHub Actions. سجّل نتيجة كل تشغيل مع رابط التشغيل وcommit SHA وإصدارات SDK وعدد الاختبارات. لا تصف CI بأنه `VERIFIED` قبل ظهور تشغيل فعلي ناجح على SHA محدد.
+توجد خمسة Workflows: `.github/workflows/ci.yml` لـDomain/Python، و`.github/workflows/core-ci.yml` لـCore/.NET 10، و`.github/workflows/docs-governance.yml` لتدقيق الوثائق، و`.github/workflows/security-hardening.yml` لفحوص Gitleaks/actionlint/zizmor، و`.github/workflows/python-quality.yml` لفحوص Ruff. يستخدم فحص الأمن صلاحيات قراءة فقط ويمسح التاريخ الكامل؛ ويثبت خط Python إصدار Ruff على 0.17.6 ويفحص `tools/`. للتشغيل المحلي بعد تثبيت Ruff 0.17.6، استخدم `ruff format --check tools/` و`ruff check tools/`. وجود YAML أو نجاح اختبار محلي لا يثبت نجاح GitHub Actions. سجّل نتيجة كل تشغيل مع رابط التشغيل وcommit SHA وإصدارات SDK وعدد الاختبارات. لا تصف CI بأنه `VERIFIED` قبل ظهور تشغيل فعلي ناجح على SHA محدد.
 
 ## التوثيق والتصميم
 

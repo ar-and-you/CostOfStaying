@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, chore/reconcile-baseline-and-pr-policy, security/phase1-hardening, docs/parity-determinism-preflight]
 
 permissions:
   contents: read
@@ -37,8 +37,7 @@ jobs:
           ((${#changed[@]} > 0)) || { echo "No changed paths detected"; exit 1; }
           for path in "${changed[@]}"; do
             case "$path" in
-              AGENTS.md|CONTRIBUTING.md|ROADMAP.md|README.md|SECURITY.md|CODE_OF_CONDUCT.md|\\
-              .github/workflows/docs-governance.yml|tools/docs_audit.sh|.agents/skills/*/SKILL.md)
+              AGENTS.md|CONTRIBUTING.md|ROADMAP.md|README.md|SECURITY.md|CODE_OF_CONDUCT.md|.github/workflows/docs-governance.yml|tools/docs_audit.sh|.agents/skills/*/SKILL.md)
                 ;;
               docs/*)
                 case "$path" in

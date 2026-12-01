@@ -4,7 +4,7 @@
 
 ## ما هو موجود
 
-- `ci.yml`: Domain على .NET 8 واختبار محاكي Python.
+- `ci.yml`: Domain على .NET 10 واختبار محاكي Python.
 - `core-ci.yml`: Core على .NET 10.
 - كلا workflowين بصلاحية `contents: read`؛ لم يتحولا إلى نشر منتج.
 
