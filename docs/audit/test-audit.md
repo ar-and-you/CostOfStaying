@@ -35,5 +35,6 @@ Evidence: [Domain/Python CI](https://github.com/ar-and-you/CostOfStaying/actions
 The historical test counts above apply only to baseline SHA `0deea09e0a0dabe6fd70cdd6189a6d1140978042`. Later exact-SHA evidence:
 - PR #14 head `66bba4e53a87053bbb7a9df39df678d08651b0cf`: Domain/Python, Core, Documentation Governance, CodeQL, Codacy, and CodeFactor passed.
 - PR #15 head `83f5ab044fd230dc3637c920f1edab2b6a4ec471`: Domain/Python, Core, Docs, Gitleaks, actionlint, zizmor, Ruff, and Codacy passed.
-- PR #16 source head `9c99b98b19a1a8d173e0c66c511d13c81105c2e7`: Core, Domain/Python, Docs, Gitleaks, actionlint, zizmor, and Codacy passed, including the unbound/cross-match queue tests.
+- PR #16 final head `22a3753e197cd6480117ec27b8c73c39ce0362ac` (source SHA `9c99b98b19a1a8d173e0c66c511d13c81105c2e7`): Core, Domain/Python, Docs, Gitleaks, actionlint, zizmor, and Codacy passed, including the unbound/cross-match queue tests.
+- PR #17 final head `ae45500f4c9b1cf3b55b66dd8fce4a3c08fcf16d`: Docs, Core, Domain/Python, Gitleaks, actionlint, zizmor, and Codacy passed; Codacy reported 0 new issues.
 - These runs are PR-branch evidence only; the merge gate for PR #14 still requires one approving review.
