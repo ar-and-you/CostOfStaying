@@ -1,0 +1,110 @@
+namespace CostOfStaying.Server.Runtime.Tests
+{
+    using System;
+    using System.Collections.Generic;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using NUnit.Framework;
+
+    [TestFixture]
+    public sealed class MatchMailboxTests
+    {
+        [Test]
+        public void Constructor_RejectsNonPositiveCapacity()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new MatchMailbox<int>(0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new MatchMailbox<int>(-1));
+        }
+
+        [Test]
+        public async Task TryPost_RejectsWhenFull_AndAcceptsAfterConsumerReads()
+        {
+            var mailbox = new MatchMailbox<int>(1);
+            var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var received = new List<int>();
+
+            Assert.That(mailbox.TryPost(1), Is.EqualTo(MailboxPostResult.Accepted));
+            Assert.That(mailbox.TryPost(2), Is.EqualTo(MailboxPostResult.Full));
+
+            Task runner = mailbox.RunAsync(async (message, _) =>
+            {
+                received.Add(message);
+                entered.TrySetResult(true);
+                await release.Task.ConfigureAwait(false);
+            });
+
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.That(mailbox.TryPost(2), Is.EqualTo(MailboxPostResult.Accepted));
+            Assert.That(mailbox.TryPost(3), Is.EqualTo(MailboxPostResult.Full));
+
+            Assert.That(mailbox.Complete(), Is.True);
+            release.TrySetResult(true);
+            await runner.WaitAsync(TimeSpan.FromSeconds(5));
+
+            Assert.That(received, Is.EqualTo(new[] { 1, 2 }));
+            Assert.That(mailbox.TryPost(4), Is.EqualTo(MailboxPostResult.Completed));
+        }
+
+        [Test]
+        public async Task RunAsync_DeliversFifoAndNeverRunsHandlersConcurrently()
+        {
+            var mailbox = new MatchMailbox<int>(3);
+            var received = new List<int>();
+            int activeHandlers = 0;
+            int maximumActiveHandlers = 0;
+
+            Assert.That(mailbox.TryPost(1), Is.EqualTo(MailboxPostResult.Accepted));
+            Assert.That(mailbox.TryPost(2), Is.EqualTo(MailboxPostResult.Accepted));
+            Assert.That(mailbox.TryPost(3), Is.EqualTo(MailboxPostResult.Accepted));
+            Assert.That(mailbox.Complete(), Is.True);
+
+            await mailbox.RunAsync(async (message, cancellationToken) =>
+            {
+                int active = Interlocked.Increment(ref activeHandlers);
+                UpdateMaximum(ref maximumActiveHandlers, active);
+                await Task.Yield();
+                received.Add(message);
+                Interlocked.Decrement(ref activeHandlers);
+            }).WaitAsync(TimeSpan.FromSeconds(5));
+
+            Assert.That(received, Is.EqualTo(new[] { 1, 2, 3 }));
+            Assert.That(maximumActiveHandlers, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task RunAsync_RejectsASecondConsumer()
+        {
+            var mailbox = new MatchMailbox<int>(1);
+            Task first = mailbox.RunAsync((_, _) => ValueTask.CompletedTask);
+
+            Assert.Throws<InvalidOperationException>(
+                () => mailbox.RunAsync((_, _) => ValueTask.CompletedTask));
+
+            Assert.That(mailbox.Complete(), Is.True);
+            await first.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+
+        [Test]
+        public void Complete_IsIdempotent_AndRejectsFurtherPosts()
+        {
+            var mailbox = new MatchMailbox<int>(2);
+
+            Assert.That(mailbox.Complete(), Is.True);
+            Assert.That(mailbox.Complete(), Is.False);
+            Assert.That(mailbox.TryPost(1), Is.EqualTo(MailboxPostResult.Completed));
+        }
+
+        private static void UpdateMaximum(ref int maximum, int value)
+        {
+            int current;
+            do
+            {
+                current = Volatile.Read(ref maximum);
+                if (current >= value)
+                    return;
+            }
+            while (Interlocked.CompareExchange(ref maximum, value, current) != current);
+        }
+    }
+}
