@@ -90,7 +90,7 @@ namespace CostOfStaying.Server.Runtime
                 mailbox.Complete();
             }
 
-            await mailbox.Completion.WaitAsync(cancellationToken).ConfigureAwait(false);
+            await mailbox.ConsumerStopped.WaitAsync(cancellationToken).ConfigureAwait(false);
 
             lock (_gate)
             {
