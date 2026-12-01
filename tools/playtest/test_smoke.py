@@ -134,7 +134,6 @@ class RunSessionsSmokeTests(unittest.TestCase):
         self.assertEqual(metadata["github_sha"], checkout_sha)
         self.assertTrue(metadata["revision_matches_github_sha"])
 
-
     def test_revision_metadata_marks_untracked_checkout_dirty(self):
         repository_root = SCRIPT.resolve().parents[2]
         untracked = repository_root / ".playtest-untracked-provenance-test"
