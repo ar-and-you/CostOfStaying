@@ -128,5 +128,29 @@ namespace CostOfStaying.Server.Runtime.Tests
             Assert.That(registry.Count, Is.Zero);
             Assert.That(registry.TryCreate("match-b", out _), Is.True);
         }
+
+        [Test]
+        public async Task TryCreate_HoldsGlobalMatchLeaseUntilConsumerStopsAndRetirementCompletes()
+        {
+            var budget = new ServerResourceBudget(10, 10, 1, 10);
+            var registry = new MatchMailboxRegistry<string, int>(10, 2, budget);
+
+            Assert.That(registry.TryCreate("match-a", out MatchMailbox<int>? mailbox), Is.True);
+            Assert.That(budget.ActiveMatches, Is.EqualTo(1));
+            Assert.That(registry.TryCreate("match-b", out _), Is.False);
+
+            Task runner = mailbox!.RunAsync((_, _) => ValueTask.CompletedTask);
+            Assert.That(registry.TryRetire("match-a"), Is.True);
+            await runner.WaitAsync(TimeSpan.FromSeconds(5));
+
+            DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+            while (budget.ActiveMatches != 0 && DateTime.UtcNow < deadline)
+                await Task.Delay(10);
+
+            Assert.That(budget.ActiveMatches, Is.Zero);
+            Assert.That(registry.Count, Is.Zero);
+            Assert.That(registry.TryCreate("match-b", out _), Is.True);
+            Assert.That(budget.ActiveMatches, Is.EqualTo(1));
+        }
     }
 }

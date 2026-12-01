@@ -8,16 +8,22 @@ namespace CostOfStaying.Server.Runtime
     /// <summary>
     /// Bounds active match mailboxes and guarantees one registered mailbox per key.
     /// Retiring mailboxes remain counted until their accepted work has drained.
+    /// When supplied, the process-wide budget lease is held for the complete mailbox
+    /// lifetime and released only after the consumer has stopped.
     /// </summary>
     public sealed class MatchMailboxRegistry<TKey, TMessage>
         where TKey : notnull
     {
         private readonly object _gate = new object();
-        private readonly Dictionary<TKey, MatchMailbox<TMessage>> _mailboxes =
-            new Dictionary<TKey, MatchMailbox<TMessage>>();
+        private readonly Dictionary<TKey, RegisteredMailbox> _mailboxes =
+            new Dictionary<TKey, RegisteredMailbox>();
         private readonly int _mailboxCapacity;
+        private readonly ServerResourceBudget? _resourceBudget;
 
-        public MatchMailboxRegistry(int maximumActiveMatches, int mailboxCapacity)
+        public MatchMailboxRegistry(
+            int maximumActiveMatches,
+            int mailboxCapacity,
+            ServerResourceBudget? resourceBudget = null)
         {
             if (maximumActiveMatches <= 0)
                 throw new ArgumentOutOfRangeException(nameof(maximumActiveMatches), "Maximum active matches must be positive.");
@@ -26,6 +32,7 @@ namespace CostOfStaying.Server.Runtime
 
             MaximumActiveMatches = maximumActiveMatches;
             _mailboxCapacity = mailboxCapacity;
+            _resourceBudget = resourceBudget;
         }
 
         public int MaximumActiveMatches { get; }
@@ -53,9 +60,25 @@ namespace CostOfStaying.Server.Runtime
                     return false;
                 }
 
-                mailbox = new MatchMailbox<TMessage>(_mailboxCapacity);
-                _mailboxes.Add(key, mailbox);
-                return true;
+                ServerResourceBudget.ResourceLease? lease = null;
+                if (_resourceBudget is not null &&
+                    !_resourceBudget.TryAcquireMatch(out lease))
+                {
+                    mailbox = null;
+                    return false;
+                }
+
+                try
+                {
+                    mailbox = new MatchMailbox<TMessage>(_mailboxCapacity);
+                    _mailboxes.Add(key, new RegisteredMailbox(mailbox, lease));
+                    return true;
+                }
+                catch
+                {
+                    lease?.Dispose();
+                    throw;
+                }
             }
         }
 
@@ -65,7 +88,16 @@ namespace CostOfStaying.Server.Runtime
                 throw new ArgumentNullException(nameof(key));
 
             lock (_gate)
-                return _mailboxes.TryGetValue(key, out mailbox);
+            {
+                if (_mailboxes.TryGetValue(key, out RegisteredMailbox? registered))
+                {
+                    mailbox = registered.Mailbox;
+                    return true;
+                }
+
+                mailbox = null;
+                return false;
+            }
         }
 
         /// <summary>
@@ -78,19 +110,19 @@ namespace CostOfStaying.Server.Runtime
             if (key is null)
                 throw new ArgumentNullException(nameof(key));
 
-            MatchMailbox<TMessage> mailbox;
+            RegisteredMailbox registered;
             lock (_gate)
             {
-                if (!_mailboxes.TryGetValue(key, out mailbox!))
+                if (!_mailboxes.TryGetValue(key, out registered!))
                     return false;
 
-                if (!mailbox.IsConsumerStarted)
+                if (!registered.Mailbox.IsConsumerStarted)
                     return false;
 
-                mailbox.Complete();
+                registered.Mailbox.Complete();
             }
 
-            _ = RemoveAfterConsumerStoppedAsync(key, mailbox);
+            _ = RemoveAfterConsumerStoppedAsync(key, registered);
             return true;
         }
 
@@ -98,48 +130,64 @@ namespace CostOfStaying.Server.Runtime
         /// Completes and removes a mailbox only after its consumer has started and
         /// all previously accepted messages have drained. Do not await this method
         /// from that mailbox's own handler; use <see cref="TryRetire"/> instead.
-        /// The key continues to occupy capacity while draining.
+        /// The key and its process-wide match lease remain reserved while draining.
         /// </summary>
         public async Task<bool> TryRemoveAsync(TKey key, CancellationToken cancellationToken = default)
         {
             if (key is null)
                 throw new ArgumentNullException(nameof(key));
 
-            MatchMailbox<TMessage> mailbox;
+            RegisteredMailbox registered;
             lock (_gate)
             {
-                if (!_mailboxes.TryGetValue(key, out mailbox!))
+                if (!_mailboxes.TryGetValue(key, out registered!))
                     return false;
 
-                if (!mailbox.IsConsumerStarted)
+                if (!registered.Mailbox.IsConsumerStarted)
                     return false;
 
-                mailbox.Complete();
+                registered.Mailbox.Complete();
             }
 
-            await mailbox.ConsumerStopped.WaitAsync(cancellationToken).ConfigureAwait(false);
-            return RemoveMailbox(key, mailbox);
+            await registered.Mailbox.ConsumerStopped.WaitAsync(cancellationToken).ConfigureAwait(false);
+            return RemoveMailbox(key, registered);
         }
 
-        private async Task RemoveAfterConsumerStoppedAsync(TKey key, MatchMailbox<TMessage> mailbox)
+        private async Task RemoveAfterConsumerStoppedAsync(TKey key, RegisteredMailbox registered)
         {
-            await mailbox.ConsumerStopped.ConfigureAwait(false);
-            RemoveMailbox(key, mailbox);
+            await registered.Mailbox.ConsumerStopped.ConfigureAwait(false);
+            RemoveMailbox(key, registered);
         }
 
-        private bool RemoveMailbox(TKey key, MatchMailbox<TMessage> mailbox)
+        private bool RemoveMailbox(TKey key, RegisteredMailbox registered)
         {
             lock (_gate)
             {
-                if (!_mailboxes.TryGetValue(key, out MatchMailbox<TMessage>? current) ||
-                    !ReferenceEquals(current, mailbox))
+                if (!_mailboxes.TryGetValue(key, out RegisteredMailbox? current) ||
+                    !ReferenceEquals(current, registered))
                 {
                     return false;
                 }
 
                 _mailboxes.Remove(key);
+                registered.MatchLease?.Dispose();
                 return true;
             }
+        }
+
+        private sealed class RegisteredMailbox
+        {
+            public RegisteredMailbox(
+                MatchMailbox<TMessage> mailbox,
+                ServerResourceBudget.ResourceLease? matchLease)
+            {
+                Mailbox = mailbox;
+                MatchLease = matchLease;
+            }
+
+            public MatchMailbox<TMessage> Mailbox { get; }
+
+            public ServerResourceBudget.ResourceLease? MatchLease { get; }
         }
     }
 }
