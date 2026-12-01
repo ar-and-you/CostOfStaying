@@ -64,7 +64,7 @@ else
   REPORT_PATH="$ROOT/$REPORT"
 fi
 
-if ! git diff --quiet || ! git diff --cached --quiet; then
+if [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
   echo "Refusing to start: working tree or index is not clean." >&2
   exit 2
 fi
@@ -180,7 +180,9 @@ cat >>"$REPORT_PATH" <<EOF
 - Working tree: $(if [[ -z "$(git status --porcelain)" ]]; then echo clean; else echo dirty; fi)
 EOF
 
-git add "$REPORT"
+if [[ "$REPORT_PATH" == "$ROOT/"* ]]; then
+  git add -- "${REPORT_PATH#"$ROOT/"}"
+fi
 if ! git diff --cached --quiet; then
   git commit -m "docs: record all-branch reconciliation"
 fi
