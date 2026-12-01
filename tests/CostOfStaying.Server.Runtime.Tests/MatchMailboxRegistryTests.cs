@@ -94,7 +94,7 @@ namespace CostOfStaying.Server.Runtime.Tests
             using var cancellation = new CancellationTokenSource();
             Task<bool> removal = registry.TryRemoveAsync("match-a", cancellation.Token);
             cancellation.Cancel();
-            Assert.ThrowsAsync<OperationCanceledException>(async () => await removal);
+            Assert.ThrowsAsync<TaskCanceledException>(async () => await removal);
 
             Assert.That(registry.Count, Is.EqualTo(1));
             Assert.That(registry.TryCreate("match-b", out _), Is.False);
