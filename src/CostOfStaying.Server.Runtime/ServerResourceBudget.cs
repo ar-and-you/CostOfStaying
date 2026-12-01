@@ -69,7 +69,7 @@ namespace CostOfStaying.Server.Runtime
                 }
 
                 current++;
-                lease = new ResourceLease(this, kind);
+                lease = new ResourceLease(this, (byte)kind);
                 return true;
             }
         }
@@ -140,10 +140,10 @@ namespace CostOfStaying.Server.Runtime
             private ServerResourceBudget? _owner;
             private readonly ResourceKind _kind;
 
-            private ResourceLease(ServerResourceBudget owner, ResourceKind kind)
+            internal ResourceLease(ServerResourceBudget owner, byte kind)
             {
                 _owner = owner;
-                _kind = kind;
+                _kind = (ResourceKind)kind;
             }
 
             public void Dispose()
