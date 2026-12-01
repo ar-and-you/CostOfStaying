@@ -7,7 +7,11 @@ WORKFLOW_DIR = ROOT / ".github" / "workflows"
 EXPECTED_WORKFLOWS = {
     "ci.yml",
     "core-ci.yml",
+    "dependency-inventory.yml",
+    "dependency-updates.yml",
     "docs-governance.yml",
+    "reconcile-branches.yml",
+    "release-package.yml",
     "security-hardening.yml",
     "python-quality.yml",
     "security-research.yml",

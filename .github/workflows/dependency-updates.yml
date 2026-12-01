@@ -1,0 +1,54 @@
+name: Tested dependency updates
+
+on:
+  workflow_dispatch:
+    inputs:
+      open_pr:
+        description: Push the isolated branch and open a pull request
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-updates-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Apply and test isolated dependency updates
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up .NET SDK from root global.json
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install pinned Ruff
+        run: python -m pip install ruff==0.17.6
+      - name: Apply updates, run tests, and optionally open PR
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if [[ "${{ inputs.open_pr }}" == "true" ]]; then
+            bash tools/apply_dependency_updates.sh --apply --dotnet --open-pr
+          else
+            bash tools/apply_dependency_updates.sh --apply --dotnet
+          fi
