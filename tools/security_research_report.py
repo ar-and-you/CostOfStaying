@@ -15,11 +15,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_OUTPUT = (
-    ROOT
-    / "artifacts"
-    / f"security-research-{datetime.now(UTC):%Y%m%dT%H%M%SZ}.md"
-)
+DEFAULT_NAME = f"security-research-{datetime.now(UTC):%Y%m%dT%H%M%SZ}.md"
+DEFAULT_OUTPUT = ROOT / "artifacts" / DEFAULT_NAME
 GITHUB_API = "https://api.github.com"
 OSV_API = "https://api.osv.dev/v1/query"
 NVD_API = "https://services.nvd.nist.gov/rest/json/cves/2.0"
