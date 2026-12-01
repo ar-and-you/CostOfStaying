@@ -9,7 +9,6 @@ import sys
 import tempfile
 import unittest
 
-
 SCRIPT = pathlib.Path(__file__).with_name("run_sessions.py")
 
 

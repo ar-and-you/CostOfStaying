@@ -40,12 +40,16 @@ _OPTIONAL_PRESET_FIELDS = {"hintCooldownSeconds", "note"}
 
 def validate_presets(raw_presets):
     """Validate every named preset before it can reach the simulator."""
-    if not isinstance(raw_presets, dict) or not raw_presets:
-        raise ValueError("presets.json must contain a non-empty JSON object")
+    if not isinstance(raw_presets, dict):
+        raise TypeError("presets.json must contain a JSON object")
+    if not raw_presets:
+        raise ValueError("presets.json must contain at least one preset")
 
     validated = {}
     for preset_name, raw_config in raw_presets.items():
-        if not isinstance(preset_name, str) or not preset_name.strip():
+        if not isinstance(preset_name, str):
+            raise TypeError("preset names must be strings")
+        if not preset_name.strip():
             raise ValueError("preset names must be non-empty strings")
         if not isinstance(raw_config, dict):
             raise TypeError(f"preset '{preset_name}' must be a JSON object")
@@ -61,7 +65,7 @@ def validate_presets(raw_presets):
                 f"preset '{preset_name}' has unknown fields: {', '.join(sorted(unknown))}"
             )
         if "note" in raw_config and not isinstance(raw_config["note"], str):
-            raise ValueError(f"preset '{preset_name}' field 'note' must be a string")
+            raise TypeError(f"preset '{preset_name}' field 'note' must be a string")
 
         config = dict(raw_config)
         config.setdefault("hintCooldownSeconds", 15.0)

@@ -6,7 +6,7 @@ or compare against the C# Domain implementation and therefore do not establish
 cross-language parity.
 """
 
-from simulate import MatchSim, PRESETS, validate_presets
+from simulate import PRESETS, MatchSim, validate_presets
 
 
 def make_config(player_count=4):
@@ -60,6 +60,28 @@ def test_preset_validation_rejects_missing_unknown_and_invalid_values():
         raise AssertionError("non-finite vitality was accepted")
     except ValueError as exc:
         assert "startingVitality" in str(exc)
+
+
+def test_preset_validation_rejects_wrong_types():
+    try:
+        validate_presets([])
+        raise AssertionError("non-object preset collection was accepted")
+    except TypeError:
+        pass
+
+    try:
+        validate_presets({"broken": []})
+        raise AssertionError("non-object preset value was accepted")
+    except TypeError:
+        pass
+
+    invalid = dict(PRESETS["default"])
+    invalid["startingVitality"] = "100"
+    try:
+        validate_presets({"broken": invalid})
+        raise AssertionError("string numeric field was accepted")
+    except TypeError:
+        pass
 
 
 def test_vitality_decay_and_nonfinite_tick():
@@ -165,6 +187,7 @@ if __name__ == "__main__":
     tests = [
         test_preset_validation_accepts_all_repository_presets,
         test_preset_validation_rejects_missing_unknown_and_invalid_values,
+        test_preset_validation_rejects_wrong_types,
         test_vitality_decay_and_nonfinite_tick,
         test_debuff_decay_stops_at_expiry_during_long_tick,
         test_tick_reschedules_remaining_collapses_when_player_dies,
