@@ -28,37 +28,39 @@
 
 ## 3. تسلسل ingress الإلزامي
 
-1. **Frame boundary:** رفض frame أكبر من حد مضبوط قبل parsing؛ فرض decompressed-size وdepth/count quotas قبل إنشاء DTOs.
+1. **Frame boundary:** رفض frame أكبر من حد مضبوط قبل parsing؛ فرض decompressed-size وdepth/count quotas قبل إنشاء DTOs. هذه فحوصات framing فقط ولا تعد تفويضاً أو admission.
 2. **Connection identity:** إنشاء ConnectionId من الخادم فقط؛ لا يقبل قيمة يرسلها العميل. يجب منع إعادة استخدامه طوال عمر عملية الخادم، أو إضافة generation/fencing identity قبل السماح بإعادة الاستخدام.
 3. **Pending session:** إنشاء SessionId خادمي، تسجيله ضمن السعة، ثم ربطه بالاتصال. فشل أي خطوة يعكس الموارد التي أنشأتها الخطوات السابقة.
 4. **Authentication:** التحقق من credential في Host/Identity Adapter؛ لا تستنتج هوية اللاعب من payload. يربط Host الحساب بـActorId خادمي بعد نجاح التحقق فقط.
 5. **Pending controls:** حد زمني للجلسة Pending، حد لمحاولات المصادقة، وحد عالمي/لكل اتصال وفق سياسة الأمن. هذه الضوابط غير موجودة في Core حالياً.
 6. **Core authentication:** استدعاء `TryAuthenticate` فقط بعد credential verification. هذه الدالة تثق في ActorId الذي يمرره التطبيق ولا تتحقق من credential.
-7. **Typed payload validation:** validator محدود ومتزامن وحتمي وبلا I/O؛ parsing الثقيل وفك الضغط خارج Core.
-8. **Authorization/admission:** التحقق من session state وActorId وMatchId والعضوية والسياسة، ثم sequence/replay والحد الأقصى للطابور. الرفض قبل admission بلا mutation جزئي.
-9. **Match mailbox:** تمرير الأمر المقبول إلى mailbox المالك للمباراة؛ إعادة التحقق من العضوية والسياسة والpayload عند dequeue قبل handler.
-10. **Handler:** handler خادمي فقط؛ client input هو intent وليس نتيجة محسوبة أو تحديثاً مباشراً للصحة/المخزون/التصويت/الاقتصاد.
+7. **Transport decode:** فك framing/serialization ضمن حدود الحجم والعمق. أنشئ immutable command envelope أو امنح mailbox ملكية حصرية للـpayload؛ لا تحتفظ بمراجع mutable يمكن للعميل أو callback آخر تعديلها بعد handoff.
+8. **Mailbox routing:** يحدد Host الـMatchId من binding خادمي موثوق للاتصال/الجلسة، وليس من MatchId يرسله العميل. ثم يرسل envelope إلى mailbox المباراة. لا تنفذ Core authorization أو admission أو Replay mutation على transport callback/thread.
+9. **Admission داخل المالك:** داخل consumer الوحيد للـMatch mailbox، أعد التحقق من connection/session binding وSession state وActorId وMatchId والعضوية والصلاحية، ثم نفّذ payload validation وsequence/replay وCore admission. كل قراءة/كتابة لحالة Core المشتركة تحدث هنا فقط. إذا كان Core يحتفظ بـ`CommandAdmissionQueue` داخلية، فلا يلمسها إلا هذا consumer.
+10. **Dequeue/handler داخل المالك:** من نفس consumer، نفّذ dequeue وإعادة التحقق من العضوية والسياسة والpayload، ثم handler خادمي. لا تستدعِ handler من callback شبكة أو thread pool مباشرة. client input هو intent وليس نتيجة محسوبة أو تحديثاً مباشراً للصحة/المخزون/التصويت/الاقتصاد.
+11. **Tick/lifecycle events:** tick وdisconnect وcleanup وretirement أحداث مالك للمباراة أيضاً؛ تُجدول عبر mailbox نفسه ولا تنفذ بالتوازي مع admission أو handler.
 
-ينشئ Host `ReceivedAt` و`ServerTick` من مصدر وقت خادمي موثوق/monotonic. لا يقبل توقيت العميل كمرجع للترتيب أو العدالة.
+ينشئ Transport `ReceivedAt` من ساعة خادمية monotonic عند الاستقبال، وينشئ Match owner `ServerTick` عند معالجة الأمر. لا يقبل توقيت العميل كمرجع للترتيب أو العدالة.
 
 ## 4. Single-writer وMatch mailbox
 
 - كل MatchId له مالك تنفيذ واحد في كل لحظة.
-- جميع mutations التي تمس Match/Player/Session/Replay/Ledger المرتبطة بالمباراة تمر عبر تسلسل واحد.
-- لا تتداخل admission أو dequeue أو cleanup أو retirement بالتوازي على نطاق الملكية نفسه.
-- لا تستدعِ handler من callback شبكة أو thread pool مباشرة.
-- لا تمسك mutable Domain state أثناء I/O؛ أعد التحقق من version/ownership قبل تطبيق أي نتيجة خارجية.
+- **كل Core admission يجب أن يحدث داخل mailbox**؛ تمرير الأمر إلى mailbox بعد admission متأخر وغير آمن، لأن authorization/admission تقرأ وتعدل session/roster/queue/sequence state التي ليست thread-safe.
+- جميع mutations التي تمس Match/Player/Session/Replay/Ledger المرتبطة بالمباراة تمر عبر تسلسل واحد: ingress admission، dequeue/revalidation، handler، tick، disconnect، cleanup، retirement.
+- لا تتداخل admission أو dequeue أو cleanup أو retirement بالتوازي على نطاق الملكية نفسه. callbacks الشبكة تقتصر على framing محدود والتوجيه إلى mailbox.
+- لا تمسك mutable Domain state أثناء I/O؛ افصل العمل الخارجي ثم أعد التحقق من version/ownership داخل mailbox قبل تطبيق النتيجة.
+- بعد handoff، يجب أن يكون command payload immutable أو مملوكاً حصرياً للـmailbox/handler؛ لا تعدّل `TCommand` بين validation وhandler، ولا تسمح بمراجع mutable خارجية.
 - حدود mailbox والرسائل الواردة والصادرة محدودة. امتلاء mailbox ينتج backpressure صريحاً ولا يسمح بنمو غير محدود للذاكرة.
 - لا تضف `lock` عشوائياً لإخفاء تعدد المالكين؛ إثبات single-writer من Host هو العقد الأساسي. أي concurrency لاحقة تحتاج تصميماً واختبارات مستقلة.
 
 ## 5. Disconnect وcleanup
 
-1. إيقاف قبول الرسائل الجديدة من الاتصال.
-2. تنفيذ `TryDetach` على مالك الجلسة؛ Pending تصبح Closed وAuthenticated تصبح Disconnected.
-3. رفض أي ingress لاحق من ConnectionId المفصول.
-4. انتظار اكتمال handler الجاري، ثم تفريغ/رفض الأوامر المتبقية وفق سياسة موثقة.
-5. لا تُزل Session قبل إغلاقها، وعدم ارتباط اتصال بها، وانتهاء الأوامر المعلقة، وتحرير Replay state عبر cleanup المنسق.
-6. retire queue فقط بعد drain وفق API Core الحالية؛ لا تتجاوز شرط pending=0.
+1. **Stop ingress:** أوقف استقبال رسائل جديدة من الاتصال، واجعل transport route يرفض أي frame لاحق من ConnectionId المفصول.
+2. **Serialize detach:** أرسل حدث disconnect إلى Match mailbox ونفّذ `TryDetach` داخل المالك؛ Pending تصبح Closed وAuthenticated تصبح Disconnected. لا تعدّل registry أو Core session state من callback الشبكة.
+3. **Per-session drain:** انتظر انتهاء handler الجاري الخاص بالجلسة، ثم دع mailbox يواصل معالجة أعمال بقية اللاعبين. لا تشترط أن يصبح إجمالي `CommandAdmissionQueue` فارغاً؛ يجب أن يكون شرط الانتظار scoped إلى أوامر SessionId المغادرة فقط.
+4. **Replay cleanup:** بعد زوال الأوامر المعلقة الخاصة بتلك الجلسة، نفّذ reset/cleanup الخاص بـSessionId عبر Core. إذا رفض Core reset لوجود أوامر تخص الجلسة، أبقها مغلقة وغير قابلة للـingress وأعد المحاولة بعد تقدم queue؛ لا تحتجز cleanup لبقية اللاعبين.
+5. **Match queue retirement:** لا تستدعِ `RetireCommandAdmissionQueue` عند خروج لاعب عادي. هذه عملية إنهاء mailbox/queue للمباراة كلها فقط، وتنتظر drain لكل الأعمال المقبولة وتوقف consumer قبل تحرير slot المباراة.
+6. **Failure path:** أي timeout أو تعذر drain للجلسة ينتج حالة فشل تشغيلية صريحة مع إبقاء session غير قابلة للأوامر؛ لا تحذفها بصمت ولا تسمح بإعادة استخدام صلاحياتها.
 
 **غير محسوم:** هل reconnect ينشئ SessionId جديداً، وهل يعيد اللاعب إلى نفس Match/Roster/Vote، وما مهلة الاستعادة، وهل يسمح بأكثر من Session نشطة لكل ActorId. هذه قرارات مالك المنتج D-R3 وليست افتراضات تنفيذية.
 
