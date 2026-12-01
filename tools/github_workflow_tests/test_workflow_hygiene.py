@@ -151,11 +151,7 @@ class WorkflowHygieneTests(unittest.TestCase):
             path for path in self.files if path.name == "security-hardening.yml"
         )
         sections = dict(job_sections(self.contents[workflow]))
-        expected_permissions = (
-            "    permissions:\n"
-            "      contents: read\n"
-            "      pull-requests: read"
-        )
+        expected_permissions = "    permissions:\n      contents: read\n      pull-requests: read"
         self.assertIn(
             expected_permissions,
             sections["gitleaks"],
