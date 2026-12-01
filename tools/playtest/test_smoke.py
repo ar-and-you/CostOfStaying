@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Bounded CI smoke test for the simulated-playtest harness; not a human playtest."""
 
 import csv
@@ -71,39 +70,39 @@ class RunSessionsSmokeTests(unittest.TestCase):
             self.assertIn("Human playtests", report)
 
     def test_same_seed_runs_have_identical_result_payloads(self):
-        with tempfile.TemporaryDirectory(prefix="costofstaying-repeat-a-") as first_dir:
-            with tempfile.TemporaryDirectory(
-                prefix="costofstaying-repeat-b-"
-            ) as second_dir:
-                sessions = []
-                for output in (first_dir, second_dir):
-                    result = subprocess.run(
-                        [
-                            sys.executable,
-                            str(SCRIPT),
-                            "--sessions",
-                            "1",
-                            "--preset",
-                            "default",
-                            "--seed",
-                            "17",
-                            "--output",
-                            output,
-                        ],
-                        capture_output=True,
-                        text=True,
-                        check=False,
-                        timeout=30,
-                    )
-                    self.assertEqual(
-                        result.returncode,
-                        0,
-                        msg=f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
-                    )
-                    session_path = next(pathlib.Path(output).glob("session-*.json"))
-                    sessions.append(
-                        json.loads(session_path.read_text(encoding="utf-8"))
-                    )
+        with (
+            tempfile.TemporaryDirectory(prefix="costofstaying-repeat-a-") as first_dir,
+            tempfile.TemporaryDirectory(prefix="costofstaying-repeat-b-") as second_dir,
+        ):
+            sessions = []
+            for output in (first_dir, second_dir):
+                result = subprocess.run(
+                    [
+                        sys.executable,
+                        str(SCRIPT),
+                        "--sessions",
+                        "1",
+                        "--preset",
+                        "default",
+                        "--seed",
+                        "17",
+                        "--output",
+                        output,
+                    ],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    timeout=30,
+                )
+                self.assertEqual(
+                    result.returncode,
+                    0,
+                    msg=f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
+                )
+                session_path = next(pathlib.Path(output).glob("session-*.json"))
+                sessions.append(
+                    json.loads(session_path.read_text(encoding="utf-8"))
+                )
 
         self.assertEqual(sessions[0]["result"], sessions[1]["result"])
         self.assertEqual(sessions[0]["result_sha256"], sessions[1]["result_sha256"])
@@ -113,7 +112,6 @@ class RunSessionsSmokeTests(unittest.TestCase):
         self.assertNotEqual(
             sessions[0]["run"]["session_id"], sessions[1]["run"]["session_id"]
         )
-
 
 if __name__ == "__main__":
     unittest.main()

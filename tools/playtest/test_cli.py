@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """CLI regression tests for the simulated-playtest harness."""
 
 import pathlib

@@ -15,7 +15,7 @@ import platform
 import subprocess
 import sys
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "balance_simulator"))
@@ -138,7 +138,7 @@ def main():
         out_dir = ROOT / out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    started = datetime.now(timezone.utc)
+    started = datetime.now(UTC)
     timestamp = started.strftime("%Y%m%dT%H%M%S.%fZ")
     started_at = started.isoformat(timespec="microseconds").replace("+00:00", "Z")
     source_commit = source_commit_sha()
