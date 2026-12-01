@@ -7,16 +7,108 @@ CLI and smoke regressions for this harness; it does not validate game balance.
 
 import argparse
 import csv
+import hashlib
 import json
+import os
 import pathlib
+import platform
+import subprocess
 import sys
 import tempfile
-import time
+from datetime import datetime, timezone
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "balance_simulator"))
 
 from simulate import PRESETS, run_match
+
+
+SIMULATOR_VERSION = "0.2"
+RESULT_SCHEMA_VERSION = 1
+ARTIFACT_SCHEMA_VERSION = 1
+
+
+def canonical_json(value):
+    """Return the stable Python JSON representation used for result hashes."""
+    return json.dumps(
+        value,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        allow_nan=False,
+    )
+
+
+def sha256_json(value):
+    """Hash a JSON value using the simulator's canonical serialization."""
+    return hashlib.sha256(canonical_json(value).encode("utf-8")).hexdigest()
+
+
+def build_deterministic_result(match, preset_name, seed, cfg):
+    """Build simulation-only output; run timestamps and host metadata stay outside."""
+    config = dict(cfg)
+    death_times = [
+        round(event_time, 1)
+        for event_time, kind, _ in match.events
+        if kind == "died"
+    ]
+    players = [
+        {
+            "id": player_id,
+            "state": player.state,
+            "vitality": round(player.vitality, 2),
+            "betrayal": player.betrayal,
+            "debuffs": len(player.debuffs),
+        }
+        for player_id, player in sorted(match.players.items())
+    ]
+    events = [
+        {"t": round(event_time, 1), "kind": kind, "detail": str(detail)}
+        for event_time, kind, detail in match.events
+    ]
+    return {
+        "result_schema_version": RESULT_SCHEMA_VERSION,
+        "simulator_version": SIMULATOR_VERSION,
+        "preset": preset_name,
+        "seed": seed,
+        "config": config,
+        "config_sha256": sha256_json(config),
+        "duration_seconds": round(match.now, 1),
+        "outcome": match.outcome,
+        "winner": match.winner,
+        "death_times_seconds": death_times,
+        "transfers": sum(1 for _, kind, _ in match.events if kind == "transfer"),
+        "collapses": sum(1 for _, kind, _ in match.events if kind == "collapse"),
+        "vote_opened": match.vote_has_opened,
+        "players": players,
+        "events": events,
+    }
+
+
+def source_commit_sha():
+    """Return the executing commit when available; never invent a revision."""
+    environment_sha = os.environ.get("GITHUB_SHA", "")
+    if len(environment_sha) == 40 and all(
+        character in "0123456789abcdefABCDEF" for character in environment_sha
+    ):
+        return environment_sha.lower()
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=ROOT,
+            capture_output=True,
+            check=True,
+            text=True,
+            timeout=3,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    commit_sha = result.stdout.strip()
+    if len(commit_sha) == 40 and all(
+        character in "0123456789abcdefABCDEF" for character in commit_sha
+    ):
+        return commit_sha.lower()
+    return None
 
 
 def main():
@@ -48,68 +140,62 @@ def main():
         out_dir = ROOT / out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    timestamp = time.strftime("%Y%m%d-%H%M%S")
+    started = datetime.now(timezone.utc)
+    timestamp = started.strftime("%Y%m%dT%H%M%S.%fZ")
+    started_at = started.isoformat(timespec="microseconds").replace("+00:00", "Z")
+    source_commit = source_commit_sha()
     summaries = []
 
     for i in range(args.sessions):
         seed = args.seed + i
-        m = run_match(cfg, seed=seed)
-        duration = m.now
-        death_times = []
-        # Approximate death times from events
-        for t, kind, detail in m.events:
-            if kind == "died":
-                death_times.append(round(t, 1))
-
+        match = run_match(cfg, seed=seed)
+        result = build_deterministic_result(match, args.preset, seed, cfg)
+        result_hash = sha256_json(result)
+        session_id = f"sim-{timestamp}-{i + 1:02d}"
         session = {
-            "session_id": f"sim-{timestamp}-{i + 1:02d}",
-            "preset": args.preset,
-            "seed": seed,
-            "started_at": timestamp,
-            "duration_seconds": round(duration, 1),
-            "outcome": m.outcome,
-            "winner": m.winner,
-            "death_times": death_times,
-            "transfers": sum(1 for _, k, _ in m.events if k == "transfer"),
-            "collapses": sum(1 for _, k, _ in m.events if k == "collapse"),
-            "vote_opened": m.vote_has_opened,
-            "players": [
-                {
-                    "id": pid,
-                    "state": p.state,
-                    "vitality": round(p.vitality, 2),
-                    "betrayal": p.betrayal,
-                    "debuffs": len(p.debuffs),
-                }
-                for pid, p in m.players.items()
-            ],
-            "events": [
-                {"t": round(t, 1), "kind": k, "detail": str(d)} for t, k, d in m.events
-            ],
-            "config": cfg,
-            "simulator_version": "0.2",
+            "artifact_schema_version": ARTIFACT_SCHEMA_VERSION,
+            "run": {
+                "session_id": session_id,
+                "started_at": started_at,
+                "source_commit": source_commit,
+                "python_implementation": platform.python_implementation(),
+                "python_version": platform.python_version(),
+                "platform": sys.platform,
+            },
+            "result_sha256": result_hash,
+            "result": result,
             "note": "SIMULATED — not human playtest. Required human sessions must be logged separately.",
         }
 
         fname = out_dir / f"session-{timestamp}-{i + 1:02d}.json"
         with open(fname, "w", encoding="utf-8") as f:
-            json.dump(session, f, ensure_ascii=False, indent=2)
+            json.dump(
+                session,
+                f,
+                ensure_ascii=False,
+                indent=2,
+                sort_keys=True,
+                allow_nan=False,
+            )
+            f.write("\n")
 
         summaries.append(
             {
-                "session": session["session_id"],
-                "seed": seed,
-                "duration": session["duration_seconds"],
-                "outcome": session["outcome"],
-                "winner": session["winner"] or "",
-                "transfers": session["transfers"],
-                "collapses": session["collapses"],
-                "deaths": len(death_times),
-                "vote_opened": session["vote_opened"],
+                "session": session_id,
+                "result_sha256": result_hash,
+                "seed": result["seed"],
+                "duration": result["duration_seconds"],
+                "outcome": result["outcome"],
+                "winner": result["winner"] or "",
+                "transfers": result["transfers"],
+                "collapses": result["collapses"],
+                "deaths": len(result["death_times_seconds"]),
+                "vote_opened": result["vote_opened"],
             }
         )
         print(
-            f"Session {i + 1}/{args.sessions}: {session['outcome']} in {duration:.1f}s (seed {seed})"
+            f"Session {i + 1}/{args.sessions}: {result['outcome']} "
+            f"in {match.now:.1f}s (seed {seed})"
         )
 
     # Summary CSV
