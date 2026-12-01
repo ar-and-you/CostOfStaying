@@ -43,6 +43,9 @@ namespace CostOfStaying.Server.Runtime
 
         public int Capacity { get; }
 
+        /// <summary>Number of accepted messages waiting to be read (excludes the active handler).</summary>
+        public int PendingCount => _channel.Reader.Count;
+
         /// <summary>
         /// Attempts to enqueue without waiting. Full mailboxes reject explicitly;
         /// callers must apply backpressure rather than accumulating unbounded work.
@@ -115,6 +118,10 @@ namespace CostOfStaying.Server.Runtime
             {
                 // A cancelled or faulted consumer must not leave an apparently writable mailbox.
                 Complete();
+                while (_channel.Reader.TryRead(out _))
+                {
+                    // Release queued messages; this mailbox cannot be restarted.
+                }
             }
         }
     }
