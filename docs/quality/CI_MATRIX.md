@@ -32,7 +32,7 @@
 
 ### `security-hardening.yml` — Security & Workflow Hardening
 
-- Gitleaks Action v3.0.0 يفحص نطاق PR/push بصلاحيات `contents: read` و`pull-requests: read` فقط. مهمة `gitleaks-history` منفصلة تستخدم Gitleaks CLI v8.30.1، وcheckout بعمق كامل، و`git log --all` على push إلى main والجدولة الأسبوعية والتشغيل اليدوي؛ أول مسح تاريخي فعلي يظل معلقاً حتى تشغيل المهمة على main بعد الدمج.
+- Gitleaks Action v3.0.0 يفحص نطاق PR/push بصلاحيات `contents: read` و`pull-requests: read` فقط. مهمة `gitleaks-history` منفصلة تستخدم Gitleaks CLI v8.30.1، وcheckout بعمق كامل، و`git log --all` على push إلى main والجدولة الأسبوعية والتشغيل اليدوي. أول مسح تاريخي تحقق على فرع `security/history-scan-validation` (713 commits، `no leaks found`، run `46625311967`); يلزم تكراره على main بعد الدمج.
 - actionlint 1.7.12 يُنزّل من الإصدار الرسمي ويُتحقق من SHA-256 قبل التشغيل.
 - zizmor 1.33.1 يفحص ملفات Workflows في وضع offline.
 - صلاحيات Workflow الافتراضية `contents: read` فقط؛ لا تُمنح صلاحيات كتابة للتعليقات أو إعدادات المستودع.
@@ -56,6 +56,6 @@
 ## ما لا تثبته هذه المصفوفة
 
 - لا تثبت تكافؤ Python وC#؛ راجع [خطة التكافؤ](PARITY_PLAN.md).
-- وجود مهمة الفحص الكامل لا يثبت تنفيذها؛ يلزم Run ناجح على main وتوثيق refs والنتائج قبل أي استنتاج عن التاريخ.
+- نجاح الفحص على فرع التحقق لا يعادل إعادة التشغيل على main بعد الدمج، ولا يغطي Git objects غير القابلة للوصول أو refs غير المجلبة.
 - لا تثبت إجراء اختبار لعب بشري؛ المحاكاة الآلية ليست دليلاً بشرياً.
 - وجود Workflow لا يثبت نجاحه. يجب ربط كل نتيجة تشغيل بـSHA كامل وRun ID.
