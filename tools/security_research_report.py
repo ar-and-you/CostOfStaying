@@ -26,6 +26,10 @@ STACK_API = "https://api.stackexchange.com/2.3/search/advanced"
 def http_json(
     url: str, *, method: str = "GET", payload: dict | None = None
 ) -> object | None:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "https" or not parsed.netloc:
+        print(f"warning: refusing non-HTTPS URL {url}", file=sys.stderr)
+        return None
     data = None
     headers = {
         "Accept": "application/json",
@@ -44,14 +48,21 @@ def http_json(
     try:
         with urllib.request.urlopen(request, timeout=20) as response:
             return json.load(response)
-    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+    except (
+        urllib.error.HTTPError,
+        urllib.error.URLError,
+        TimeoutError,
+        json.JSONDecodeError,
+    ) as exc:
         print(f"warning: source unavailable {url}: {exc}", file=sys.stderr)
         return None
 
 
 def package_versions() -> list[dict[str, str]]:
     packages: dict[str, str] = {}
-    version_pattern = re.compile(r'(?:PackageVersion|PackageReference)\s+Include="([^"]+)"(?:\s+Version="([^"]+)")?')
+    version_pattern = re.compile(
+        r'(?:PackageVersion|PackageReference)\s+Include="([^"]+)"(?:\s+Version="([^"]+)")?'
+    )
     for path in [*ROOT.rglob("*.props"), *ROOT.rglob("*.csproj")]:
         if ".git" in path.parts:
             continue
@@ -60,13 +71,18 @@ def package_versions() -> list[dict[str, str]]:
             name, version = match.groups()
             if version and "$(" not in version:
                 packages[name] = version
-    return [{"name": name, "version": version, "ecosystem": "NuGet"} for name, version in sorted(packages.items())]
+    return [
+        {"name": name, "version": version, "ecosystem": "NuGet"}
+        for name, version in sorted(packages.items())
+    ]
 
 
 def action_refs() -> list[dict[str, str]]:
     refs = set()
     for path in (ROOT / ".github" / "workflows").glob("*.y*ml"):
-        for match in re.finditer(r"^\s*uses:\s*([^\s#]+)", path.read_text(encoding="utf-8"), re.MULTILINE):
+        for match in re.finditer(
+            r"^\s*uses:\s*([^\s#]+)", path.read_text(encoding="utf-8"), re.MULTILINE
+        ):
             value = match.group(1)
             if "@" in value:
                 repo, ref = value.split("@", 1)
@@ -75,12 +91,25 @@ def action_refs() -> list[dict[str, str]]:
 
 
 def osv_findings(package: dict[str, str]) -> list[dict]:
-    result = http_json(OSV_API, method="POST", payload={"package": {"name": package["name"], "ecosystem": package["ecosystem"]}, "version": package["version"]})
+    result = http_json(
+        OSV_API,
+        method="POST",
+        payload={
+            "package": {"name": package["name"], "ecosystem": package["ecosystem"]},
+            "version": package["version"],
+        },
+    )
     return result.get("vulns", []) if isinstance(result, dict) else []
 
 
 def github_advisories(package: dict[str, str]) -> list[dict]:
-    query = urllib.parse.urlencode({"ecosystem": "nuget", "affects": f"{package['name']}@{package['version']}", "per_page": 20})
+    query = urllib.parse.urlencode(
+        {
+            "ecosystem": "nuget",
+            "affects": f"{package['name']}@{package['version']}",
+            "per_page": 20,
+        }
+    )
     result = http_json(f"{GITHUB_API}/advisories?{query}")
     return result if isinstance(result, list) else []
 
@@ -93,16 +122,27 @@ def nvd_for_cve(cve: str) -> dict | None:
 
 
 def latest_nuget(package: str) -> str | None:
-    result = http_json(f"https://api.nuget.org/v3-flatcontainer/{urllib.parse.quote(package.lower())}/index.json")
+    result = http_json(
+        f"https://api.nuget.org/v3-flatcontainer/{urllib.parse.quote(package.lower())}/index.json"
+    )
     if not isinstance(result, dict):
         return None
-    versions = [str(item) for item in result.get("versions", []) if "-" not in str(item)]
+    versions = [
+        str(item) for item in result.get("versions", []) if "-" not in str(item)
+    ]
     return versions[-1] if versions else None
 
 
 def github_issues(repo: str) -> list[dict]:
     terms = "bug OR vulnerability OR security OR performance OR upgrade"
-    query = urllib.parse.urlencode({"q": f"repo:{repo} is:issue is:open ({terms})", "per_page": 20, "sort": "updated", "order": "desc"})
+    query = urllib.parse.urlencode(
+        {
+            "q": f"repo:{repo} is:issue is:open ({terms})",
+            "per_page": 20,
+            "sort": "updated",
+            "order": "desc",
+        }
+    )
     result = http_json(f"{GITHUB_API}/search/issues?{query}")
     return result.get("items", [])[:20] if isinstance(result, dict) else []
 
@@ -110,7 +150,15 @@ def github_issues(repo: str) -> list[dict]:
 def stackoverflow(package_names: list[str]) -> list[dict]:
     items: list[dict] = []
     for package in package_names[:8]:
-        query = urllib.parse.urlencode({"order": "desc", "sort": "activity", "q": package, "site": "stackoverflow", "pagesize": 5})
+        query = urllib.parse.urlencode(
+            {
+                "order": "desc",
+                "sort": "activity",
+                "q": package,
+                "site": "stackoverflow",
+                "pagesize": 5,
+            }
+        )
         result = http_json(f"{STACK_API}?{query}")
         if isinstance(result, dict):
             items.extend(result.get("items", []))
@@ -118,35 +166,66 @@ def stackoverflow(package_names: list[str]) -> list[dict]:
 
 
 def severity_value(value: str | None) -> int:
-    return {"critical": 4, "high": 3, "medium": 2, "low": 1}.get((value or "").lower(), 0)
+    return {"critical": 4, "high": 3, "medium": 2, "low": 1}.get(
+        (value or "").lower(), 0
+    )
+
+
+def collect_research(
+    repo: str,
+) -> tuple[
+    list[dict[str, str]],
+    list[dict],
+    dict[str, dict | None],
+    list[dict],
+    list[dict],
+    list[dict],
+]:
+    packages = package_versions()
+    advisories: list[dict] = []
+    cves: set[str] = set()
+    for package in packages:
+        for source, findings in (
+            ("OSV.dev", osv_findings(package)),
+            ("GitHub Advisory Database", github_advisories(package)),
+        ):
+            for finding in findings:
+                identifiers = finding.get("aliases", []) + [
+                    identifier.get("value", "")
+                    for identifier in finding.get("identifiers", [])
+                ]
+                cves.update(
+                    identifier
+                    for identifier in identifiers
+                    if identifier.startswith("CVE-")
+                )
+                advisories.append(
+                    {"source": source, "package": package, "finding": finding}
+                )
+    return (
+        packages,
+        advisories,
+        {cve: nvd_for_cve(cve) for cve in sorted(cves)},
+        github_issues(repo),
+        stackoverflow([package["name"] for package in packages]),
+        action_refs(),
+    )
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
-    parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "ar-and-you/CostOfStaying"))
+    parser.add_argument(
+        "--repo",
+        default=os.environ.get("GITHUB_REPOSITORY", "ar-and-you/CostOfStaying"),
+    )
     args = parser.parse_args()
     output = args.output if args.output.is_absolute() else ROOT / args.output
     output.parent.mkdir(parents=True, exist_ok=True)
 
-    packages = package_versions()
-    advisories: list[dict] = []
-    cves: set[str] = set()
-    for package in packages:
-        osv = osv_findings(package)
-        github = github_advisories(package)
-        for finding in osv:
-            aliases = finding.get("aliases", [])
-            cves.update(alias for alias in aliases if alias.startswith("CVE-"))
-            advisories.append({"source": "OSV.dev", "package": package, "finding": finding})
-        for finding in github:
-            cves.update(identifier.get("value", "") for identifier in finding.get("identifiers", []) if identifier.get("value", "").startswith("CVE-"))
-            advisories.append({"source": "GitHub Advisory Database", "package": package, "finding": finding})
-
-    nvd = {cve: nvd_for_cve(cve) for cve in sorted(cves)}
-    issues = github_issues(args.repo)
-    forum_items = stackoverflow([package["name"] for package in packages])
-    actions = action_refs()
+    packages, advisories, nvd, issues, forum_items, actions = collect_research(
+        args.repo
+    )
 
     lines = [
         "# Security, maintenance, and solutions research",
@@ -159,67 +238,123 @@ def main() -> int:
         "",
     ]
     if not advisories:
-        lines.append("No matching OSV or GitHub advisories were returned for the explicitly declared NuGet versions. This is not proof that the repository has no vulnerabilities; run CI scanners and review transitive dependencies too.")
+        lines.append(
+            "No matching OSV or GitHub advisories were returned for the explicitly declared NuGet versions. This is not proof that the repository has no vulnerabilities; run CI scanners and review transitive dependencies too."
+        )
     else:
-        ranked = sorted(advisories, key=lambda item: severity_value(item["finding"].get("severity")), reverse=True)
+        ranked = sorted(
+            advisories,
+            key=lambda item: severity_value(item["finding"].get("severity")),
+            reverse=True,
+        )
         for item in ranked:
             finding = item["finding"]
             package = item["package"]
             identifier = finding.get("id") or finding.get("ghsa_id", "advisory")
-            summary = finding.get("summary") or finding.get("description") or "No summary supplied"
-            fixed = finding.get("database_specific", {}).get("fixed_version") or finding.get("vulnerabilities", [{}])[0].get("first_patched_version") if finding.get("vulnerabilities") else None
-            lines.append(f"- **{identifier}** — `{package['name']} {package['version']}`; {summary}. Recommended action: inspect the advisory and upgrade to `{fixed}` when available. Source: {finding.get('references', [finding.get('html_url', 'https://osv.dev/')])[0]}")
+            summary = (
+                finding.get("summary")
+                or finding.get("description")
+                or "No summary supplied"
+            )
+            fixed = (
+                finding.get("database_specific", {}).get("fixed_version")
+                or finding.get("vulnerabilities", [{}])[0].get("first_patched_version")
+                if finding.get("vulnerabilities")
+                else None
+            )
+            lines.append(
+                f"- **{identifier}** — `{package['name']} {package['version']}`; {summary}. Recommended action: inspect the advisory and upgrade to `{fixed}` when available. Source: {finding.get('references', [finding.get('html_url', 'https://osv.dev/')])[0]}"
+            )
     lines.extend(["", "## Declared dependency maintenance", ""])
     for package in packages:
         latest = latest_nuget(package["name"])
-        status = "unknown" if not latest else ("current" if latest == package["version"] else f"latest stable appears to be `{latest}`")
-        lines.append(f"- `{package['name']} {package['version']}` — {status}. [NuGet package](https://www.nuget.org/packages/{urllib.parse.quote(package['name'])})")
+        status = (
+            "unknown"
+            if not latest
+            else (
+                "current"
+                if latest == package["version"]
+                else f"latest stable appears to be `{latest}`"
+            )
+        )
+        lines.append(
+            f"- `{package['name']} {package['version']}` — {status}. [NuGet package](https://www.nuget.org/packages/{urllib.parse.quote(package['name'])})"
+        )
     if not packages:
-        lines.append("No versioned NuGet/PyPI dependency declarations were found by the repository parser.")
+        lines.append(
+            "No versioned NuGet/PyPI dependency declarations were found by the repository parser."
+        )
 
     lines.extend(["", "## NVD enrichment", ""])
     if nvd:
         for cve, record in nvd.items():
-            description = next((d["value"] for d in record.get("descriptions", []) if d.get("lang") == "en"), "") if record else "NVD record unavailable"
-            lines.append(f"- [{cve}](https://nvd.nist.gov/vuln/detail/{cve}) — {description[:500]}")
+            description = (
+                next(
+                    (
+                        d["value"]
+                        for d in record.get("descriptions", [])
+                        if d.get("lang") == "en"
+                    ),
+                    "",
+                )
+                if record
+                else "NVD record unavailable"
+            )
+            lines.append(
+                f"- [{cve}](https://nvd.nist.gov/vuln/detail/{cve}) — {description[:500]}"
+            )
     else:
-        lines.append("No CVE identifiers were returned by OSV/GitHub advisories, so no NVD enrichment was requested.")
+        lines.append(
+            "No CVE identifiers were returned by OSV/GitHub advisories, so no NVD enrichment was requested."
+        )
 
     lines.extend(["", "## Repository issues and improvement leads", ""])
     for issue in issues:
-        lines.append(f"- [{issue.get('title', 'issue')}]({issue.get('html_url')}) — updated {issue.get('updated_at', 'unknown')}")
+        lines.append(
+            f"- [{issue.get('title', 'issue')}]({issue.get('html_url')}) — updated {issue.get('updated_at', 'unknown')}"
+        )
     if not issues:
-        lines.append("No matching open issues were returned or GitHub API access was unavailable.")
+        lines.append(
+            "No matching open issues were returned or GitHub API access was unavailable."
+        )
 
     lines.extend(["", "## Specialist forum references", ""])
     for item in forum_items:
-        lines.append(f"- [{item.get('title', 'Stack Overflow question')}]({item.get('link')}) — score {item.get('score', 0)}, answers {item.get('answer_count', 0)}")
+        lines.append(
+            f"- [{item.get('title', 'Stack Overflow question')}]({item.get('link')}) — score {item.get('score', 0)}, answers {item.get('answer_count', 0)}"
+        )
     if not forum_items:
-        lines.append("No Stack Overflow results were returned or the public API was unavailable.")
+        lines.append(
+            "No Stack Overflow results were returned or the public API was unavailable."
+        )
 
     lines.extend(["", "## GitHub Actions provenance", ""])
     for action in actions:
-        lines.append(f"- `{action['repo']}@{action['ref']}` — [repository](https://github.com/{action['repo']})")
+        lines.append(
+            f"- `{action['repo']}@{action['ref']}` — [repository](https://github.com/{action['repo']})"
+        )
     if not actions:
         lines.append("No GitHub Actions references were found.")
 
-    lines.extend([
-        "",
-        "## Interpretation and next steps",
-        "",
-        "1. Treat Critical/High findings as release blockers until the affected version range and transitive dependency graph are verified.",
-        "2. Confirm every suggested upgrade against the official release notes and run the repository test suite before merging.",
-        "3. OSV, GitHub Advisory Database, NVD, and forums have different coverage. A clean result from one source is not a complete security guarantee.",
-        "4. Keep GitHub Actions pinned to reviewed commit SHAs; do not replace them with floating tags automatically.",
-        "",
-        "## Sources",
-        "",
-        "- [OSV API](https://google.github.io/osv.dev/api/)",
-        "- [GitHub global security advisories API](https://docs.github.com/en/rest/security-advisories/global-advisories)",
-        "- [NVD CVE API](https://nvd.nist.gov/developers/vulnerabilities)",
-        "- [NuGet Gallery](https://www.nuget.org/)",
-        "- [Stack Exchange API](https://api.stackexchange.com/docs)",
-    ])
+    lines.extend(
+        [
+            "",
+            "## Interpretation and next steps",
+            "",
+            "1. Treat Critical/High findings as release blockers until the affected version range and transitive dependency graph are verified.",
+            "2. Confirm every suggested upgrade against the official release notes and run the repository test suite before merging.",
+            "3. OSV, GitHub Advisory Database, NVD, and forums have different coverage. A clean result from one source is not a complete security guarantee.",
+            "4. Keep GitHub Actions pinned to reviewed commit SHAs; do not replace them with floating tags automatically.",
+            "",
+            "## Sources",
+            "",
+            "- [OSV API](https://google.github.io/osv.dev/api/)",
+            "- [GitHub global security advisories API](https://docs.github.com/en/rest/security-advisories/global-advisories)",
+            "- [NVD CVE API](https://nvd.nist.gov/developers/vulnerabilities)",
+            "- [NuGet Gallery](https://www.nuget.org/)",
+            "- [Stack Exchange API](https://api.stackexchange.com/docs)",
+        ]
+    )
     output.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Report written to {output}")
     return 0

@@ -62,9 +62,7 @@ class RunSessionsCliTests(unittest.TestCase):
 
     def test_canonical_json_is_stable_for_nested_payloads(self):
         payload = {"z": 1, "a": {"y": 2, "b": 3}}
-        self.assertEqual(
-            canonical_json(payload), '{"a":{"b":3,"y":2},"z":1}'
-        )
+        self.assertEqual(canonical_json(payload), '{"a":{"b":3,"y":2},"z":1}')
 
     def test_canonical_json_rejects_non_finite_numbers(self):
         with self.assertRaises(ValueError):
