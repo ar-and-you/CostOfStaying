@@ -1,10 +1,12 @@
-#!/usr/bin/env python3
 """CLI regression tests for the simulated-playtest harness."""
 
 import pathlib
 import subprocess
 import sys
 import unittest
+
+from run_sessions import build_deterministic_result, sha256_json
+from simulate import PRESETS, run_match
 
 SCRIPT = pathlib.Path(__file__).with_name("run_sessions.py")
 
@@ -17,6 +19,46 @@ class RunSessionsCliTests(unittest.TestCase):
             text=True,
             check=False,
         )
+
+    def test_same_seed_produces_identical_deterministic_result(self):
+        config = dict(PRESETS["default"])
+        first = build_deterministic_result(
+            run_match(config, seed=17), "default", 17, config
+        )
+        second = build_deterministic_result(
+            run_match(config, seed=17), "default", 17, config
+        )
+
+        self.assertEqual(first, second)
+        self.assertEqual(sha256_json(first), sha256_json(second))
+        self.assertNotIn("started_at", first)
+        self.assertNotIn("session_id", first)
+
+    def test_seed_is_included_in_result_without_assuming_outcome_changes(self):
+        config = dict(PRESETS["default"])
+        first = build_deterministic_result(
+            run_match(config, seed=17), "default", 17, config
+        )
+        second = build_deterministic_result(
+            run_match(config, seed=18), "default", 18, config
+        )
+
+        self.assertEqual(first["preset"], second["preset"])
+        self.assertNotEqual(first["seed"], second["seed"])
+
+    def test_configuration_digest_changes_with_configuration(self):
+        original = dict(PRESETS["default"])
+        modified = dict(original)
+        modified["baseDecayPerSecond"] += 0.01
+        first = build_deterministic_result(
+            run_match(original, seed=17), "default", 17, original
+        )
+        second = build_deterministic_result(
+            run_match(modified, seed=17), "default", 17, modified
+        )
+
+        self.assertEqual(first["seed"], second["seed"])
+        self.assertNotEqual(first["config_sha256"], second["config_sha256"])
 
     def test_rejects_zero_sessions(self):
         result = self.run_cli(0)
