@@ -13,12 +13,27 @@ namespace CostOfStaying.Core.Services
     public sealed class SessionCleanupService<TCommand> : ISessionCleanupService<TCommand>
     {
         private readonly SessionRegistry _sessions;
-        private readonly CommandAdmissionQueue<TCommand> _queue;
+        private readonly ReplayStateCoordinator _replayState;
 
         internal SessionCleanupService(SessionRegistry sessions, CommandAdmissionQueue<TCommand> queue)
+            : this(sessions, ReplayStateCoordinator.GetFor(sessions), queue)
+        {
+        }
+
+        internal SessionCleanupService(SessionRegistry sessions, ReplayStateCoordinator replayState)
         {
             _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
-            _queue = queue ?? throw new ArgumentNullException(nameof(queue));
+            _replayState = replayState ?? throw new ArgumentNullException(nameof(replayState));
+        }
+
+        private SessionCleanupService(
+            SessionRegistry sessions,
+            ReplayStateCoordinator replayState,
+            CommandAdmissionQueue<TCommand> queue)
+            : this(sessions, replayState)
+        {
+            if (!replayState.RegisterQueue(queue ?? throw new ArgumentNullException(nameof(queue))))
+                throw new ArgumentException("Queue is already bound to another SessionRegistry.", nameof(queue));
         }
 
         public Result TryRemoveClosedSession(SessionId sessionId)
@@ -33,7 +48,7 @@ namespace CostOfStaying.Core.Services
             if (lookup.Value.State != SessionState.Closed)
                 return Result.Failure(CoreErrorCode.InvalidState);
 
-            Result reset = _queue.ResetSession(sessionId);
+            Result reset = _replayState.ResetSession(sessionId);
             if (reset.IsFailure && reset.ErrorCode != CoreErrorCode.NotFound)
                 return reset;
 

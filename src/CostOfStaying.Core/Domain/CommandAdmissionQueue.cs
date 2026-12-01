@@ -1,15 +1,25 @@
 namespace CostOfStaying.Core.Domain
 {
+    using System;
     using System.Collections.Generic;
     using CostOfStaying;
+    using CostOfStaying.Core.Contracts;
+
+    internal interface ISessionReplayStateQueue
+    {
+        bool TryBindTo(ISessionRegistry sessions);
+        bool HasPending(SessionId sessionId);
+        Result ResetReplayState(SessionId sessionId);
+    }
 
     /// <summary>
     /// Bounded FIFO for trusted server-side command envelopes.
     /// Match-created queues are bound to exactly one MatchId.
     /// Single-writer/server-serialized; gameplay validation occurs after dequeue.
     /// </summary>
-    public sealed class CommandAdmissionQueue<TCommand>
+    public sealed class CommandAdmissionQueue<TCommand> : ISessionReplayStateQueue
     {
+        private ISessionRegistry? _ownerSessions;
         private readonly Queue<CommandEnvelope<TCommand>> _pending;
         private readonly CommandSequenceTracker _sequenceTracker;
 
@@ -66,6 +76,33 @@ namespace CostOfStaying.Core.Domain
             return Result.Success();
         }
 
+        internal bool TryBindTo(ISessionRegistry sessions)
+        {
+            if (sessions is null)
+                return false;
+
+            if (_ownerSessions is null)
+            {
+                _ownerSessions = sessions;
+                return true;
+            }
+
+            return ReferenceEquals(_ownerSessions, sessions);
+        }
+
+        internal bool HasPending(SessionId sessionId)
+        {
+            foreach (CommandEnvelope<TCommand> pending in _pending)
+            {
+                if (pending.SessionId == sessionId)
+                    return true;
+            }
+
+            return false;
+        }
+
+        Result ISessionReplayStateQueue.ResetReplayState(SessionId sessionId) => ResetSession(sessionId);
+
         /// <summary>
         /// Releases replay state after a session is permanently removed.
         /// Reset is refused while commands from that session remain queued.
@@ -75,11 +112,8 @@ namespace CostOfStaying.Core.Domain
             if (!sessionId.IsValid)
                 return Result.Failure(CoreErrorCode.InvalidArgument);
 
-            foreach (CommandEnvelope<TCommand> pending in _pending)
-            {
-                if (pending.SessionId == sessionId)
-                    return Result.Failure(CoreErrorCode.InvalidState);
-            }
+            if (HasPending(sessionId))
+                return Result.Failure(CoreErrorCode.InvalidState);
 
             return _sequenceTracker.Reset(sessionId)
                 ? Result.Success()

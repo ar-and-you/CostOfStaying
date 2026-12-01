@@ -87,6 +87,7 @@ namespace CostOfStaying.Core
             EnsureNotGameplaySensitive<TCommand>();
             EnsureSessionRegistryScope(sessions);
             EnsureQueueScope(queue);
+            RegisterReplayQueue(sessions, queue);
             return new CommandAdmissionService<TCommand>(sessions, queue);
         }
 
@@ -106,6 +107,7 @@ namespace CostOfStaying.Core
 
             EnsureMatchScope(players.MatchId);
             EnsureQueueScope(queue);
+            RegisterReplayQueue(sessions, queue);
             ICommandAdmissionService<TCommand> inner = new CommandAdmissionService<TCommand>(sessions, queue);
             return new MatchCommandAdmissionService<TCommand>(sessions, players, inner);
         }
@@ -126,6 +128,7 @@ namespace CostOfStaying.Core
             EnsureMatchScope(match.MatchId);
             EnsureMatchScope(players.MatchId);
             EnsureQueueScope(queue);
+            RegisterReplayQueue(sessions, queue);
             IMatchCommandAdmissionService<TCommand> admission =
                 CreateMatchCommandAdmissionServiceForAuthorizedPipeline(sessions, players, queue);
             return new MatchCommandAuthorizationService<TCommand>(
@@ -154,6 +157,7 @@ namespace CostOfStaying.Core
         {
             EnsureSessionRegistryScope(sessions);
             EnsureQueueScope(queue);
+            RegisterReplayQueue(sessions, queue);
             if (!(connections is ConnectionSessionRegistry connectionRegistry) ||
                 !connectionRegistry.IsBackedBy(sessions))
             {
@@ -162,7 +166,9 @@ namespace CostOfStaying.Core
                     nameof(connections));
             }
 
-            ISessionCleanupService<TCommand> inner = new SessionCleanupService<TCommand>(sessions, queue);
+            ISessionCleanupService<TCommand> inner = new SessionCleanupService<TCommand>(
+                sessions,
+                ReplayStateCoordinator.GetFor(sessions));
             return new ConnectionAwareSessionCleanupService<TCommand>(inner, connections);
         }
 
@@ -172,6 +178,18 @@ namespace CostOfStaying.Core
             int capacity)
         {
             return new CommandAdmissionQueue<TCommand>(MatchId, maximumSequenceJump, maximumTrackedSessions, capacity);
+        }
+
+        private static void RegisterReplayQueue<TCommand>(
+            ISessionRegistry sessions,
+            CommandAdmissionQueue<TCommand> queue)
+        {
+            if (!ReplayStateCoordinator.GetFor(sessions).RegisterQueue(queue))
+            {
+                throw new ArgumentException(
+                    "A command admission queue can be bound to only one SessionRegistry instance.",
+                    nameof(queue));
+            }
         }
 
         private void EnsureSessionRegistryScope(ISessionRegistry sessions)
