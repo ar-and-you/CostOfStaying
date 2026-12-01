@@ -1,0 +1,66 @@
+name: Auto-merge approved integration PR
+
+on:
+  pull_request_review:
+    types: [submitted]
+  workflow_dispatch:
+  schedule:
+    - cron: "*/10 * * * *"
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+
+concurrency:
+  group: merge-approved-integration
+  cancel-in-progress: false
+
+jobs:
+  request-auto-merge:
+    # Review events only proceed for an approval. Manual/scheduled runs inspect
+    # the PR state below and are useful after a workflow is installed on main.
+    if: github.event_name != 'pull_request_review' || github.event.review.state == 'approved'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number || vars.MERGE_PR_NUMBER || '22' }}
+    steps:
+      - name: Verify approval, resolved threads, and branch identity
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          export NO_COLOR=1 GH_FORCE_TTY=0
+
+          pr_json="$(gh pr view "$PR_NUMBER" --repo "$GH_REPO" \
+            --json state,baseRefName,headRefName,mergeable,reviewDecision)"
+          jq -e '
+            .state == "OPEN" and
+            .baseRefName == "main" and
+            .headRefName == "integration/reconciled-main" and
+            .mergeable == "MERGEABLE" and
+            .reviewDecision == "APPROVED"
+          ' <<<"$pr_json" >/dev/null
+
+          owner="${GH_REPO%%/*}"
+          name="${GH_REPO#*/}"
+          query='query($owner:String!, $name:String!, $number:Int!) {
+            repository(owner:$owner, name:$name) {
+              pullRequest(number:$number) {
+                reviewThreads(first:100) { nodes { isResolved } }
+              }
+            }
+          }'
+          unresolved="$(gh api graphql -f query="$query" \
+            -f owner="$owner" -f name="$name" -F number="$PR_NUMBER" \
+            --jq '[.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved == false)] | length')"
+          test "$unresolved" = 0
+
+      - name: Request GitHub auto-merge
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          export NO_COLOR=1 GH_FORCE_TTY=0
+          gh pr merge "$PR_NUMBER" --repo "$GH_REPO" \
+            --auto --merge --delete-branch=false
