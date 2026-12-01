@@ -22,7 +22,7 @@
 ## Already resolved / protected from accidental reopening
 
 - D1 — CLOSED_RECONCILED (ADR catalogue reconciliation rules accepted; does not accept any ADR).
-- GOV-01 — CLOSED as a historical Direct-to-main decision (PR #2 closed without merge); it is not the current policy. GOV-02/PR #14 is the current owner-authorized PR-only policy and awaits its required approving review before merge.
+- GOV-01 — CLOSED as a historical Direct-to-main decision (PR #2 closed without merge); it is not the current policy. GOV-02/PR #14 is the current owner-authorized PR-only policy ([GOV-02 owner decision](../governance/GIT_POLICY_RESOLUTION.md#سجل-gov-02-النافذ--2026-12-01)) and awaits its required approving review before merge.
 - D7 — Previously recorded as resolved in project history; preserve closure unless new evidence is found.
 - 289-Blob restoration investigation — previously closed with 289 exact matches, 0 differing, 0 missing; do not reopen absent contrary evidence.
 
