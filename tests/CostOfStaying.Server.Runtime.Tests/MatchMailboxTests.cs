@@ -41,7 +41,9 @@ namespace CostOfStaying.Server.Runtime.Tests
             Assert.That(mailbox.Complete(), Is.True);
             release.TrySetResult(true);
             await runner.WaitAsync(TimeSpan.FromSeconds(5));
+            await mailbox.ConsumerStopped.WaitAsync(TimeSpan.FromSeconds(5));
 
+            Assert.That(mailbox.IsConsumerStarted, Is.True);
             Assert.That(received, Is.EqualTo(new[] { 1, 2 }));
             Assert.That(mailbox.TryPost(4), Is.EqualTo(MailboxPostResult.Completed));
         }
@@ -106,6 +108,7 @@ namespace CostOfStaying.Server.Runtime.Tests
 
             cancellation.Cancel();
             Assert.ThrowsAsync<TaskCanceledException>(async () => await runner);
+            await mailbox.ConsumerStopped.WaitAsync(TimeSpan.FromSeconds(5));
 
             Assert.That(mailbox.PendingCount, Is.Zero);
             Assert.That(mailbox.TryPost(3), Is.EqualTo(MailboxPostResult.Completed));
