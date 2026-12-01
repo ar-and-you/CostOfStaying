@@ -140,9 +140,9 @@ namespace CostOfStaying.Server.Runtime
             {
                 // A cancelled or faulted consumer must not leave an apparently writable mailbox.
                 Complete();
-                while (_channel.Reader.TryRead(out QueuedMessage queued))
+                while (_channel.Reader.TryRead(out QueuedMessage? queued))
                 {
-                    queued.Lease?.Dispose();
+                    queued?.Lease?.Dispose();
                 }
                 _consumerStopped.TrySetResult(true);
             }
