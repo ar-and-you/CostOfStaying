@@ -20,10 +20,17 @@ namespace CostOfStaying.Core.Services
         {
         }
 
-        internal SessionCleanupService(SessionRegistry sessions, ReplayStateCoordinator replayState)
+        private SessionCleanupService(SessionRegistry sessions, ReplayStateCoordinator replayState)
         {
             _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
             _replayState = replayState ?? throw new ArgumentNullException(nameof(replayState));
+        }
+
+        internal static SessionCleanupService<TCommand> CreateCoordinated(
+            SessionRegistry sessions,
+            ReplayStateCoordinator replayState)
+        {
+            return new SessionCleanupService<TCommand>(sessions, replayState);
         }
 
         private SessionCleanupService(

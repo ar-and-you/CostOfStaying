@@ -173,9 +173,10 @@ namespace CostOfStaying.Core
                     nameof(connections));
             }
 
-            ISessionCleanupService<TCommand> inner = new SessionCleanupService<TCommand>(
-                sessions,
-                ReplayStateCoordinator.GetFor(sessions));
+            ISessionCleanupService<TCommand> inner =
+                SessionCleanupService<TCommand>.CreateCoordinated(
+                    sessions,
+                    ReplayStateCoordinator.GetFor(sessions));
             ISessionCleanupService<TCommand> service =
                 new ConnectionAwareSessionCleanupService<TCommand>(inner, connections);
             RegisterReplayQueue(sessions, queue);
