@@ -22,7 +22,6 @@ sys.path.insert(0, str(ROOT / "tools" / "balance_simulator"))
 
 from simulate import PRESETS, run_match
 
-
 SIMULATOR_VERSION = "0.2"
 RESULT_SCHEMA_VERSION = 1
 ARTIFACT_SCHEMA_VERSION = 1
