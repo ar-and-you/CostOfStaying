@@ -84,6 +84,36 @@ Agones يعالج دورة حياة Dedicated Game Servers وFleet allocation/au
 
 **القاعدة:** اختيار transport يتبع latency/reliability/packet model والعميل/المنصة، وليس شعبية المكتبة. لا نضيف واحدة قبل spike يقيس handshake، loss/reorder، payload caps، reconnect، وUnity compatibility عند اختيار المحرك.
 
+### 3.6 SetNet — مرشح .NET يحتاج تدقيق نضج وتوافق
+
+المصدر: مستودع SetNet ووثائقه الرسمية، بترخيص MIT.
+
+- يعلن دعم TCP وUDP وcombined transport، وreliable UDP، وWebSockets، وin-memory transport.
+- يوفّر وحدات اختيارية لـAuth/session/reconnect، rooms/lobbies، matchmaking، state sync، rate limiting، TLS/TCP، frame caps، bounded inbound queues، metrics، وUnity helper.
+- يعلن المستودع قياسات throughput خاصة به؛ هذه أرقام self-reported وليست benchmark مستقلاً أو ضماناً لأداء CostOfStaying.
+- يصف README استهداف المكتبة بـ. NET Standard 2.1، لكن التوافق الفعلي مع .NET 10 وUnity/IL2CPP يجب إثباته ببناء واختبارات في prototype.
+- مؤشرات المشروع الظاهرة وقت البحث: مستودع صغير نسبياً (96 commits و8 stars في لقطة GitHub التي جرى فحصها). لا تكفي هذه المؤشرات وحدها للحكم على الجودة، لكنها تمنع تصنيفه كخيار ناضج مثبت دون مراجعة source/tests/issues/releases.
+
+**الاستنتاج:** أقوى مرشح .NET شامل يستحق spike مقارنةً ببناء النقل داخلياً، لكنه لا يُعتمد قبل تدقيق license/dependencies/API stability/security tests/AOT support، وإعادة إنتاج benchmarks واختبارات flood/reconnect/backpressure. لا نضيف كل وحداته لمجرد توفرها.
+
+### 3.7 Riptide Networking — خيار transport منخفض المستوى
+
+المصدر: RiptideNetworking/Riptide، بترخيص MIT.
+
+- مكتبة C# خفيفة توفر UDP وTCP وSteam transport، وتترك تصميم الرسائل وتوقيت الإرسال للتطبيق.
+- لا ينبغي معاملتها كبديل لـmatch lifecycle أو authentication أو matchmaking أو persistence؛ هذه مسؤوليات Host/Backend.
+- سجل المستودع الظاهر: 479 commits؛ أحدث release ظاهر عند البحث v2.2.1 بتاريخ 2026-07-14. يجب تثبيت نسخة محددة وإعادة فحص التوافق قبل تجربة.
+- تصلح كمرشح transport إذا أثبتت اختبارات latency/loss/reorder وUnity compatibility حاجتنا لها، لا كاختيار افتراضي.
+
+### 3.8 مشروع RPG MMO .NET 10 — مرجع تكامل end-to-end لا مصدر نسخ
+
+المصدر: Cuvara/rpg-mmo-server.
+
+- يعرض تركيباً عملياً متعدد الخدمات: Unity client، gateway، C# .NET 10 authoritative game server، Nakama لخدمات الحسابات/الاقتصاد/الاجتماعيات، Redis، PostgreSQL، Docker وAgones.
+- يشرح فصل gateway عن اتصال اللعب المباشر، واستخدام join token، وإرسال client intent واستقبال server snapshots.
+- يحتوي بحسب README على smoke flow واختبارات تكامل ومقاييس مؤرخة ذاتياً؛ يجب إعادة تشغيلها وفحص scripts/workflows قبل اعتبارها دليلاً مستقلاً.
+- يصرح README بأن الترخيص Private / all rights reserved؛ لذلك هو مرجع معماري/اختباري فقط، وليس مصدراً لإعادة استخدام الكود أو نسخه إلى CostOfStaying.
+
 ## 4. معايير المقارنة المطلوبة في spike
 
 | المعيار | الاختبار المطلوب | معيار النجاح |
@@ -168,6 +198,11 @@ Agones يعالج دورة حياة Dedicated Game Servers وFleet allocation/au
 13. Multiplayer Networking Resources: https://github.com/Anamikeya/Multiplayer-Networking-Resources
 14. .NET game networking resource index: https://github.com/flyhex/Game-Networking-Resources
 15. Colyseus source: https://github.com/colyseus/colyseus
+16. SetNet source (MIT; candidate only): https://github.com/Povstalez/SetNet
+17. Riptide Networking source (MIT): https://github.com/RiptideNetworking/Riptide
+18. Riptide releases: https://github.com/RiptideNetworking/Riptide/releases
+19. Cuvara RPG MMO .NET 10 architecture reference (private license; do not copy): https://github.com/Cuvara/rpg-mmo-server
+20. Microsoft .NET Channels bounded queues/backpressure: https://learn.microsoft.com/en-us/dotnet/core/extensions/channels
 
 ## 8. ما لم يتم فعله بعد
 
