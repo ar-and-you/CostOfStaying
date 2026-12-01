@@ -172,6 +172,17 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
+        public void CreateCommandAdmissionService_RejectsUnboundQueue()
+        {
+            CoreComposition composition = CoreComposition.Create(new MatchId(1));
+            var sessions = composition.CreateSessionRegistry(4);
+            var unboundQueue = new CommandAdmissionQueue<string>(8, 4, 8);
+
+            Assert.Throws<System.ArgumentException>(() =>
+                composition.CreateCommandAdmissionService(sessions, unboundQueue));
+        }
+
+        [Test]
         public void CreateCommandAdmissionService_RejectsQueueOwnedByAnotherMatch()
         {
             CoreComposition first = CoreComposition.Create(new MatchId(1));
