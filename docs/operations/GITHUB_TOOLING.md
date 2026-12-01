@@ -207,8 +207,10 @@
 
 - PR #15 مبني فوق PR #14 لتفادي تكرار تغييرات توحيد الحوكمة وSDK. لا تنسب نتائجه إلى `main` قبل دمج السلسلة.
 - يحتوي الفرع على Gitleaks v3.0.0 مع `fetch-depth: 0`، وactionlint 1.7.12 مع تحقق SHA-256، وzizmor 1.33.1، وRuff 0.17.6.
-- فشل تشغيل Ruff السابق على PR #13 بسبب تنسيق سبعة ملفات؛ تمت إعادة تنسيق الملفات بواسطة Ruff 0.17.6، وتُنتظر نتائج إعادة التشغيل على SHA الجديد.
-- تشغيلات PR #13 السابقة نجحت فيها Gitleaks وactionlint وzizmor، لكنها لا تثبت نتيجة الفحوص على رأس PR #15.
+- PR #15 final head `83f5ab044fd230dc3637c920f1edab2b6a4ec471` passed all eight checks: Domain/Python, Core, Docs, Gitleaks full-history, actionlint, zizmor 1.33.1, Ruff 0.17.6, and Codacy. Earlier Ruff format/lint failures were fixed before this head; Codacy reports success.
+- PR #16 source head `9c99b98b19a1a8d173e0c66c511d13c81105c2e7` passed Core, Domain/Python, Docs, Gitleaks, actionlint, zizmor, and Codacy. F-004 is verified on that branch; no main merge has occurred.
+- PR #17 preflight head `21ece7e0789e696ef49315166eb8239a7e09fd96` passed Docs/Core/Domain/security checks and Codacy reported 0 new issues. A subsequent workflow-only commit enables stacked PR validation; checks on the newer head must be read separately.
 - Stryker.NET 5.1.0 يبقى إعداداً يدوياً خارج CI. لا توجد نتيجة mutation testing حتى يُشغّل فعلياً ويُراجع تقريره.
+- PR #14 head `66bba4e53a87053bbb7a9df39df678d08651b0cf` passed all nine checks, but GitHub rejected merge because at least one approving review from a write-access reviewer is required. This is a human merge gate, not a failing CI result.
 - لا تزال قراءة Dependabot/Code Scanning alerts غير متاحة؛ لم تُفعّل Dependabot security updates ولم تتغير إعدادات الحماية أو الصلاحيات.
 
