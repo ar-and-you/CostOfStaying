@@ -43,7 +43,7 @@ This is not a stop to read-only audit work or preparation of approval artifacts.
 
 ## Purpose and interpretation
 
-The 19 historical reports in this folder preserve a read-only snapshot of the repository at the stated historical baseline. Statements such as “main is unprotected”, “Domain tests target .NET 8”, and “Direct-to-main is the active policy” describe that snapshot only. They are not current-state assertions.
+The 10 baseline reports in this folder preserve a read-only snapshot of the repository at the stated historical baseline; the other 9 documents record execution controls and plans derived from that audit. Statements such as “main is unprotected”, “Domain tests target .NET 8”, and “Direct-to-main is the active policy” describe that snapshot only. They are not current-state assertions.
 
 This addendum supersedes the *current-state interpretation* of those reports without rewriting their historical evidence. Use this file together with the live repository and the exact-SHA CI records below. A successful check on a PR branch does not mean the change has reached `main`.
 

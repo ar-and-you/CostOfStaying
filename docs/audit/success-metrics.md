@@ -11,7 +11,7 @@
 
 | Area | Measurable criterion | Evidence |
 |---|---|---|
-| Repository baseline | All 19 historical Phase 0 reports exist (10 baseline reports + 9 execution-control documents) and reference the same baseline SHA | File inventory and commit SHA |
+| Repository baseline | All 19 historical Phase 0 documents exist (10 baseline reports anchored to one SHA + 9 execution-control documents derived from those findings) | File inventory and commit SHA |
 | Findings review | 100% of listed findings have a classification and evidence pointer or explicit Evidence Missing | findings-review.md |
 | Findings approval | 100% have an owner disposition before implementation; TBD is not closure | findings-approval.md |
 | Work register | 100% of executable work items link to a finding, priority, risk, acceptance criteria and rollback | approved-work-items.md |
@@ -75,7 +75,7 @@ The numeric values in Phases 6 and 7 are measurable proposals, not yet approved 
 
 ## Current-state follow-up — 2026-12-01
 
-- The 19 historical reports are now indexed; the current-state addendum is embedded in `baseline-summary.md` to keep the audit PR within the 20-file change budget.
+- The 19 historical Phase 0 documents are now indexed (10 baseline reports plus 9 execution-control documents); the current-state addendum is embedded in `baseline-summary.md` to keep the audit PR within the 20-file change budget.
 - Main branch protection is enforced in practice: direct update rejected for 3/3 required checks; PR #14 merge requires at least one approving review from a write-access reviewer. Exact rule details remain unreadable (403).
 - The .NET 10 baseline, security/Ruff checks on PR #15, and Core MatchId isolation on PR #16 have passed exact-SHA CI on their respective PR branches; none of those branch results should be reported as main until merged.
 - Phase 0.99 remains NO-GO for broad production rollout because independent backup/restore evidence, product decisions, and remaining security/dependency visibility are incomplete. This does not revoke the owner's bounded P3–P6 remediation authorization.
