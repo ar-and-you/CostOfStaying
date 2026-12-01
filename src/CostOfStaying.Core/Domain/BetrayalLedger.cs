@@ -53,9 +53,15 @@ namespace CostOfStaying.Core.Domain
     /// </summary>
     public sealed class BetrayalLedger : IBetrayalLedger
     {
-        internal BetrayalLedger()
+        internal BetrayalLedger(MatchId matchId)
         {
+            if (!matchId.IsValid)
+                throw new ArgumentException("Match identity must be non-zero.", nameof(matchId));
+
+            MatchId = matchId;
         }
+
+        public MatchId MatchId { get; }
 
         private readonly Dictionary<EventSequenceId, BetrayalEvent> _events =
             new Dictionary<EventSequenceId, BetrayalEvent>();

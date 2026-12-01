@@ -5,6 +5,7 @@ namespace CostOfStaying.Core.Domain
 
     /// <summary>
     /// Bounded FIFO for trusted server-side command envelopes.
+    /// Match-created queues are bound to exactly one MatchId.
     /// Single-writer/server-serialized; gameplay validation occurs after dequeue.
     /// </summary>
     public sealed class CommandAdmissionQueue<TCommand>
@@ -16,14 +17,30 @@ namespace CostOfStaying.Core.Domain
             ulong maximumSequenceJump,
             int maximumTrackedSessions,
             int capacity)
+            : this(default, maximumSequenceJump, maximumTrackedSessions, capacity)
+        {
+        }
+
+        internal CommandAdmissionQueue(
+            MatchId matchId,
+            ulong maximumSequenceJump,
+            int maximumTrackedSessions,
+            int capacity)
         {
             if (capacity <= 0)
                 throw new System.ArgumentOutOfRangeException(nameof(capacity), "Queue capacity must be positive.");
 
+            MatchId = matchId;
             _sequenceTracker = new CommandSequenceTracker(maximumSequenceJump, maximumTrackedSessions);
             _pending = new Queue<CommandEnvelope<TCommand>>(capacity);
             Capacity = capacity;
         }
+
+        /// <summary>
+        /// Match scope assigned by CoreComposition. Default means an unbound queue
+        /// created only for isolated low-level tests; it cannot enter a composition pipeline.
+        /// </summary>
+        public MatchId MatchId { get; }
 
         public int Capacity { get; }
         public int PendingCount => _pending.Count;
