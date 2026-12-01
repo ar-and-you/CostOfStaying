@@ -1,8 +1,6 @@
 # فهرس وثائق CostOfStaying
 
-هذا الفهرس يوجّه إلى الملفات الموجودة في `main`. يوضح `README.md` حالة المشروع المختصرة، ويحدد
-`CONTRIBUTING.md` و`AGENTS.md` طريقة العمل. يحتفظ `ROADMAP.md` بأولويات التنفيذ. المشروع في مرحلة ما
-قبل الإنتاج؛ وجود وثيقة أو كود لا يعني اعتماد قاعدة لعب أو قرار معماري.
+هذا الفهرس يوجّه إلى الملفات الموجودة في `main`. يوضح `README.md` حالة المشروع المختصرة، ويحدد `CONTRIBUTING.md` و`AGENTS.md` طريقة العمل. يحتفظ `ROADMAP.md` بأولويات التنفيذ. المشروع في مرحلة ما قبل الإنتاج؛ وجود وثيقة أو كود لا يعني اعتماد قاعدة لعب أو قرار معماري.
 
 ## الحوكمة والسياسات
 
@@ -13,10 +11,8 @@
 - [ضبط الوثائق والفهرسة](governance/DOCUMENT_CONTROL.md)
 - [التحكم في التغيير والاعتماد](governance/CHANGE_CONTROL.md)
 - [سياسة Git والدمج](governance/GIT_AND_MERGE_POLICY.md)
-- [سجل قرارات سياسة Git: GOV-01 التاريخي وGOV-02 النافذ](governance/GIT_POLICY_RESOLUTION.md) — فروع
-  عمل وPull Requests إلى `main` المحمي؛ GOV-01 محفوظ كسجل تاريخي مستبدل.
-- [حزمة تدقيق خط الأساس التاريخي Phase 0 وملحق الحالة الحالية](audit/baseline-summary.md) — 19 وثيقة
-  (10 تقارير baseline و9 وثائق ضبط تنفيذ)؛ يتضمن الملخص فهرس الروابط وقرارات المعالجة.
+- [سجل قرارات سياسة Git: GOV-01 التاريخي وGOV-02 النافذ](governance/GIT_POLICY_RESOLUTION.md) — فروع عمل وPull Requests إلى `main` المحمي؛ GOV-01 محفوظ كسجل تاريخي مستبدل.
+- [حزمة تدقيق خط الأساس التاريخي Phase 0 وملحق الحالة الحالية](audit/baseline-summary.md) — 19 وثيقة (10 تقارير baseline و9 وثائق ضبط تنفيذ)؛ يتضمن الملخص فهرس الروابط وقرارات المعالجة.
 - [حالات العمل ومعايير الأدلة](governance/STATUS_AND_EVIDENCE.md)
 - [سجل القرارات المفتوحة وبوابات الاعتماد](governance/OPEN_DECISION_REGISTER.md)
 - [سياسة الوكلاء والأتمتة](governance/AI_AND_AUTOMATION_POLICY.md)
@@ -25,8 +21,7 @@
 - [سجل مصالحة الإصلاح — 2026-11-26](operations/RECONCILIATION_2026-11-26.md)
 - [تتبع المتطلبات وحدود التحقق](traceability/REQUIREMENTS_TRACEABILITY.md)
 
-تسري السياسات الإجرائية التي يسجلها `POLICY_REGISTER.md` ضمن نطاقها اعتباراً من إدخالها إلى `main`.
-لا تعتمد هذه السياسات قرارات اللعب أو المعمارية المفتوحة.
+تسري السياسات الإجرائية التي يسجلها `POLICY_REGISTER.md` ضمن نطاقها اعتباراً من إدخالها إلى `main`. لا تعتمد هذه السياسات قرارات اللعب أو المعمارية المفتوحة.
 
 ## تشغيل الذكاء الاصطناعي والوكلاء
 
@@ -36,8 +31,7 @@
 - [بروتوكول تقييم النماذج والوكلاء](ai/AI_MODEL_EVALUATION_PROTOCOL.md)
 - [سلسلة الأدوات والحزم](ai/AI_TOOLCHAIN_RECOMMENDATIONS.md)
 
-هذه الوثائق لا تثبت اتصال مزود خارجي أو توفر نموذج/خطة أو اعتماد أداة مدفوعة. لا تُمنح صلاحيات
-الكتابة أو التنفيذ أو العمليات البعيدة تلقائياً.
+هذه الوثائق لا تثبت اتصال مزود خارجي أو توفر نموذج/خطة أو اعتماد أداة مدفوعة. لا تُمنح صلاحيات الكتابة أو التنفيذ أو العمليات البعيدة تلقائياً.
 
 ## ميثاق وتصميم اللعبة
 
@@ -48,8 +42,7 @@
 - [المصطلحات](GLOSSARY.md)
 - [أنظمة اللعب](systems/)
 
-قواعد اللعبة في حالة `PROPOSED FOR PLAYTEST`. تفاصيل النتائج الحدية والاتصال ودورة حياة اللاعب ما
-زالت بحاجة إلى قرار مالك؛ لا تُستنتج الموافقة من كود أو ملف تاريخي.
+قواعد اللعبة في حالة `PROPOSED FOR PLAYTEST`. تفاصيل النتائج الحدية والاتصال ودورة حياة اللاعب ما زالت بحاجة إلى قرار مالك؛ لا تُستنتج الموافقة من كود أو ملف تاريخي.
 
 ## المعمارية والقرارات
 
@@ -62,49 +55,30 @@
 - [تخطيط المستودع — مسودة غير ملزمة](architecture/REPO_LAYOUT.md)
 - [فهرس ADR وقواعد القبول](adr/README.md)
 - [قالب ADR](adr/ADR_TEMPLATE.md)
-- [F-003 — سياسة الاحتفاظ وحدود الذاكرة وإعادة التشغيل](decisions/F-003_RETENTION_POLICY.md) —
-  Proposed؛ مكملة لـD-04 ولا تعتمد eviction أو مدد احتفاظ.
-- [D2 — عقد التوافق بين Domain وCore](decisions/D2_DOMAIN_CORE_CONTRACT.md) — Proposed؛ توثق الفروق
-  دون اعتماد تحويلات.
-- [D-03 — تغليف مجموعات Domain العامة وخطة التوافق](decisions/D-03_DOMAIN_ENCAPSULATION.md) —
-  Proposed؛ لا تغيير API.
-- [D7 — الخصوصية والموافقة والاحتفاظ والحذف](decisions/D7_PRIVACY_POLICY.md) — Proposed؛ بنود المالك
-  والخصوصية/القانون مفتوحة.
-- [D8 — بروتوكول اختبار اللعب البشري](decisions/D8_HUMAN_PLAYTEST_PROTOCOL.md) — Proposed؛ لا جلسات
-  بشرية قبل اعتماد المالك والتحقق التقني من الموافقة والحذف.
-- [المرحلة 71 — تطبيع فهرس ADR والمرشحات
-  المتعارضة](operations/ARCHIVE_RECONCILIATION_STAGE71_ADR_CATALOGUE_NORMALIZATION_2026-11-27.md)
-- [المرحلة 72 — جرد الاعتماديات وجاهزية
-  Dependabot](operations/ARCHIVE_RECONCILIATION_STAGE72_DEPENDABOT_DEPENDENCY_READINESS_2026-11-27.md)
-- [المرحلة 73 — تدقيق تاريخ Git للأسرار وحدود
-  التنفيذ](operations/ARCHIVE_RECONCILIATION_STAGE73_GIT_HISTORY_SECRET_SCAN_BLOCKER_2026-11-27.md)
-- [المرحلة 74 — التحقق النهائي من CI وربط النتائج بـ
-  SHA](operations/ARCHIVE_RECONCILIATION_STAGE74_FINAL_CI_SHA_VERIFICATION_2026-11-27.md)
-- [المرحلة 75 — دمج smoke test لمحاكاة اللعب وأدوات Audit في
-  CI](operations/ARCHIVE_RECONCILIATION_STAGE75_PLAYTEST_AUDIT_CI_INTEGRATION_2026-11-27.md)
-- [المرحلة 76 — إعادة فحص بوابات الأمن وصلاحيات
-  المستودع](operations/ARCHIVE_RECONCILIATION_STAGE76_SECURITY_POSTURE_RECHECK_2026-11-27.md)
-- [المرحلة 77 — تجهيز التقاط أدلة اختبار اللعب
-  البشري](operations/ARCHIVE_RECONCILIATION_STAGE77_HUMAN_PLAYTEST_EVIDENCE_2026-11-27.md)
-- [المرحلة 78 — حدود الثقة الأساسية
-  لـCore](operations/ARCHIVE_RECONCILIATION_STAGE78_CORE_TRUST_BOUNDARIES_2026-11-27.md) — تقرير
-  baseline؛ قرارات المنتج ما زالت مفتوحة.
-- [بيان متابعة 2026-11-28](operations/FOLLOWUP_MANIFEST_2026-11-28.md) — بصمات ملفات هذه الحزمة
-  وأدلة CI المؤرخة.
+- [F-003 — سياسة الاحتفاظ وحدود الذاكرة وإعادة التشغيل](decisions/F-003_RETENTION_POLICY.md) — Proposed؛ مكملة لـD-04 ولا تعتمد eviction أو مدد احتفاظ.
+- [D2 — عقد التوافق بين Domain وCore](decisions/D2_DOMAIN_CORE_CONTRACT.md) — Proposed؛ توثق الفروق دون اعتماد تحويلات.
+- [D-03 — تغليف مجموعات Domain العامة وخطة التوافق](decisions/D-03_DOMAIN_ENCAPSULATION.md) — Proposed؛ لا تغيير API.
+- [D7 — الخصوصية والموافقة والاحتفاظ والحذف](decisions/D7_PRIVACY_POLICY.md) — Proposed؛ بنود المالك والخصوصية/القانون مفتوحة.
+- [D8 — بروتوكول اختبار اللعب البشري](decisions/D8_HUMAN_PLAYTEST_PROTOCOL.md) — Proposed؛ لا جلسات بشرية قبل اعتماد المالك والتحقق التقني من الموافقة والحذف.
+- [المرحلة 71 — تطبيع فهرس ADR والمرشحات المتعارضة](operations/ARCHIVE_RECONCILIATION_STAGE71_ADR_CATALOGUE_NORMALIZATION_2026-11-27.md)
+- [المرحلة 72 — جرد الاعتماديات وجاهزية Dependabot](operations/ARCHIVE_RECONCILIATION_STAGE72_DEPENDABOT_DEPENDENCY_READINESS_2026-11-27.md)
+- [المرحلة 73 — تدقيق تاريخ Git للأسرار وحدود التنفيذ](operations/ARCHIVE_RECONCILIATION_STAGE73_GIT_HISTORY_SECRET_SCAN_BLOCKER_2026-11-27.md)
+- [المرحلة 74 — التحقق النهائي من CI وربط النتائج بـ SHA](operations/ARCHIVE_RECONCILIATION_STAGE74_FINAL_CI_SHA_VERIFICATION_2026-11-27.md)
+- [المرحلة 75 — دمج smoke test لمحاكاة اللعب وأدوات Audit في CI](operations/ARCHIVE_RECONCILIATION_STAGE75_PLAYTEST_AUDIT_CI_INTEGRATION_2026-11-27.md)
+- [المرحلة 76 — إعادة فحص بوابات الأمن وصلاحيات المستودع](operations/ARCHIVE_RECONCILIATION_STAGE76_SECURITY_POSTURE_RECHECK_2026-11-27.md)
+- [المرحلة 77 — تجهيز التقاط أدلة اختبار اللعب البشري](operations/ARCHIVE_RECONCILIATION_STAGE77_HUMAN_PLAYTEST_EVIDENCE_2026-11-27.md)
+- [المرحلة 78 — حدود الثقة الأساسية لـCore](operations/ARCHIVE_RECONCILIATION_STAGE78_CORE_TRUST_BOUNDARIES_2026-11-27.md) — تقرير baseline؛ قرارات المنتج ما زالت مفتوحة.
+- [بيان متابعة 2026-11-28](operations/FOLLOWUP_MANIFEST_2026-11-28.md) — بصمات ملفات هذه الحزمة وأدلة CI المؤرخة.
 
 لا يحتوي `main` حالياً سجلات ADR مقبولة. القالب والفهرس لا يشكلان بحد ذاتهما قراراً معمارياً.
 
 ## أدلة F-001 وقرارات التفويض
 
-- [F-001 — كتالوج أوامر Gameplay المقترح](decisions/F-001_COMMAND_CATALOG.md) — Proposed؛ بانتظار
-  موافقة مالك المنتج، ولا يجيز تنفيذ Policies/Handlers.
-- [F-001 — جرد أوامر Gameplay والسياسات ومصانع admission](evidence/F-001_INVENTORY.md) — Draft؛ جرد
-  المصدر على SHA المرجعي.
-- [F-001 — نموذج تهديد أوامر Gameplay والتفويض](evidence/F-001_THREAT_MODEL.md) — Draft؛ الجهات
-  الفاعلة وسيناريوهات الرفض المطلوبة.
+- [F-001 — كتالوج أوامر Gameplay المقترح](decisions/F-001_COMMAND_CATALOG.md) — Proposed؛ بانتظار موافقة مالك المنتج، ولا يجيز تنفيذ Policies/Handlers.
+- [F-001 — جرد أوامر Gameplay والسياسات ومصانع admission](evidence/F-001_INVENTORY.md) — Draft؛ جرد المصدر على SHA المرجعي.
+- [F-001 — نموذج تهديد أوامر Gameplay والتفويض](evidence/F-001_THREAT_MODEL.md) — Draft؛ الجهات الفاعلة وسيناريوهات الرفض المطلوبة.
 
-لا يحتوي هذا الفهرس على كتالوج أوامر معتمد؛ موافقة مالك المنتج بوابة منفصلة قبل تنفيذ Policies أو
-Handlers.
+لا يحتوي هذا الفهرس على كتالوج أوامر معتمد؛ موافقة مالك المنتج بوابة منفصلة قبل تنفيذ Policies أو Handlers.
 
 
 ## الجودة والتحقق
@@ -112,15 +86,10 @@ Handlers.
 - [استراتيجية الاختبارات](quality/TEST_STRATEGY.md)
 - [مصفوفة CI الفعلية](quality/CI_MATRIX.md) — مطابقة لملفات Workflows المتتبعة على SHA اللقطة.
 - [خطة تكافؤ Python وC#](quality/PARITY_PLAN.md) — Planned؛ لا يوجد تكافؤ مباشر مثبت حالياً.
-- [تدقيق ما قبل بوابة التكافؤ Python ↔ C# —
-  2026-11-30](quality/PYTHON_CSHARP_PARITY_AUDIT_2026-11-30.md) — PRE-FLIGHT / NO-GO؛ التنفيذ مشروط
-  بقرار المالك، وإذا اختير مسار التكافؤ فـC# Domain هو مصدر expected snapshots.
-- [تدقيق ما قبل حتمية محاكاة اللعب —
-  2026-11-30](quality/PLAYTEST_DETERMINISM_PREFLIGHT_2026-11-30.md) — مراجعة ساكنة لقابلية إعادة
-  الإنتاج؛ لا تثبت runtime determinism أو human playtest.
+- [تدقيق ما قبل بوابة التكافؤ Python ↔ C# — 2026-11-30](quality/PYTHON_CSHARP_PARITY_AUDIT_2026-11-30.md) — PRE-FLIGHT / NO-GO؛ التنفيذ مشروط بقرار المالك، وإذا اختير مسار التكافؤ فـC# Domain هو مصدر expected snapshots.
+- [تدقيق ما قبل حتمية محاكاة اللعب — 2026-11-30](quality/PLAYTEST_DETERMINISM_PREFLIGHT_2026-11-30.md) — مراجعة ساكنة لقابلية إعادة الإنتاج؛ لا تثبت runtime determinism أو human playtest.
 - [مراجعة عيوب Domain والإصلاحات — 2026-11-25](quality/DOMAIN_DEFECT_REVIEW_2026-11-25.md)
-- [مصالحة تقرير الفحص العميق الأرشيفي مع المصدر الحي —
-  2026-11-26](quality/DEEP_AUDIT_ARCHIVE_CROSSCHECK_2026-11-26.md)
+- [مصالحة تقرير الفحص العميق الأرشيفي مع المصدر الحي — 2026-11-26](quality/DEEP_AUDIT_ARCHIVE_CROSSCHECK_2026-11-26.md)
 - [خطة اختبار اللعب البشري](quality/PLAYTEST_PLAN.md)
 - [نموذج توثيق أدلة جلسة اللعب البشرية](quality/PLAYTEST_EVIDENCE_TEMPLATE.md)
 - [مراجعة مخاطر التوازن](quality/BALANCE_RISK_REVIEW.md)
@@ -132,8 +101,7 @@ Handlers.
 - [نتائج التحقق التاريخية 2026-11-21](quality/VERIFICATION_SCOPE_NOTE_2026-11-21.md)
 - [سجل تحقق 2026-11-20 التاريخي](quality/VERIFICATION_2026-11-20.md)
 
-اختبار `test_parity.py` يتحقق من محاكي Python فقط. وتشغيلات `run_sessions.py` محاكاة آلية لا تحل محل
-جلسات اللعب البشرية. كل نتيجة تحقق مقيدة بالـSHA والبيئة والتشغيل الذي أنتجها.
+اختبار `test_parity.py` يتحقق من محاكي Python فقط. وتشغيلات `run_sessions.py` محاكاة آلية لا تحل محل جلسات اللعب البشرية. كل نتيجة تحقق مقيدة بالـSHA والبيئة والتشغيل الذي أنتجها.
 
 ## الأمن والخصوصية
 
@@ -146,150 +114,82 @@ Handlers.
 - [خصوصية البيانات — توجيه مقترح](security/DATA_PRIVACY.md)
 - [الاستجابة للحوادث — خطة مقترحة](security/INCIDENT_RESPONSE.md)
 
-قراءة قوائم تنبيهات Dependabot وCode Scanning تعذرت بصلاحيات API في الفحص المؤرخ؛ لا يثبت ذلك غياب
-التنبيهات أو خلوها. لا توجد في هذه الوثائق قناة إفصاح أو SLA مؤكدة ما لم تُحدّد وتُعتمد صراحةً.
+قراءة قوائم تنبيهات Dependabot وCode Scanning تعذرت بصلاحيات API في الفحص المؤرخ؛ لا يثبت ذلك غياب التنبيهات أو خلوها. لا توجد في هذه الوثائق قناة إفصاح أو SLA مؤكدة ما لم تُحدّد وتُعتمد صراحةً.
 
 ## التشغيل والتكامل
 
 - [المصالحة مع المستودع الحي](operations/RECONCILIATION_2026-11-21.md)
 - [مصالحة التوثيق والحوكمة — 2026-11-25](operations/RECONCILIATION_2026-11-25.md)
 - [سجل إصلاح التوثيق والحوكمة — 2026-11-26](operations/RECONCILIATION_2026-11-26.md)
-- [تقرير مصالحة الأرشيفات المرفوعة وخطة التحقيق —
-  2026-11-26](operations/ARCHIVE_RECONCILIATION_2026-11-26.md)
-- [المرحلة 8: مصالحة MASTER UNIFIED —
-  2026-11-26](operations/ARCHIVE_RECONCILIATION_STAGE8_MASTER_UNIFIED_2026-11-26.md)
-- [تقدم المصالحة على مستوى الملفات —
-  2026-11-26](operations/FILE_LEVEL_RECONCILIATION_PROGRESS_2026-11-26.md)
-- [استكمال مصالحة الأرشيفات — المراحل
-  5–7](operations/ARCHIVE_RECONCILIATION_STAGES_5_7_2026-11-26.md)
+- [تقرير مصالحة الأرشيفات المرفوعة وخطة التحقيق — 2026-11-26](operations/ARCHIVE_RECONCILIATION_2026-11-26.md)
+- [المرحلة 8: مصالحة MASTER UNIFIED — 2026-11-26](operations/ARCHIVE_RECONCILIATION_STAGE8_MASTER_UNIFIED_2026-11-26.md)
+- [تقدم المصالحة على مستوى الملفات — 2026-11-26](operations/FILE_LEVEL_RECONCILIATION_PROGRESS_2026-11-26.md)
+- [استكمال مصالحة الأرشيفات — المراحل 5–7](operations/ARCHIVE_RECONCILIATION_STAGES_5_7_2026-11-26.md)
 - [تصحيح تداخل جرد الأرشيفات — 2026-11-26](operations/ARCHIVE_INVENTORY_CORRECTION_2026-11-26.md)
 - [تحقق CI وCodeQL على SHA c8250e7 — 2026-11-26](operations/CI_RECONCILIATION_C8250E7_2026-11-26.md)
-- [المرحلة 9 — مصالحة MASTER UNIFIED مع main الحالي —
-  2026-11-26](operations/ARCHIVE_RECONCILIATION_STAGE9_MASTER_UNIFIED_LIVE_CROSSCHECK_2026-11-26.md)
-- [المرحلة 10 — جرد حزمة FINAL-verified والتحقق من manifest —
-  2026-11-26](operations/ARCHIVE_RECONCILIATION_STAGE10_FINAL_VERIFIED_INVENTORY_2026-11-26.md)
-- [المرحلة 11 — تدقيق حزمة FINAL-upload-package وتحذير تعليمات الرفع القديمة —
-  2026-11-26](operations/ARCHIVE_RECONCILIATION_STAGE11_FINAL_UPLOAD_PACKAGE_2026-11-26.md)
-- [المرحلة 12 — تدقيق AI Documentation Toolkit وتصنيف النسخ القديمة —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE12_AI_TOOLKIT_CLEANUP_2026-11-27.md)
-- [المرحلة 13 — جرد CostOfStaying.zip ومصالحة مراجع الحزمة —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE13_COSTOFSTAYING_ZIP_2026-11-27.md)
-- [المرحلة 14 — تحقق تحليل.zip وتصنيف حزمة المرحلة الأولى —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE14_TAHLIL_ZIP_2026-11-27.md)
-- [المرحلة 15 — جرد ملفات لعبة.zip والتحقق من عدم تكرار الفهرس —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE15_GAME_ARCHIVE_2026-11-27.md)
-- [المرحلة 16 — إعادة بناء جرد main الحي عند رأس 27 نوفمبر —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE16_LIVE_MAIN_SNAPSHOT_2026-11-27.md)
-- [المرحلة 17 — مطابقة Git blob لعينة من الأرشيف مع main —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE17_ARCHIVE_LIVE_BLOB_CROSSWALK_2026-11-27.md)
-- [المرحلة 18 — مطابقة Git blob لملفات الاختبارات مع الأرشيف —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE18_TESTS_BLOB_CROSSWALK_2026-11-27.md)
-- [المرحلة 19 — جرد مسارات المصدر الأرشيفية القديمة وتعدد نسخ المشاريع —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE19_SOURCE_BLOB_CROSSWALK_2026-11-27.md)
-- [المرحلة 20 — تقاطع مسارات الوثائق الأرشيفية مع main —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE20_DOCS_PATH_CROSSWALK_2026-11-27.md)
-- [المرحلة 21 — مطابقة Git blob للوثائق المشتركة مع الأرشيف —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE21_DOCS_BLOB_CROSSWALK_2026-11-27.md)
-- [المرحلة 22 — مصالحة حوكمة الأرشيف وقرارات ADR المتنافسة —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE22_GOVERNANCE_ADR_TRIAGE_2026-11-27.md)
-- [المرحلة 23 — فرز تقارير التدقيق والتحقق الأرشيفية —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE23_AUDIT_EVIDENCE_TRIAGE_2026-11-27.md)
-- [المرحلة 24 — مصالحة سجلات محاكاة اللعب الأرشيفية —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE24_SIMULATED_PLAYTEST_TRIAGE_2026-11-27.md)
-- [المرحلة 25 — فرز خطط التنفيذ والمعمارية وحزم الرفع التاريخية —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE25_ROADMAP_ARCHITECTURE_TRIAGE_2026-11-27.md)
-- [المرحلة 26 — مصالحة ملفات الأرشيف التاريخية ولقطات المستودع القديمة —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE26_LEGACY_ARCHIVE_TRIAGE_2026-11-27.md)
-- [المرحلة 27 — مطابقة أدوات المشروع وفرز الأدوات الأرشيفية —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE27_TOOLS_CROSSWALK_2026-11-27.md)
-- [المرحلة 28 — مطابقة إعدادات GitHub وWorkflows الأرشيفية —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE28_GITHUB_CONFIG_CROSSWALK_2026-11-27.md)
-- [المرحلة 29 — مطابقة ملفات الجذر وإعدادات البناء العامة —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE29_ROOT_CONFIG_CROSSWALK_2026-11-27.md)
-- [المرحلة 30 — مراجعة دلالية لاختبارات Core القديمة الأرشيفية —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE30_LEGACY_TEST_COVERAGE_2026-11-27.md)
-- [المرحلة 31 — إغلاق مطابقة محتوى ملفات المصدر مع الأرشيف —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE31_SOURCE_FULL_BLOB_CROSSWALK_2026-11-27.md)
-- [المرحلة 32 — مراجعة فروق محتوى اختبارات Domain الأرشيفية —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE32_DOMAIN_TEST_SEMANTIC_CROSSWALK_2026-11-27.md)
-- [المرحلة 33 — مصفوفة المصالحة الشاملة للمسارات الأرشيفية مع main —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE33_GLOBAL_PATH_CROSSWALK_2026-11-27.md)
-- [المرحلة 34 — استخراج ضوابط CI الناضجة من الأرشيف ومقارنتها بالـWorkflows الحية —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE34_CI_GUARDRAILS_SALVAGE_2026-11-27.md)
-- [المرحلة 35 — مصالحة متطلبات التتبع الأرشيفية مع خريطة المتطلبات الحية —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE35_REQUIREMENT_TRACEABILITY_SALVAGE_2026-11-27.md)
-- [المرحلة 36 — مراجعة salvage لوثائق الأمن والخصوصية الأرشيفية —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE36_SECURITY_DOCS_SALVAGE_2026-11-27.md)
-- [المرحلة 37 — مراجعة salvage لوثائق الجودة والأداء واللعب الأرشيفية —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE37_QUALITY_DOCS_SALVAGE_2026-11-27.md)
-- [المرحلة 38 — مراجعة salvage لوثائق المعمارية والشبكة الأرشيفية —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE38_ARCHITECTURE_DOCS_SALVAGE_2026-11-27.md)
-- [المرحلة 39 — مراجعة salvage لوثائق أنظمة اللعب الأرشيفية —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE39_GAME_SYSTEMS_SALVAGE_2026-11-27.md)
-- [المرحلة 40 — تدقيق أصل الاستيراد وملف IMPORT_MANIFEST التاريخي —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE40_IMPORT_PROVENANCE_REVIEW_2026-11-27.md)
-- [المرحلة 41 — سجل موحد لمرشحات الاستفادة من الأرشيف —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE41_SALVAGE_CANDIDATE_REGISTER_2026-11-27.md)
-- [المرحلة 42 — إصلاح RequestId الفارغ في Suffering Transfer —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE42_TRANSFER_REQUEST_ID_FIX_2026-11-27.md)
-- [المرحلة 43 — تصحيح اختبار RequestId وتدقيق حدود الثقة للمسافة —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE43_TRANSFER_FIXTURE_AND_TRUST_BOUNDARY_2026-11-27.md)
-- [المرحلة 44 — مطابقة أجسام الاختبارات وAssertions لملفات Domain الخمسة —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE44_DOMAIN_TEST_BODY_ASSERTION_CROSSWALK_2026-11-27.md)
-- [المرحلة 45 — مراجعة أجسام اختبارات Core القديمة مقابل Domain الحي —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE45_LEGACY_CORE_TEST_BODY_CROSSWALK_2026-11-27.md)
-- [المرحلة 46 — مراجعة أدوات الأرشيف غير الموجودة في main —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE46_LEGACY_TOOLING_SALVAGE_2026-11-27.md)
-- [المرحلة 47 — مراجعة إعدادات GitHub والقوالب الأرشيفية —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE47_GITHUB_CONFIG_TEMPLATES_SALVAGE_2026-11-27.md)
-- [المرحلة 48 — إغلاق فجوة تصويت Spirit وتقوية اختبارات النقل —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE48_SPIRIT_AND_TRANSFER_TEST_STRENGTHENING_2026-11-27.md)
-- [المرحلة 49 — إغلاق تقاطع مسارات الوثائق الأرشيفية وتصنيف جميع المسارات غير الحية —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE49_DOCS_ARCHIVE_ONLY_COVERAGE_2026-11-27.md)
-- [المرحلة 50 — مصفوفة إغلاق المسارات الأرشيفية غير المنقولة على مستوى المستودع —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE50_GLOBAL_ARCHIVE_PATH_CLOSURE_2026-11-27.md)
-- [المرحلة 51 — مصالحة ميثاق وتصميم وقواعد اللعبة والمسرد —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE51_GAME_DESIGN_GLOSSARY_SALVAGE_2026-11-27.md)
-- [المرحلة 52 — إضافة فحوص ثابتة لسلامة GitHub Actions —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE52_WORKFLOW_HYGIENE_TESTS_2026-11-27.md)
-- [المرحلة 53 — تحديث سجل الأدلة التشغيلية والتحقق على SHA حديث —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE53_CURRENT_SHA_CI_EVIDENCE_2026-11-27.md)
-- [المرحلة 54 — قراءة إعدادات حماية GitHub وحدود صلاحيات التكامل —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE54_GITHUB_SETTINGS_READONLY_2026-11-27.md)
-- [المرحلة 55 — تدقيق قابلية تعديل حالة Domain وحدود الاحتفاظ —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE55_DOMAIN_MUTABILITY_RETENTION_REVIEW_2026-11-27.md)
-- [المرحلة 56 — توضيح دلالات التصويت وCollapse catch-up —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE56_VOTE_COLLAPSE_SEMANTICS_2026-11-27.md)
-- [المرحلة 57 — تصحيح تعليقات حدود الثقة والساعة والأحداث في Domain —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE57_DOMAIN_TRUST_BOUNDARY_DOCS_2026-11-27.md)
-- [المرحلة 58 — مصفوفة توافق Domain/Core قبل أي ترحيل —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE58_DOMAIN_CORE_COMPATIBILITY_MATRIX_2026-11-27.md)
-- [المرحلة 59 — إنشاء سجل مركزي للقرارات المفتوحة وبوابات الاعتماد —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE59_OPEN_DECISION_REGISTER_2026-11-27.md)
-- [المرحلة 60 — مطابقة عقود ADR الأرشيفية 008–020 مع Core الحي —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE60_LEGACY_CORE_ADR_COVERAGE_2026-11-27.md)
-- [المرحلة 61 — مراجعة backpressure وتنظيف جلسات Core —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE61_CORE_QUEUE_CLEANUP_REVIEW_2026-11-27.md)
-- [المرحلة 62 — تقوية اختبارات فشل التفويض والتحقق بعد dequeue —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE62_FAIL_CLOSED_DEQUEUE_TESTS_2026-11-27.md)
-- [المرحلة 63 — تحديث أدلة CI بعد اختبارات post-dequeue —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE63_CI_EVIDENCE_REFRESH_2026-11-27.md)
-- [المرحلة 64 — مراجعة حدود السعة والاحتفاظ في Core —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE64_CORE_CAPACITY_RETENTION_REVIEW_2026-11-27.md)
-- [المرحلة 65 — التحقق من عزل match scope في CoreComposition —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE65_CORECOMPOSITION_SCOPE_ISOLATION_2026-11-27.md)
-- [المرحلة 66 — مراجعة دورة حياة Session وسياسة إعادة الاتصال —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE66_SESSION_RECONNECT_BOUNDARY_2026-11-27.md)
-- [المرحلة 67 — مراجعة حدود المصادقة والجلسات Pending —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE67_AUTH_PENDING_SESSION_BOUNDARY_2026-11-27.md)
-- [المرحلة 68 — مراجعة ترتيب command ingress وحدود الثقة —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE68_COMMAND_INGRESS_TRUST_CHAIN_2026-11-27.md)
-- [المرحلة 69 — مصالحة نموذج التهديد وخطة الاختبار الأمني مع التنفيذ —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE69_SECURITY_DOCS_IMPLEMENTATION_CROSSWALK_2026-11-27.md)
-- [المرحلة 70 — تحديث أدلة CI وCodeQL على رأس main الحالي —
-  2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE70_CURRENT_HEAD_CI_EVIDENCE_2026-11-27.md)
-- [ملحق المرحلة 8 — مقارنة MASTER UNIFIED مع main وتحصين ignore —
-  2026-11-26](operations/ARCHIVE_RECONCILIATION_STAGE8_MAIN_CROSSCHECK_2026-11-26.md)
+- [المرحلة 9 — مصالحة MASTER UNIFIED مع main الحالي — 2026-11-26](operations/ARCHIVE_RECONCILIATION_STAGE9_MASTER_UNIFIED_LIVE_CROSSCHECK_2026-11-26.md)
+- [المرحلة 10 — جرد حزمة FINAL-verified والتحقق من manifest — 2026-11-26](operations/ARCHIVE_RECONCILIATION_STAGE10_FINAL_VERIFIED_INVENTORY_2026-11-26.md)
+- [المرحلة 11 — تدقيق حزمة FINAL-upload-package وتحذير تعليمات الرفع القديمة — 2026-11-26](operations/ARCHIVE_RECONCILIATION_STAGE11_FINAL_UPLOAD_PACKAGE_2026-11-26.md)
+- [المرحلة 12 — تدقيق AI Documentation Toolkit وتصنيف النسخ القديمة — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE12_AI_TOOLKIT_CLEANUP_2026-11-27.md)
+- [المرحلة 13 — جرد CostOfStaying.zip ومصالحة مراجع الحزمة — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE13_COSTOFSTAYING_ZIP_2026-11-27.md)
+- [المرحلة 14 — تحقق تحليل.zip وتصنيف حزمة المرحلة الأولى — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE14_TAHLIL_ZIP_2026-11-27.md)
+- [المرحلة 15 — جرد ملفات لعبة.zip والتحقق من عدم تكرار الفهرس — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE15_GAME_ARCHIVE_2026-11-27.md)
+- [المرحلة 16 — إعادة بناء جرد main الحي عند رأس 27 نوفمبر — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE16_LIVE_MAIN_SNAPSHOT_2026-11-27.md)
+- [المرحلة 17 — مطابقة Git blob لعينة من الأرشيف مع main — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE17_ARCHIVE_LIVE_BLOB_CROSSWALK_2026-11-27.md)
+- [المرحلة 18 — مطابقة Git blob لملفات الاختبارات مع الأرشيف — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE18_TESTS_BLOB_CROSSWALK_2026-11-27.md)
+- [المرحلة 19 — جرد مسارات المصدر الأرشيفية القديمة وتعدد نسخ المشاريع — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE19_SOURCE_BLOB_CROSSWALK_2026-11-27.md)
+- [المرحلة 20 — تقاطع مسارات الوثائق الأرشيفية مع main — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE20_DOCS_PATH_CROSSWALK_2026-11-27.md)
+- [المرحلة 21 — مطابقة Git blob للوثائق المشتركة مع الأرشيف — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE21_DOCS_BLOB_CROSSWALK_2026-11-27.md)
+- [المرحلة 22 — مصالحة حوكمة الأرشيف وقرارات ADR المتنافسة — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE22_GOVERNANCE_ADR_TRIAGE_2026-11-27.md)
+- [المرحلة 23 — فرز تقارير التدقيق والتحقق الأرشيفية — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE23_AUDIT_EVIDENCE_TRIAGE_2026-11-27.md)
+- [المرحلة 24 — مصالحة سجلات محاكاة اللعب الأرشيفية — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE24_SIMULATED_PLAYTEST_TRIAGE_2026-11-27.md)
+- [المرحلة 25 — فرز خطط التنفيذ والمعمارية وحزم الرفع التاريخية — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE25_ROADMAP_ARCHITECTURE_TRIAGE_2026-11-27.md)
+- [المرحلة 26 — مصالحة ملفات الأرشيف التاريخية ولقطات المستودع القديمة — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE26_LEGACY_ARCHIVE_TRIAGE_2026-11-27.md)
+- [المرحلة 27 — مطابقة أدوات المشروع وفرز الأدوات الأرشيفية — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE27_TOOLS_CROSSWALK_2026-11-27.md)
+- [المرحلة 28 — مطابقة إعدادات GitHub وWorkflows الأرشيفية — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE28_GITHUB_CONFIG_CROSSWALK_2026-11-27.md)
+- [المرحلة 29 — مطابقة ملفات الجذر وإعدادات البناء العامة — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE29_ROOT_CONFIG_CROSSWALK_2026-11-27.md)
+- [المرحلة 30 — مراجعة دلالية لاختبارات Core القديمة الأرشيفية — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE30_LEGACY_TEST_COVERAGE_2026-11-27.md)
+- [المرحلة 31 — إغلاق مطابقة محتوى ملفات المصدر مع الأرشيف — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE31_SOURCE_FULL_BLOB_CROSSWALK_2026-11-27.md)
+- [المرحلة 32 — مراجعة فروق محتوى اختبارات Domain الأرشيفية — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE32_DOMAIN_TEST_SEMANTIC_CROSSWALK_2026-11-27.md)
+- [المرحلة 33 — مصفوفة المصالحة الشاملة للمسارات الأرشيفية مع main — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE33_GLOBAL_PATH_CROSSWALK_2026-11-27.md)
+- [المرحلة 34 — استخراج ضوابط CI الناضجة من الأرشيف ومقارنتها بالـWorkflows الحية — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE34_CI_GUARDRAILS_SALVAGE_2026-11-27.md)
+- [المرحلة 35 — مصالحة متطلبات التتبع الأرشيفية مع خريطة المتطلبات الحية — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE35_REQUIREMENT_TRACEABILITY_SALVAGE_2026-11-27.md)
+- [المرحلة 36 — مراجعة salvage لوثائق الأمن والخصوصية الأرشيفية — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE36_SECURITY_DOCS_SALVAGE_2026-11-27.md)
+- [المرحلة 37 — مراجعة salvage لوثائق الجودة والأداء واللعب الأرشيفية — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE37_QUALITY_DOCS_SALVAGE_2026-11-27.md)
+- [المرحلة 38 — مراجعة salvage لوثائق المعمارية والشبكة الأرشيفية — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE38_ARCHITECTURE_DOCS_SALVAGE_2026-11-27.md)
+- [المرحلة 39 — مراجعة salvage لوثائق أنظمة اللعب الأرشيفية — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE39_GAME_SYSTEMS_SALVAGE_2026-11-27.md)
+- [المرحلة 40 — تدقيق أصل الاستيراد وملف IMPORT_MANIFEST التاريخي — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE40_IMPORT_PROVENANCE_REVIEW_2026-11-27.md)
+- [المرحلة 41 — سجل موحد لمرشحات الاستفادة من الأرشيف — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE41_SALVAGE_CANDIDATE_REGISTER_2026-11-27.md)
+- [المرحلة 42 — إصلاح RequestId الفارغ في Suffering Transfer — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE42_TRANSFER_REQUEST_ID_FIX_2026-11-27.md)
+- [المرحلة 43 — تصحيح اختبار RequestId وتدقيق حدود الثقة للمسافة — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE43_TRANSFER_FIXTURE_AND_TRUST_BOUNDARY_2026-11-27.md)
+- [المرحلة 44 — مطابقة أجسام الاختبارات وAssertions لملفات Domain الخمسة — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE44_DOMAIN_TEST_BODY_ASSERTION_CROSSWALK_2026-11-27.md)
+- [المرحلة 45 — مراجعة أجسام اختبارات Core القديمة مقابل Domain الحي — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE45_LEGACY_CORE_TEST_BODY_CROSSWALK_2026-11-27.md)
+- [المرحلة 46 — مراجعة أدوات الأرشيف غير الموجودة في main — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE46_LEGACY_TOOLING_SALVAGE_2026-11-27.md)
+- [المرحلة 47 — مراجعة إعدادات GitHub والقوالب الأرشيفية — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE47_GITHUB_CONFIG_TEMPLATES_SALVAGE_2026-11-27.md)
+- [المرحلة 48 — إغلاق فجوة تصويت Spirit وتقوية اختبارات النقل — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE48_SPIRIT_AND_TRANSFER_TEST_STRENGTHENING_2026-11-27.md)
+- [المرحلة 49 — إغلاق تقاطع مسارات الوثائق الأرشيفية وتصنيف جميع المسارات غير الحية — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE49_DOCS_ARCHIVE_ONLY_COVERAGE_2026-11-27.md)
+- [المرحلة 50 — مصفوفة إغلاق المسارات الأرشيفية غير المنقولة على مستوى المستودع — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE50_GLOBAL_ARCHIVE_PATH_CLOSURE_2026-11-27.md)
+- [المرحلة 51 — مصالحة ميثاق وتصميم وقواعد اللعبة والمسرد — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE51_GAME_DESIGN_GLOSSARY_SALVAGE_2026-11-27.md)
+- [المرحلة 52 — إضافة فحوص ثابتة لسلامة GitHub Actions — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE52_WORKFLOW_HYGIENE_TESTS_2026-11-27.md)
+- [المرحلة 53 — تحديث سجل الأدلة التشغيلية والتحقق على SHA حديث — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE53_CURRENT_SHA_CI_EVIDENCE_2026-11-27.md)
+- [المرحلة 54 — قراءة إعدادات حماية GitHub وحدود صلاحيات التكامل — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE54_GITHUB_SETTINGS_READONLY_2026-11-27.md)
+- [المرحلة 55 — تدقيق قابلية تعديل حالة Domain وحدود الاحتفاظ — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE55_DOMAIN_MUTABILITY_RETENTION_REVIEW_2026-11-27.md)
+- [المرحلة 56 — توضيح دلالات التصويت وCollapse catch-up — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE56_VOTE_COLLAPSE_SEMANTICS_2026-11-27.md)
+- [المرحلة 57 — تصحيح تعليقات حدود الثقة والساعة والأحداث في Domain — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE57_DOMAIN_TRUST_BOUNDARY_DOCS_2026-11-27.md)
+- [المرحلة 58 — مصفوفة توافق Domain/Core قبل أي ترحيل — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE58_DOMAIN_CORE_COMPATIBILITY_MATRIX_2026-11-27.md)
+- [المرحلة 59 — إنشاء سجل مركزي للقرارات المفتوحة وبوابات الاعتماد — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE59_OPEN_DECISION_REGISTER_2026-11-27.md)
+- [المرحلة 60 — مطابقة عقود ADR الأرشيفية 008–020 مع Core الحي — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE60_LEGACY_CORE_ADR_COVERAGE_2026-11-27.md)
+- [المرحلة 61 — مراجعة backpressure وتنظيف جلسات Core — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE61_CORE_QUEUE_CLEANUP_REVIEW_2026-11-27.md)
+- [المرحلة 62 — تقوية اختبارات فشل التفويض والتحقق بعد dequeue — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE62_FAIL_CLOSED_DEQUEUE_TESTS_2026-11-27.md)
+- [المرحلة 63 — تحديث أدلة CI بعد اختبارات post-dequeue — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE63_CI_EVIDENCE_REFRESH_2026-11-27.md)
+- [المرحلة 64 — مراجعة حدود السعة والاحتفاظ في Core — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE64_CORE_CAPACITY_RETENTION_REVIEW_2026-11-27.md)
+- [المرحلة 65 — التحقق من عزل match scope في CoreComposition — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE65_CORECOMPOSITION_SCOPE_ISOLATION_2026-11-27.md)
+- [المرحلة 66 — مراجعة دورة حياة Session وسياسة إعادة الاتصال — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE66_SESSION_RECONNECT_BOUNDARY_2026-11-27.md)
+- [المرحلة 67 — مراجعة حدود المصادقة والجلسات Pending — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE67_AUTH_PENDING_SESSION_BOUNDARY_2026-11-27.md)
+- [المرحلة 68 — مراجعة ترتيب command ingress وحدود الثقة — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE68_COMMAND_INGRESS_TRUST_CHAIN_2026-11-27.md)
+- [المرحلة 69 — مصالحة نموذج التهديد وخطة الاختبار الأمني مع التنفيذ — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE69_SECURITY_DOCS_IMPLEMENTATION_CROSSWALK_2026-11-27.md)
+- [المرحلة 70 — تحديث أدلة CI وCodeQL على رأس main الحالي — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE70_CURRENT_HEAD_CI_EVIDENCE_2026-11-27.md)
+- [ملحق المرحلة 8 — مقارنة MASTER UNIFIED مع main وتحصين ignore — 2026-11-26](operations/ARCHIVE_RECONCILIATION_STAGE8_MAIN_CROSSCHECK_2026-11-26.md)
 - [أدوات GitHub وحالة CI والأمن](operations/GITHUB_TOOLING.md)
 - [خريطة الأدوات والفجوات](operations/TOOLING_MAP.md)
 - [النسخ الاحتياطي والاستعادة — خطة مستقبلية](operations/BACKUP_AND_RECOVERY.md)
@@ -302,8 +202,6 @@ Handlers.
 - [تنبيه الأرشيف وحدود سلطته](archive/README.md)
 - [جرد مصادر ZIP وحدود التحقق](archive/SOURCE_ARCHIVE_INVENTORY.md)
 - [جرد ملفات main الحية — لقطة 2026-11-26](archive/LIVE_MAIN_FILE_INVENTORY_2026-11-26.tsv)
-- [جرد ملفات main الحية المحدّث — لقطة c4d333،
-  2026-11-26](archive/LIVE_MAIN_FILE_INVENTORY_2026-11-26_C4D333.tsv)
+- [جرد ملفات main الحية المحدّث — لقطة c4d333، 2026-11-26](archive/LIVE_MAIN_FILE_INVENTORY_2026-11-26_C4D333.tsv)
 
-ملفات `docs/archive/` مواد تاريخية لا تمثل سياسة نافذة أو دليلاً على حالة `main` الحالية. لا تُستورد
-سجلات ADR منها إلى `docs/adr/` دون مراجعة وقرار موثق.
+ملفات `docs/archive/` مواد تاريخية لا تمثل سياسة نافذة أو دليلاً على حالة `main` الحالية. لا تُستورد سجلات ADR منها إلى `docs/adr/` دون مراجعة وقرار موثق.
