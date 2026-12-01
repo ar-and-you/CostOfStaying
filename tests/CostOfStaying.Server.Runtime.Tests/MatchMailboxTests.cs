@@ -137,6 +137,7 @@ namespace CostOfStaying.Server.Runtime.Tests
             Assert.That(first.TryPost(1), Is.EqualTo(MailboxPostResult.Accepted));
             Assert.That(second.TryPost(2), Is.EqualTo(MailboxPostResult.ResourceLimit));
             Assert.That(budget.PendingCommands, Is.EqualTo(1));
+            Assert.That(first.Complete(), Is.True);
 
             Task runner = first.RunAsync((_, _) => ValueTask.CompletedTask);
             await runner.WaitAsync(TimeSpan.FromSeconds(5));
