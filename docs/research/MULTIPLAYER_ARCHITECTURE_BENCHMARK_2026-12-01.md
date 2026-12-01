@@ -185,7 +185,7 @@ Agones يعالج دورة حياة Dedicated Game Servers وFleet allocation/au
 - GameDev.net — منتدى [Networking and Multiplayer](https://gamedev.net/forums/forum/8-networking-and-multiplayer/): نقاشات مباشرة حول matchmaking، scheduling، server load، ticks، snapshot deltas، transport وclock synchronization. أظهرت لقطة البحث قرابة 9,900 موضوع و65,000 مشاركة؛ الأرقام متغيرة وليست مقياس جودة.
 - GameDev.net Guild [Networking & Multiplayer](https://gamedev.net/guilds/networking/): مجتمع متخصص أصغر (21 عضواً في لقطة البحث) مفيد للأسئلة المركزة وتبادل الموارد، وليس بديلاً عن مراجعة المصدر والاختبار.
 - Multiplayer Networking Resources — فهرس مشاريع ومكتبات ومراجع متعددة اللغات.
-- OWASP Game Security Framework — إطار أمني متخصص لألعاب online، authoritative server، network security، game logic/input validation، anti-cheat، privacy.
+- OWASP Game Security Framework — إطار أمني متخصص لألعاب online، authoritative server، network security، game logic/input validation، anti-cheat، privacy. حالته المعلنة Incubator / public review ونسخته v0.5.1؛ استخدمه كقائمة تحقق مرجعية قابلة للتحديث، لا كمعيار امتثال نهائي أو شهادة.
 - GitHub issue trackers للمشاريع المرجعية (Nakama, Colyseus, Agones, Orleans): تستخدم لمراجعة حالات الحافة والإصدارات، مع التحقق من الإصلاحات في المصدر/الإصدارات لا اعتماد إجابات النقاش وحدها.
 
 ## 7. مصادر أصلية ومراجع
@@ -214,6 +214,7 @@ Agones يعالج دورة حياة Dedicated Game Servers وFleet allocation/au
 22. GameDev.net Networking & Multiplayer guild: https://gamedev.net/guilds/networking/
 23. Agones official Fleet scheduling/autoscaling: https://www.agones.dev/site/docs/advanced/scheduling-and-autoscaling/
 24. Nakama Matchmaker ticket lifecycle: https://heroiclabs.com/docs/nakama/concepts/multiplayer/matchmaker/
+25. OWASP GameSec project status and public-review phase: https://owasp.github.io/www-project-gamesec-framework/info.html
 
 ## 8. ما لم يتم فعله بعد
 
