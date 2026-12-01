@@ -47,11 +47,12 @@ namespace CostOfStaying.Core
 
         public SessionRegistry CreateSessionRegistry(int capacity)
         {
-            return new SessionRegistry(capacity);
+            return new SessionRegistry(MatchId, capacity);
         }
 
         public IConnectionSessionRegistry CreateConnectionSessionRegistry(ISessionRegistry sessions, int capacity)
         {
+            EnsureSessionRegistryScope(sessions);
             return new ConnectionSessionRegistry(sessions, capacity);
         }
 
@@ -84,6 +85,7 @@ namespace CostOfStaying.Core
             CommandAdmissionQueue<TCommand> queue)
         {
             EnsureNotGameplaySensitive<TCommand>();
+            EnsureSessionRegistryScope(sessions);
             EnsureQueueScope(queue);
             return new CommandAdmissionService<TCommand>(sessions, queue);
         }
@@ -98,6 +100,7 @@ namespace CostOfStaying.Core
             CommandAdmissionQueue<TCommand> queue)
         {
             EnsureNotGameplaySensitive<TCommand>();
+            EnsureSessionRegistryScope(sessions);
             if (players is null)
                 throw new ArgumentNullException(nameof(players));
 
@@ -116,6 +119,7 @@ namespace CostOfStaying.Core
         {
             if (match is null)
                 throw new ArgumentNullException(nameof(match));
+            EnsureSessionRegistryScope(sessions);
             if (players is null)
                 throw new ArgumentNullException(nameof(players));
 
@@ -148,6 +152,7 @@ namespace CostOfStaying.Core
             CommandAdmissionQueue<TCommand> queue,
             IConnectionSessionRegistry connections)
         {
+            EnsureSessionRegistryScope(sessions);
             EnsureQueueScope(queue);
             if (!(connections is ConnectionSessionRegistry connectionRegistry) ||
                 !connectionRegistry.IsBackedBy(sessions))
@@ -167,6 +172,14 @@ namespace CostOfStaying.Core
             int capacity)
         {
             return new CommandAdmissionQueue<TCommand>(MatchId, maximumSequenceJump, maximumTrackedSessions, capacity);
+        }
+
+        private void EnsureSessionRegistryScope(ISessionRegistry sessions)
+        {
+            if (sessions is null)
+                throw new ArgumentNullException(nameof(sessions));
+
+            EnsureMatchScope(sessions.MatchId);
         }
 
         private void EnsureQueueScope<TCommand>(CommandAdmissionQueue<TCommand> queue)

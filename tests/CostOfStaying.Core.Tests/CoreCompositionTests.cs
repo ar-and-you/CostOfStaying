@@ -105,6 +105,7 @@ namespace CostOfStaying.Core.Tests
             CoreComposition composition = CoreComposition.Create(new MatchId(1));
             var registry = composition.CreateSessionRegistry(16);
 
+            Assert.That(registry.MatchId, Is.EqualTo(composition.MatchId));
             Assert.That(registry.Capacity, Is.EqualTo(16));
             Assert.That(registry.Count, Is.Zero);
         }
@@ -118,6 +119,17 @@ namespace CostOfStaying.Core.Tests
 
             Assert.That(connections.Capacity, Is.EqualTo(12));
             Assert.That(connections.Count, Is.Zero);
+        }
+
+        [Test]
+        public void CreateConnectionSessionRegistry_RejectsSessionRegistryFromDifferentComposition()
+        {
+            CoreComposition first = CoreComposition.Create(new MatchId(1));
+            CoreComposition second = CoreComposition.Create(new MatchId(2));
+            var sessions = first.CreateSessionRegistry(4);
+
+            Assert.Throws<System.ArgumentException>(() =>
+                second.CreateConnectionSessionRegistry(sessions, 4));
         }
 
         [Test]
@@ -156,6 +168,18 @@ namespace CostOfStaying.Core.Tests
 
             Assert.That(service.TryAdmit(envelope).IsSuccess, Is.True);
             Assert.That(queue.PendingCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void CreateCommandAdmissionService_RejectsSessionRegistryFromDifferentComposition()
+        {
+            CoreComposition first = CoreComposition.Create(new MatchId(1));
+            CoreComposition second = CoreComposition.Create(new MatchId(2));
+            var sessions = first.CreateSessionRegistry(4);
+            var queue = second.CreateCommandAdmissionQueue<string>(8, 4, 8);
+
+            Assert.Throws<System.ArgumentException>(() =>
+                second.CreateCommandAdmissionService(sessions, queue));
         }
 
         [Test]
@@ -238,6 +262,19 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
+        public void CreateMatchCommandAdmissionService_RejectsSessionRegistryFromDifferentComposition()
+        {
+            CoreComposition first = CoreComposition.Create(new MatchId(1));
+            CoreComposition second = CoreComposition.Create(new MatchId(2));
+            var sessions = first.CreateSessionRegistry(4);
+            IMatchPlayerRegistry players = second.CreateMatchPlayerRegistry(new MatchId(2), 4);
+            var queue = second.CreateCommandAdmissionQueue<string>(8, 4, 8);
+
+            Assert.Throws<System.ArgumentException>(() =>
+                second.CreateMatchCommandAdmissionService(sessions, players, queue));
+        }
+
+        [Test]
         public void CreateMatchCommandAuthorizationService_UsesProvidedMatchAndPolicy()
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(42));
@@ -251,6 +288,21 @@ namespace CostOfStaying.Core.Tests
                 composition.CreateMatchCommandAuthorizationService(sessions, match, players, queue, policy);
 
             Assert.That(service.MatchId, Is.EqualTo(new MatchId(42)));
+        }
+
+        [Test]
+        public void CreateMatchCommandAuthorizationService_RejectsSessionRegistryFromDifferentComposition()
+        {
+            CoreComposition first = CoreComposition.Create(new MatchId(1));
+            CoreComposition second = CoreComposition.Create(new MatchId(2));
+            var sessions = first.CreateSessionRegistry(4);
+            IMatchLifecycle match = second.CreateMatchLifecycle(new MatchId(2));
+            IMatchPlayerRegistry players = second.CreateMatchPlayerRegistry(new MatchId(2), 4);
+            var queue = second.CreateCommandAdmissionQueue<string>(8, 4, 8);
+
+            Assert.Throws<System.ArgumentException>(() =>
+                second.CreateMatchCommandAuthorizationService(
+                    sessions, match, players, queue, new AllowAllTestPolicy()));
         }
 
         [Test]
@@ -356,6 +408,22 @@ namespace CostOfStaying.Core.Tests
 
             Assert.That(cleanup.TryRemoveClosedSession(session.SessionId).IsSuccess, Is.True);
             Assert.That(sessions.Get(session.SessionId).ErrorCode, Is.EqualTo(CoreErrorCode.NotFound));
+        }
+
+        [Test]
+        public void CreateSessionCleanupService_RejectsSharedSessionRegistryAcrossMatchCompositions()
+        {
+            CoreComposition first = CoreComposition.Create(new MatchId(1));
+            CoreComposition second = CoreComposition.Create(new MatchId(2));
+            var sharedSessions = first.CreateSessionRegistry(4);
+            var firstQueue = first.CreateCommandAdmissionQueue<string>(8, 4, 8);
+            var secondQueue = second.CreateCommandAdmissionQueue<string>(8, 4, 8);
+            IConnectionSessionRegistry connections = first.CreateConnectionSessionRegistry(sharedSessions, 4);
+
+            Assert.DoesNotThrow(() =>
+                first.CreateSessionCleanupService(sharedSessions, firstQueue, connections));
+            Assert.Throws<System.ArgumentException>(() =>
+                second.CreateSessionCleanupService(sharedSessions, secondQueue, connections));
         }
 
         [Test]

@@ -17,12 +17,21 @@ namespace CostOfStaying.Core.Domain
         private readonly List<SessionId> _orderedIds = new List<SessionId>();
 
         internal SessionRegistry(int capacity)
+            : this(default, capacity)
+        {
+        }
+
+        internal SessionRegistry(MatchId matchId, int capacity)
         {
             if (capacity <= 0)
                 throw new ArgumentOutOfRangeException(nameof(capacity), "Session capacity must be positive.");
 
+            MatchId = matchId;
             Capacity = capacity;
         }
+
+        /// <summary>Owning match scope; default is reserved for isolated low-level tests.</summary>
+        public MatchId MatchId { get; }
 
         public int Capacity { get; }
         public int Count => _sessions.Count;
