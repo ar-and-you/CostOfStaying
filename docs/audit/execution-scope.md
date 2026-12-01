@@ -20,7 +20,7 @@ CI configuration is treated as Medium rather than automatically Safe because it 
 
 ## Branch and merge policy
 
-The owner explicitly approved task branches and Pull Requests for future work; the policy amendment is recorded in PR #3, with historical GOV-01 preserved. The baseline `main` branch still contains the prior Direct-to-main policy until PR #3 is accepted. This audit is on `audit/phase-0-baseline`; `audit-baseline-backup` is a recovery pointer.
+The owner approved PR-only updates in GOV-02 on 2026-12-01; PR #14 records the current policy and preserves GOV-01 as history. GitHub rejected a direct update to `main`, stating that the branch is protected and requires 3/3 status checks. Exact rule details and check names remain unreadable through this integration (403). Use short-lived task branches and PRs; no direct push, force push, or protection bypass.
 
 No force-push, history rewrite, deletion of main, or bypass of protection is allowed.
 
@@ -30,4 +30,18 @@ Every work item must state rollback steps and whether they were tested. Before m
 
 ## Dry-run requirement
 
-Before implementation, publish the proposed file list, reason, risk, expected impact, and rollback. This Phase 0 branch contains audit/governance documentation only; it does not authorize source or business-rule changes.
+Before implementation, publish the proposed file list, reason, risk, expected impact, and rollback. The original Phase 0 audit branch was documentation-only. The owner subsequently authorized bounded P3/P4/P5/P6 contradiction-remediation and repository-quality/security work on task branches. This does not authorize gameplay/balance changes, unresolved product decisions, Dependabot/security-setting changes, or production-runtime work.
+
+
+## Documented change-budget exceptions — owner authorization 2026-12-01
+
+The default 20-file / 1,000-line budget remains the target. The owner's explicit full delegation for bounded remediation authorizes narrowly justified exceptions where a cohesive change cannot be reviewed safely as unrelated fragments. The following exceptions are recorded rather than hidden:
+
+| PR | Files | Lines (additions + deletions) | Reason |
+|---|---:|---:|---|
+| #15 | 22 | 727 | Security workflow, least-privilege tests, Ruff quality gate, and the Python files that must be formatted for that gate, with matching security/tooling evidence. Splitting these would leave the new gates and their claims inconsistent. |
+| #16 | 27 | 475 | Match-scoped Core contracts, composition factories, regression tests, and the architecture/trust-boundary evidence that explains the same invariant. Code and its safety evidence are one reviewable unit. |
+| #17 | 7 | 217 | Within the default budget; documentation preflight and stacked-CI branch filters. |
+| #18 | 20 | 749 | Within the default budget; historical audit pack plus its index entry. |
+
+These exceptions do not waive exact-SHA validation, review, rollback notes, or the prohibition on gameplay changes and protection bypasses. No unrelated source or documentation is included.

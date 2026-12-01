@@ -58,9 +58,9 @@ The Phase 0 audit's historical findings are named `AUD-F-001` through `AUD-F-013
 | SDK / test TFMs (F-013) | Root SDK `10.0.100`; Domain.Tests and Core.Tests target `net10.0`; production Domain/Core remain `netstandard2.1`. PR #6 is merged. | Resolved for current baseline |
 | Git policy conflict (AUD-F-008 / GOV-01) | Owner-approved PR-only policy is recorded in PR #14 as [GOV-02 owner decision](../governance/GIT_POLICY_RESOLUTION.md#سجل-gov-02-النافذ--2026-12-01). Historical GOV-01 is retained as history. | Reconciled in PR #14 branch; awaiting merge |
 | Main protection (AUD-F-007) | GitHub rejected a direct update to `main`, stating the branch is protected and requires 3/3 status checks. A merge attempt on PR #14 was rejected because at least one approving review from a write-access reviewer is required. Full rule details and required-check names remain unreadable through the integration (403). | Protection enforced; configuration details partially UNKNOWN |
-| Security / Python quality | PR #15 adds Gitleaks full-history scanning, actionlint, zizmor 1.33.1, and Ruff 0.17.6. All eight checks passed on SHA `83f5ab044fd230dc3637c920f1edab2b6a4ec471`. | Verified on PR branch; not yet on main |
-| Core match isolation (current governance F-004) | PR #16 binds CoreComposition, BetrayalLedger, and CommandAdmissionQueue to MatchId; cross-match and unbound queues are rejected. All seven checks passed on source SHA `9c99b98b19a1a8d173e0c66c511d13c81105c2e7`. | Verified on PR branch; not yet on main |
-| Python/C# parity | PR #17 is a preflight only. The plan remains PLANNED; future CI must compare current C# Domain output to a C#-generated fixture and Python output to live C# output. | Not implemented; owner decision remains open |
+| Security / Python quality | PR #15 adds Gitleaks PR/push scanning plus a separate CLI full-history job, actionlint, zizmor 1.33.1, and Ruff 0.17.6. Domain/Python, Core, Docs, Gitleaks PR scan, actionlint, zizmor, and Ruff passed on SHA `80f858db781f016c064a858608438712ceb54174`; full-history was skipped on PR and remains pending on main. | Verified on PR branch; not yet on main |
+| Core match isolation (current governance F-004) | PR #16 binds CoreComposition, BetrayalLedger, SessionRegistry, and CommandAdmissionQueue to MatchId; cross-match session-registry and queue reuse are rejected. Core/Domain/Python/Docs/Security/Codacy passed on source SHA `115408b916b9b22eff862def19fb2958c49c9fef`; a later docs-only commit is being revalidated. | Verified on PR branch; not yet on main |
+| Python/C# parity | PR #17 is a preflight only. The plan remains PLANNED and implementation is conditional on the owner's explicit choice; if selected, future CI must compare current C# Domain output to a C#-generated fixture and Python output to live C# output. | Not implemented; owner decision remains open |
 | Simulation determinism / human playtest | The determinism report is static analysis only. No runtime determinism gate or human playtest evidence is claimed. | Open |
 | Backup / rollback | The baseline reports document procedures, not a successful restore test. No restore exercise was performed in this remediation. | Open |
 | Dependency alerts / Dependabot | Dependabot and Code Scanning alert reads remain unavailable. Last documented Dependabot security-update state was disabled on 2026-11-24. | UNKNOWN / owner decision required |
@@ -117,3 +117,8 @@ The following 18 reports and control documents form the remainder of this 19-doc
 - [Test audit](test-audit.md)
 - [Approved work items](approved-work-items.md)
 
+
+
+## Owner-authorized remediation update — 2026-12-01
+
+The owner explicitly authorized bounded P3/P4/P5/P6 contradiction-remediation and repository-quality/security work. PR #14–#18 are task-branch work only; none of their results is attributed to main until merged. The default 20-file budget exceptions for PR #15 (22 files) and PR #16 (27 files) are recorded in `execution-scope.md` with their cohesive-change rationale. No gameplay/balance changes, unresolved product decisions, Dependabot/security-setting changes, or protection bypasses are included.

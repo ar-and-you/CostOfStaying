@@ -9,25 +9,29 @@
 | Findings reviewed | COMPLETE (classification) | findings-review.md |
 | Findings approved | BLOCKED | AUD-F-008 is Approved With Changes for governance only; dispositions for AUD-F-001–AUD-F-007 and AUD-F-009–AUD-F-013 remain TBD |
 | Work register ready | PARTIAL | Audit documentation authorized; remediation items not approved |
-| Branch protection enabled | FAIL — repository-level protection disabled | `/branches/main`: `protected=false`, `protection.enabled=false`; repository rulesets `[]`; inherited organization rules not verified |
+| Branch protection | Baseline snapshot: disabled | This row describes the historical baseline SHA only. Current GitHub enforcement on 2026-12-01 rejected a direct main update and required 3/3 checks; full configuration details remain UNKNOWN due 403 |
 | Backup created | PARTIAL | Backup branch created; no tag or independent backup |
 | Rollback ready | NOT VERIFIED | Procedures documented; no restore test |
 | Metrics defined | PARTIAL | success-metrics.md maps phases 0–17; remaining thresholds and product decisions require owner acknowledgement. The .NET 10 test-SDK alignment was subsequently merged in PR #6. |
 | CI baseline captured | YES | Three tracked workflows succeeded on exact baseline SHA |
 
-## Current-state addendum — 2026-11-30
+## Current-state addendum — 2026-12-01
 
-The baseline table above remains anchored to SHA `0deea09e0a0dabe6fd70cdd6189a6d1140978042`. Subsequent repository state was checked separately:
+The baseline table above remains anchored to SHA `0deea09e0a0dabe6fd70cdd6189a6d1140978042`; it is not a live status report. The following later evidence supersedes only its current-state interpretation:
 
 - PR #6 is merged: root SDK `10.0.100`; Domain.Tests and Core.Tests target `net10.0`; production Domain/Core remain `netstandard2.1`.
-- PR #7 is merged at main SHA `5949e915626c87cf10259782bdf063527206305e`; Core trust-boundary hardening is partial, not closure of all AUD-F-001–AUD-F-004.
-- Domain and Python CI, Core CI (.NET 10), and Documentation Governance passed on exact `main` SHA `5949e915626c87cf10259782bdf063527206305e` (runs `46324533134`, `46324533133`, and `46324533105`).
-- PR #3 governance head `bbe789b31310d14210f7d2e914132d0a8b783b91` passed Domain/Python run `46396606740`, Core run `46396606835`, and Documentation Governance run `46396606658` on that exact head. CodeQL run `46327079769` succeeded on the preceding code-equivalent head `b474d7bd940f4373dd36fd96031952e2548e6222`; the later `bbe789b` change is documentation-only. This satisfies current-head CI evidence for PR #3 / GOV-001.
-- PR #5 remains stacked on `governance/task-branch-policy` at the older base SHA `b474d7bd940f4373dd36fd96031952e2548e6222`; its exact head is tracked in live PR metadata rather than duplicated here. No CI result is claimed for the current audit head. After PR #3 merges, update the PR base to `main`, integrate the latest governance changes, resolve any conflicts, and run all required checks on the final PR #5 head.
-- Repository-level main protection remains disabled (`protected=false`, `protection.enabled=false`, rulesets `[]`). The administrator gate remains unresolved.
+- PR #7 is merged at main SHA `5949e915626c87cf10259782bdf063527206305e`.
+- GOV-02 is owner-authorized: use task branches and Pull Requests. GitHub rejected a direct update to protected `main` and reported 3/3 required status checks. Detailed rule/check names remain unavailable due 403; do not claim the branch is unprotected.
+- PR #14 has all nine checks successful on head `66bba4e53a87053bbb7a9df39df678d08651b0cf`, but merge is blocked until at least one approving review from a write-access reviewer is recorded.
+- PR #15 head `80f858db781f016c064a858608438712ceb54174` passed Domain/Python, Core, Documentation Governance, Gitleaks PR scan, actionlint, zizmor, and Ruff. The separate full-history Gitleaks job is intentionally skipped on PR events; the first full-history scan remains pending until it runs on main.
+- PR #16 source head `115408b916b9b22eff862def19fb2958c49c9fef` passed Core, Domain/Python, Documentation Governance, Security, and Codacy. It binds SessionRegistry to MatchId and rejects cross-composition reuse. A later documentation-only update is being revalidated separately.
+- PR #17 head `3a9a9b8ccda8acdbd5042b065eac5be6a04e271d` passed Core, Domain/Python, Documentation Governance, Security, and Codacy. It remains a preflight; the parity implementation route is still an owner decision.
+- PR #18's earlier head had Codacy `action_required` with three minor issues; do not treat that result as resolved until the updated exact head reports success.
+- The owner authorized bounded P3 documentation, P4 source/tests/tooling, P5 validation, and P6 PR-based repository updates on 2026-12-01. This does not approve gameplay/balance changes, the parity product choice, Dependabot/security-setting changes, or broad production rollout.
+- Backup/tag/restore evidence remains open. No local restore test or independent mirror restore is claimed. Dependabot and Code Scanning alert reads remain unavailable.
 
-Therefore the SDK alignment subtask is complete; overall Phase 0.99 remains NO-GO for further unapproved remediation and merge operations.
-
+The broad Phase 1 / production feature rollout remains NO-GO while product, recovery, and external-system gates are open. This does not block the bounded remediation expressly authorized above.
+ 
 ## Dry-run scope for this change set
 
 Documentation-only files:
@@ -44,12 +48,7 @@ Expected impact: audit/governance documentation only; no source, test, package, 
 
 These actions cannot be completed by the current GitHub connection (`admin=false`):
 
-1. In GitHub repository Settings, enable protection for `main` (or a repository ruleset) with:
-   - Require a Pull Request before merging.
-   - Require at least one approving review.
-   - Require the three actual checks on the exact PR SHA: `Build and test standalone Core`, `Domain (.NET 10) and simulator regressions (Python)`, and `document-governance`.
-   - Block force pushes and branch deletion.
-   - Do not allow bypass for routine actors; document any administrator exception.
+1. Do not attempt to enable or weaken branch protection based on the historical baseline row. Current GitHub enforcement is confirmed by the rejected direct update. When an authorized administrator can read settings, inspect and document the exact rule/check names; any configuration change requires a separate owner decision. The required review gate must remain in force.
 2. Create the requested baseline tag locally and push it (the exact baseline SHA, not the current `main`):
    ```bash
    git fetch origin

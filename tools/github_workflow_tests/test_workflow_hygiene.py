@@ -146,15 +146,31 @@ class WorkflowHygieneTests(unittest.TestCase):
             "Both push and pull_request path filters must include the workflow itself.",
         )
 
-    def test_gitleaks_scans_full_history(self):
+    def test_gitleaks_action_has_minimal_pull_request_read_scope(self):
         workflow = next(
             path for path in self.files if path.name == "security-hardening.yml"
         )
-        self.assertRegex(
-            self.contents[workflow],
-            r"(?ms)^  gitleaks:\n.*?fetch-depth:\s*0",
-            "Gitleaks must receive the full Git history.",
+        sections = dict(job_sections(self.contents[workflow]))
+        expected_permissions = (
+            "    permissions:\n      contents: read\n      pull-requests: read"
         )
+        self.assertIn(
+            expected_permissions,
+            sections["gitleaks"],
+            "The PR-scanning action needs only contents and pull-request read access.",
+        )
+
+    def test_gitleaks_has_incremental_and_full_history_scans(self):
+        workflow = next(
+            path for path in self.files if path.name == "security-hardening.yml"
+        )
+        sections = dict(job_sections(self.contents[workflow]))
+        history = sections["gitleaks-history"]
+        self.assertIn("fetch-depth: 0", history)
+        self.assertIn("if: github.event_name != 'pull_request'", history)
+        self.assertIn('./gitleaks git --log-opts="--all"', history)
+        self.assertIn("GITLEAKS_SHA256", history)
+        self.assertIn('GITLEAKS_VERSION: "8.30.1"', history)
 
 
 if __name__ == "__main__":

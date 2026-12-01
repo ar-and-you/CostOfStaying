@@ -1,6 +1,6 @@
-# تدقيق ما قبل بوابة التكافؤ Python ↔ C# — P1
+# تدقيق ما قبل بوابة التكافؤ Python ↔ C# — P1 (مشروط بقرار المالك)
 
-**الحالة:** PRE-FLIGHT / NO-GO لإنشاء Golden Master قبل معالجة الانحرافات أدناه.  
+**الحالة:** PRE-FLIGHT / NO-GO؛ توصية تقنية فقط، وقرار اختيار مسار التكافؤ أو إخراجه من النطاق ما زال للمالك. لا يوجد تفويض ضمني لبدء التنفيذ.  
 **Baseline SHA:** `5949e915626c87cf10259782bdf063527206305e`  
 **تاريخ الفحص:** 2026-11-30  
 **النطاق:** `tools/balance_simulator/` مقابل `src/CostOfStaying.Domain/`.
@@ -35,7 +35,7 @@
 - كلا التنفيذين يرفع Betrayal بمقدار نقطة واحدة عند نجاح النقل؛ لا توجد في Domain خاصية `betrayal_cost_multiplier`.
 - Domain يستخدم `PlayerState.Spirit` و`MatchState` و`MatchOutcome`؛ لا تستبدلها بحقل افتراضي مثل `is_collapsed`.
 
-## 3. عقد Golden Master المقترح
+## 3. عقد Golden Master المقترح — مشروط باختيار المالك للمسار أ
 
 يُسمح بإنشاء `tests/parity_fixtures/golden_master_v1.json` بعد اجتياز preflight، وبالحقول التالية:
 
@@ -55,7 +55,7 @@
 7. لا تستخدم بذوراً عشوائية ما دامت السيناريوهات قائمة على event sequences صريحة؛ seed غير مستخدم ليس دليلاً على determinism.
 8. لا تجعل exporter يعيد كتابة fixture في CI بصمت. تحديث Golden Master يجب أن ينتج diff يراجعه الإنسان.
 
-## 4. السيناريوهات الأولية
+## 4. السيناريوهات الأولية — إذا اختير المسار أ
 
 تُبنى من السلوك الموجود والاختبارات الحالية فقط، دون إضافة قواعد لعب:
 
@@ -71,10 +71,11 @@
 
 السيناريوهات 6 و7 لا تدخل fixture قبل توحيد Python مع عقد C# في RequestId وأسماء النتائج.
 
-## 5. خطة التنفيذ المنضبطة
+## 5. خطة التنفيذ المنضبطة — مشروطة بقرار المالك
 
 | خطوة | العمل | بوابة القبول |
 |---|---|---|
+| OWNER GATE | اختيار موثق بين المسار أ (تكافؤ فعلي) والمسار ب (خارج النطاق) | لا يبدأ أي تنفيذ قبل اختيار المالك؛ NO-GO حتى ذلك الحين |
 | P1.0 | تثبيت drift matrix واختيار Domain كمرجع لسلوك اللعب | اعتماد نطاق المقارنة وعدم ادعاء parity شامل |
 | P1.1 | توحيد Python transfer validation/result names مع C# حيث يتطابق العقد | اختبارات Python الحالية والجديدة تمر |
 | P1.2 | بناء C# Domain exporter باستخدام `System.Text.Json` لإنتاج expected Golden Master | إخراج deterministic، sorted، ورفض NaN/Infinity؛ لا يعتمد على Python |
@@ -82,7 +83,7 @@
 | P1.4 | ربط fixture ومقارنة التنفيذين بخط CI الحالي | يفشل CI عند أي drift في C# أو Python دون تحديث تلقائي للfixture |
 | P1.5 | تحديث README وCI matrix بعد نجاح exact-SHA workflows | توثيق ما يغطيه parity وما لا يغطيه |
 
-## 6. قرارات تقنية
+## 6. توصيات تقنية — لا تصبح نافذة إلا إذا اختير المسار أ
 
 - لا نضيف Verify أو FluentAssertions أو أي NuGet جديد؛ NUnit موجود بالفعل، و`System.Text.Json` جزء من .NET الحديث.
 - لا نغير `CostOfStaying.Domain` من `netstandard2.1` ضمن P1.
@@ -100,4 +101,4 @@
 - [Golden Master testing guidelines](https://github.com/jlevy/tbd/blob/main/packages/tbd/docs/guidelines/golden-testing-guidelines.md)
 - [Differential testing pattern](https://github.com/mjmirza/patterns/blob/main/patterns/14-testing/differential-testing.md)
 
-**قرار P1 الحالي:** ابدأ بتوحيد العقد وبناء C#-generated expected vectors؛ لا تنشئ fixture من مخرجات Python ولا تدّعِ تغطية كاملة قبل اجتياز P1.1–P1.3.
+**التوصية غير المعتمدة:** إذا اختار المالك المسار أ، فليكن C# Domain مصدر expected vectors، وتُنفذ خطوات P1.1–P1.5 بعد القرار. إذا اختار المسار ب، فلا تُنشأ fixtures أو exporter أو parity CI، بل يُوثق الخروج من النطاق وتُزال ادعاءات التكافؤ المضللة. لا يبدأ التنفيذ في أي من المسارين قبل تسجيل اختيار المالك.

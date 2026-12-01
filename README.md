@@ -47,7 +47,7 @@ python3 tools/playtest/run_sessions.py --sessions 10 --preset default
 
 - `main` هو الفرع الدائم المحمي. تُنفذ التغييرات عبر فروع عمل قصيرة العمر وPull Requests إلى `main`؛ لا تدفع مباشرة إلى `main` ولا تتجاوز الفحوص أو المراجعة المطلوبة.
 - تحتوي الشجرة على خمسة Workflows: `.github/workflows/ci.yml` لـDomain/Python، و`core-ci.yml` لـCore/.NET 10، و`docs-governance.yml` لتدقيق الوثائق، و`security-hardening.yml` لفحوص Gitleaks/actionlint/zizmor، و`python-quality.yml` لفحوص Ruff.
-- يمسح Gitleaks تاريخ Git الكامل باستخدام checkout بعمق كامل؛ ويفحص actionlint تعريفات Workflows؛ ويفحص zizmor مخاطر GitHub Actions. مراجع Actions مثبتة على SHAs كاملة، وzizmor مثبت على 1.33.1.
+- يفحص Gitleaks نطاق PR/push، وتوجد مهمة CLI منفصلة لمسح كل تاريخ Git المتاح عبر `git log --all` على main والجدولة والتشغيل اليدوي؛ لا يُعلن اكتمال المسح التاريخي قبل أول تشغيل ناجح وفرز نتائجه. ويفحص actionlint تعريفات Workflows، ويفحص zizmor مخاطر GitHub Actions. مراجع Actions مثبتة على SHAs كاملة، وzizmor مثبت على 1.33.1.
 - يثبت خط Python أداة Ruff على 0.17.6 ويفحص التنسيق والمخالفات في `tools/`. للتشغيل المحلي بعد تثبيت Ruff:
   ```bash
   ruff format --check tools/
