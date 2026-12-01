@@ -46,6 +46,12 @@ namespace CostOfStaying.Server.Runtime
         /// <summary>Number of accepted messages waiting to be read (excludes the active handler).</summary>
         public int PendingCount => _channel.Reader.Count;
 
+        /// <summary>Completes when the writer is closed and all accepted messages are drained.</summary>
+        public Task Completion => _channel.Reader.Completion;
+
+        /// <summary>Whether the mailbox's single consumer has been started.</summary>
+        public bool IsConsumerStarted => Volatile.Read(ref _consumerStarted) != 0;
+
         /// <summary>
         /// Attempts to enqueue without waiting. Full mailboxes reject explicitly;
         /// callers must apply backpressure rather than accumulating unbounded work.
