@@ -100,9 +100,7 @@ class RunSessionsSmokeTests(unittest.TestCase):
                     msg=f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}",
                 )
                 session_path = next(pathlib.Path(output).glob("session-*.json"))
-                sessions.append(
-                    json.loads(session_path.read_text(encoding="utf-8"))
-                )
+                sessions.append(json.loads(session_path.read_text(encoding="utf-8")))
 
         self.assertEqual(sessions[0]["result"], sessions[1]["result"])
         self.assertEqual(sessions[0]["result_sha256"], sessions[1]["result_sha256"])
