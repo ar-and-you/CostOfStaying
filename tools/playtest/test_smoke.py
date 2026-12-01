@@ -111,5 +111,6 @@ class RunSessionsSmokeTests(unittest.TestCase):
             sessions[0]["run"]["session_id"], sessions[1]["run"]["session_id"]
         )
 
+
 if __name__ == "__main__":
     unittest.main()
