@@ -6,7 +6,7 @@ set -Eeuo pipefail
 BASE_BRANCH="${BASE_BRANCH:-main}"
 REMOTE="${REMOTE:-origin}"
 TARGET_BRANCH="${TARGET_BRANCH:-integration/all-branches-$(date -u +%Y%m%dT%H%M%SZ)}"
-REPORT="${REPORT:-reconcile-report-${TARGET_BRANCH//\//-}.md}"
+REPORT="${REPORT:-}"
 APPLY=false
 OPEN_PR=false
 AUTO_MERGE=false
@@ -47,6 +47,13 @@ done
 
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
+if [[ -z "$REPORT" ]]; then
+  if [[ "$APPLY" == true ]]; then
+    REPORT="reconcile-report-${TARGET_BRANCH//\//-}.md"
+  else
+    REPORT="/tmp/reconcile-report-${TARGET_BRANCH//\//-}.md"
+  fi
+fi
 if [[ "$REPORT" = /* ]]; then
   REPORT_PATH="$REPORT"
 else
