@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, chore/reconcile-baseline-and-pr-policy, security/phase1-hardening]
+    branches: [main, chore/reconcile-baseline-and-pr-policy, security/phase1-hardening, docs/parity-determinism-preflight]
 
 permissions:
   contents: read
