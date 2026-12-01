@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  schedule:
+    # Every Monday at 03:37 UTC; scheduled workflows run from the default branch.
+    - cron: "37 3 * * 1"
 
 permissions:
   contents: read
