@@ -5,7 +5,7 @@ import subprocess
 import sys
 import unittest
 
-from run_sessions import build_deterministic_result, sha256_json
+from run_sessions import build_deterministic_result, canonical_json, sha256_json
 from simulate import PRESETS, run_match
 
 SCRIPT = pathlib.Path(__file__).with_name("run_sessions.py")
@@ -59,6 +59,16 @@ class RunSessionsCliTests(unittest.TestCase):
 
         self.assertEqual(first["seed"], second["seed"])
         self.assertNotEqual(first["config_sha256"], second["config_sha256"])
+
+    def test_canonical_json_is_stable_for_nested_payloads(self):
+        payload = {"z": 1, "a": {"y": 2, "b": 3}}
+        self.assertEqual(
+            canonical_json(payload), '{"a":{"b":3,"y":2},"z":1}'
+        )
+
+    def test_canonical_json_rejects_non_finite_numbers(self):
+        with self.assertRaises(ValueError):
+            canonical_json({"invalid": float("nan")})
 
     def test_rejects_zero_sessions(self):
         result = self.run_cli(0)
