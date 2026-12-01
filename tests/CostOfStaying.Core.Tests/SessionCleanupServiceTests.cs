@@ -195,6 +195,69 @@ namespace CostOfStaying.Core.Tests
                 composition.CreateCommandAdmissionService(sessions, queue));
         }
 
+        [Test]
+        public void MatchAdmissionFactory_RegistersQueueForCoordinatedCleanup()
+        {
+            CoreComposition composition = CoreComposition.Create(new MatchId(10));
+            var sessions = composition.CreateSessionRegistry(4);
+            var players = composition.CreateMatchPlayerRegistry(composition.MatchId, 4);
+            var matchQueue = composition.CreateCommandAdmissionQueue<string>(8, 1, 4);
+            var cleanupQueue = composition.CreateCommandAdmissionQueue<int>(8, 1, 4);
+            composition.CreateMatchCommandAdmissionService(sessions, players, matchQueue);
+            composition.CreateCommandAdmissionService(sessions, cleanupQueue);
+            var first = new SessionLifecycle(new SessionId(30));
+            Assert.That(sessions.Register(first).IsSuccess, Is.True);
+            Assert.That(matchQueue.TryEnqueue(new CommandEnvelope<string>(
+                first.SessionId, new CommandSequenceId(1), new ServerTick(1), "match")).IsSuccess, Is.True);
+            Assert.That(matchQueue.TryDequeue(out _), Is.True);
+            first.TryClose();
+
+            IConnectionSessionRegistry connections = composition.CreateConnectionSessionRegistry(sessions, 4);
+            ISessionCleanupService<int> cleanup =
+                composition.CreateSessionCleanupService(sessions, cleanupQueue, connections);
+            Assert.That(cleanup.TryRemoveClosedSession(first.SessionId).IsSuccess, Is.True);
+
+            var second = new SessionLifecycle(new SessionId(31));
+            Assert.That(sessions.Register(second).IsSuccess, Is.True);
+            Assert.That(matchQueue.TryEnqueue(new CommandEnvelope<string>(
+                second.SessionId, new CommandSequenceId(1), new ServerTick(2), "next")).IsSuccess, Is.True);
+        }
+
+        [Test]
+        public void AuthorizationFactory_RegistersQueueForCoordinatedCleanup()
+        {
+            CoreComposition composition = CoreComposition.Create(new MatchId(11));
+            var sessions = composition.CreateSessionRegistry(4);
+            var players = composition.CreateMatchPlayerRegistry(composition.MatchId, 4);
+            IMatchLifecycle match = composition.CreateMatchLifecycle(composition.MatchId);
+            var authorizedQueue = composition.CreateCommandAdmissionQueue<string>(8, 1, 4);
+            var cleanupQueue = composition.CreateCommandAdmissionQueue<int>(8, 1, 4);
+            composition.CreateMatchCommandAuthorizationService(
+                sessions, match, players, authorizedQueue, new AllowAllPolicy<string>());
+            composition.CreateCommandAdmissionService(sessions, cleanupQueue);
+            var first = new SessionLifecycle(new SessionId(40));
+            Assert.That(sessions.Register(first).IsSuccess, Is.True);
+            Assert.That(authorizedQueue.TryEnqueue(new CommandEnvelope<string>(
+                first.SessionId, new CommandSequenceId(1), new ServerTick(1), "authorized")).IsSuccess, Is.True);
+            Assert.That(authorizedQueue.TryDequeue(out _), Is.True);
+            first.TryClose();
+
+            IConnectionSessionRegistry connections = composition.CreateConnectionSessionRegistry(sessions, 4);
+            ISessionCleanupService<int> cleanup =
+                composition.CreateSessionCleanupService(sessions, cleanupQueue, connections);
+            Assert.That(cleanup.TryRemoveClosedSession(first.SessionId).IsSuccess, Is.True);
+
+            var second = new SessionLifecycle(new SessionId(41));
+            Assert.That(sessions.Register(second).IsSuccess, Is.True);
+            Assert.That(authorizedQueue.TryEnqueue(new CommandEnvelope<string>(
+                second.SessionId, new CommandSequenceId(1), new ServerTick(2), "next")).IsSuccess, Is.True);
+        }
+
+        private sealed class AllowAllPolicy<TCommand> : IMatchCommandAuthorizationPolicy<TCommand>
+        {
+            public Result Authorize(MatchCommandAuthorizationContext<TCommand> context) => Result.Success();
+        }
+
         private sealed class DelegatingSessionRegistry : ISessionRegistry
         {
             private readonly ISessionRegistry _inner;
