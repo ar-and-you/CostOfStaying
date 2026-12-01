@@ -6,6 +6,7 @@ the regression tests cover Python behavior only and do not prove C# parity.
 
 This is a DESIGN TOOL — outputs are hypotheses, not VERIFIED performance.
 """
+
 import argparse
 import json
 import math
@@ -53,9 +54,13 @@ def validate_presets(raw_presets):
         missing = set(_PRESET_FIELDS) - _OPTIONAL_PRESET_FIELDS - set(raw_config)
         unknown = set(raw_config) - set(_PRESET_FIELDS) - {"note"}
         if missing:
-            raise ValueError(f"preset '{preset_name}' is missing fields: {', '.join(sorted(missing))}")
+            raise ValueError(
+                f"preset '{preset_name}' is missing fields: {', '.join(sorted(missing))}"
+            )
         if unknown:
-            raise ValueError(f"preset '{preset_name}' has unknown fields: {', '.join(sorted(unknown))}")
+            raise ValueError(
+                f"preset '{preset_name}' has unknown fields: {', '.join(sorted(unknown))}"
+            )
         if "note" in raw_config and not isinstance(raw_config["note"], str):
             raise ValueError(f"preset '{preset_name}' field 'note' must be a string")
 
@@ -64,20 +69,34 @@ def validate_presets(raw_presets):
         for field, (kind, expected_type) in _PRESET_FIELDS.items():
             value = config[field]
             if isinstance(value, bool) or not isinstance(value, (int, float)):
-                raise ValueError(f"preset '{preset_name}' field '{field}' must be numeric")
+                raise ValueError(
+                    f"preset '{preset_name}' field '{field}' must be numeric"
+                )
             if not math.isfinite(value):
-                raise ValueError(f"preset '{preset_name}' field '{field}' must be finite")
+                raise ValueError(
+                    f"preset '{preset_name}' field '{field}' must be finite"
+                )
             if kind == "positive" and value <= 0:
-                raise ValueError(f"preset '{preset_name}' field '{field}' must be positive")
+                raise ValueError(
+                    f"preset '{preset_name}' field '{field}' must be positive"
+                )
             if kind == "non_negative" and value < 0:
-                raise ValueError(f"preset '{preset_name}' field '{field}' must be non-negative")
+                raise ValueError(
+                    f"preset '{preset_name}' field '{field}' must be non-negative"
+                )
             if kind in {"positive_int", "non_negative_int"}:
                 if not isinstance(value, int):
-                    raise ValueError(f"preset '{preset_name}' field '{field}' must be an integer")
+                    raise ValueError(
+                        f"preset '{preset_name}' field '{field}' must be an integer"
+                    )
                 if kind == "positive_int" and value <= 0:
-                    raise ValueError(f"preset '{preset_name}' field '{field}' must be positive")
+                    raise ValueError(
+                        f"preset '{preset_name}' field '{field}' must be positive"
+                    )
                 if kind == "non_negative_int" and value < 0:
-                    raise ValueError(f"preset '{preset_name}' field '{field}' must be non-negative")
+                    raise ValueError(
+                        f"preset '{preset_name}' field '{field}' must be non-negative"
+                    )
         validated[preset_name] = config
     return validated
 
@@ -88,6 +107,7 @@ with open(PRESETS_PATH, encoding="utf-8") as f:
 # ---------------------------------------------------------------------------
 # Simplified balance model (not a drop-in Domain implementation)
 # ---------------------------------------------------------------------------
+
 
 class Player:
     def __init__(self, pid, cfg, now, initial_alive):
@@ -110,8 +130,14 @@ class Player:
                 return d
         return None
 
+
 def current_interval(cfg, alive):
-    return cfg["collapseIntervalThreeAliveSeconds"] if alive == 3 else cfg["collapseIntervalSeconds"]
+    return (
+        cfg["collapseIntervalThreeAliveSeconds"]
+        if alive == 3
+        else cfg["collapseIntervalSeconds"]
+    )
+
 
 class MatchSim:
     def __init__(self, cfg, seed=0):
@@ -153,9 +179,7 @@ class MatchSim:
             remaining = dt
             while remaining > 0:
                 p.debuffs = [d for d in p.debuffs if d["remaining"] > 0]
-                segment = min(
-                    [remaining] + [d["remaining"] for d in p.debuffs]
-                )
+                segment = min([remaining] + [d["remaining"] for d in p.debuffs])
                 if not math.isfinite(segment) or segment <= 0:
                     break
                 p.vitality = max(0.0, p.vitality - p.total_decay() * segment)
@@ -179,12 +203,14 @@ class MatchSim:
                 if self.now >= p.next_collapse_at - 1e-9:
                     p.base_decay += self.cfg["collapseDecayIncreasePerSecond"]
                     if len(p.debuffs) < self.cfg["maxActiveDebuffs"]:
-                        p.debuffs.append({
-                            "id": f"collapse-{self.now:.1f}-{p.id}",
-                            "bonus": self.cfg["debuffDecayBonusPerSecond"],
-                            "remaining": self.cfg["debuffDurationSeconds"],
-                            "transferable": True
-                        })
+                        p.debuffs.append(
+                            {
+                                "id": f"collapse-{self.now:.1f}-{p.id}",
+                                "bonus": self.cfg["debuffDecayBonusPerSecond"],
+                                "remaining": self.cfg["debuffDurationSeconds"],
+                                "transferable": True,
+                            }
+                        )
                     iv = current_interval(self.cfg, self.alive_count())
                     p.next_collapse_at = self.now + iv
                     p.last_interval = iv
@@ -196,7 +222,11 @@ class MatchSim:
             self.reschedule_after_death()
 
         # 5) vote timeout
-        if self.vote_open and self.vote_deadline is not None and self.now >= self.vote_deadline:
+        if (
+            self.vote_open
+            and self.vote_deadline is not None
+            and self.now >= self.vote_deadline
+        ):
             self._close_vote()
 
         # 6) maybe open vote
@@ -211,12 +241,16 @@ class MatchSim:
         self.vote_has_opened = True
         self.vote_opened_at = self.now
         self.vote_deadline = self.now + self.cfg["voteDurationSeconds"]
-        self.votes = {pid: "Abstain" for pid, p in self.players.items() if p.state == "Alive"}
+        self.votes = {
+            pid: "Abstain" for pid, p in self.players.items() if p.state == "Alive"
+        }
         self.events.append((self.now, "vote_open", None))
 
     def _close_vote(self):
         unanimous = len(self.votes) > 0 and all(v == "Yes" for v in self.votes.values())
-        self.events.append((self.now, "vote_close", "unanimous" if unanimous else "not unanimous"))
+        self.events.append(
+            (self.now, "vote_close", "unanimous" if unanimous else "not unanimous")
+        )
         if unanimous:
             self.outcome = "CollectiveSurrender"
             self.winner = None
@@ -262,7 +296,10 @@ class MatchSim:
             self.outcome = "LastSurvivor"
             self.winner = alive[0].id
             return
-        if alive and self.now - self.started_at >= self.cfg["matchTimeLimitSeconds"] - 1e-9:
+        if (
+            alive
+            and self.now - self.started_at >= self.cfg["matchTimeLimitSeconds"] - 1e-9
+        ):
             max_v = max(p.vitality for p in alive)
             top = [p for p in alive if abs(p.vitality - max_v) < 1e-9]
             if len(top) > 1:
@@ -272,6 +309,7 @@ class MatchSim:
                 self.outcome = "TimeLimit"
                 self.winner = top[0].id
             return
+
     def try_transfer(self, src_id, tgt_id, distance, req_id):
         if self.outcome:
             return "RejectedMatchNotActive"
@@ -299,7 +337,14 @@ class MatchSim:
         # atomic move
         src.debuffs.remove(cand)
         # preserve remaining
-        tgt.debuffs.append({"id": cand["id"], "bonus": cand["bonus"], "remaining": cand["remaining"], "transferable": cand["transferable"]})
+        tgt.debuffs.append(
+            {
+                "id": cand["id"],
+                "bonus": cand["bonus"],
+                "remaining": cand["remaining"],
+                "transferable": cand["transferable"],
+            }
+        )
         src.betrayal += 1
         src.last_transfer_at = self.now
         if req_id:
@@ -323,6 +368,7 @@ class MatchSim:
             p.next_collapse_at = self.now + ratio * new_iv
             p.last_interval = new_iv
 
+
 def run_match(cfg, seed=0, random_transfers=True, random_votes=True):
     m = MatchSim(cfg, seed)
     dt = 1.0 / cfg["tickHz"]
@@ -333,11 +379,19 @@ def run_match(cfg, seed=0, random_transfers=True, random_votes=True):
     for step in range(max_steps):
         # Random transfer attempts (server validates everything)
         if random_transfers and m.rng.random() < 0.08:  # ~8% per tick
-            alive_ids = [pid for pid, p in m.players.items() if p.state == "Alive" and p.last_transferable()]
+            alive_ids = [
+                pid
+                for pid, p in m.players.items()
+                if p.state == "Alive" and p.last_transferable()
+            ]
             if len(alive_ids) >= 2:
                 src = m.rng.choice(alive_ids)
                 # pick different alive target
-                candidates = [pid for pid in m.players if m.players[pid].state == "Alive" and pid != src]
+                candidates = [
+                    pid
+                    for pid in m.players
+                    if m.players[pid].state == "Alive" and pid != src
+                ]
                 if candidates:
                     tgt = m.rng.choice(candidates)
                     dist = m.rng.uniform(0.5, 3.0)
@@ -360,26 +414,46 @@ def run_match(cfg, seed=0, random_transfers=True, random_votes=True):
 
     return m
 
+
 def main():
     ap = argparse.ArgumentParser(description="CostOfStaying balance simulator")
     ap.add_argument("--preset", default="default", choices=list(PRESETS.keys()))
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--json", action="store_true", help="output machine-readable JSON")
-    ap.add_argument("--no-random", action="store_true", help="disable random transfers/votes")
+    ap.add_argument(
+        "--no-random", action="store_true", help="disable random transfers/votes"
+    )
     args = ap.parse_args()
 
     cfg = PRESETS[args.preset]
-    m = run_match(cfg, seed=args.seed, random_transfers=not args.no_random, random_votes=not args.no_random)
+    m = run_match(
+        cfg,
+        seed=args.seed,
+        random_transfers=not args.no_random,
+        random_votes=not args.no_random,
+    )
 
     duration = m.now
-    alive = [(pid, p.vitality, p.betrayal, len(p.debuffs), p.state) for pid, p in m.players.items()]
+    alive = [
+        (pid, p.vitality, p.betrayal, len(p.debuffs), p.state)
+        for pid, p in m.players.items()
+    ]
     summary = {
         "preset": args.preset,
         "seed": args.seed,
         "duration_seconds": round(duration, 2),
         "outcome": m.outcome,
         "winner": m.winner,
-        "players": [{"id": pid, "vitality": round(v, 2), "betrayal": b, "debuffs": d, "state": s} for pid, v, b, d, s in alive],
+        "players": [
+            {
+                "id": pid,
+                "vitality": round(v, 2),
+                "betrayal": b,
+                "debuffs": d,
+                "state": s,
+            }
+            for pid, v, b, d, s in alive
+        ],
         "events": len(m.events),
         "transfers": sum(1 for _, k, _ in m.events if k == "transfer"),
         "collapses": sum(1 for _, k, _ in m.events if k == "collapse"),
@@ -392,12 +466,17 @@ def main():
         print(f"Duration: {duration:.1f}s  Outcome: {m.outcome}  Winner: {m.winner}")
         print("Players:")
         for p in summary["players"]:
-            print(f"  {p['id']}: vitality={p['vitality']} betrayal={p['betrayal']} debuffs={p['debuffs']} state={p['state']}")
-        print(f"Events: {len(m.events)} (transfers={summary['transfers']} collapses={summary['collapses']})")
+            print(
+                f"  {p['id']}: vitality={p['vitality']} betrayal={p['betrayal']} debuffs={p['debuffs']} state={p['state']}"
+            )
+        print(
+            f"Events: {len(m.events)} (transfers={summary['transfers']} collapses={summary['collapses']})"
+        )
         if m.events:
             print("Last 10 events:")
             for t, k, d in m.events[-10:]:
                 print(f"  {t:6.1f}s  {k}  {d}")
+
 
 if __name__ == "__main__":
     main()

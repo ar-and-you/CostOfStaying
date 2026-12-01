@@ -1,0 +1,45 @@
+name: Python Quality
+
+on:
+  push:
+    paths:
+      - "**.py"
+      - ".github/workflows/python-quality.yml"
+      - "pyproject.toml"
+      - "ruff.toml"
+      - ".ruff.toml"
+  pull_request:
+    paths:
+      - "**.py"
+      - ".github/workflows/python-quality.yml"
+      - "pyproject.toml"
+      - "ruff.toml"
+      - ".ruff.toml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ruff:
+    name: Ruff Lint & Format Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install Ruff (pinned)
+        run: python -m pip install ruff==0.17.6
+      - name: Check formatting
+        run: ruff format --check tools/
+      - name: Lint
+        run: ruff check tools/ --output-format=github
