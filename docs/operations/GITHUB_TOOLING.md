@@ -208,7 +208,7 @@
 - PR #15 مبني فوق PR #14 لتفادي تكرار تغييرات توحيد الحوكمة وSDK. لا تنسب نتائجه إلى `main` قبل دمج السلسلة.
 - يحتوي الفرع على Gitleaks Action v3.0.0 لفحص نطاق PR/push بصلاحيات قراءة PR محدودة، ومهمة CLI منفصلة لـGitleaks v8.30.1 تمسح refs المتاحة باستخدام `git log --all` بعد checkout كامل التاريخ؛ تم تثبيت الأداة والتحقق من SHA-256 المنشور. كما يحتوي على actionlint 1.7.12 مع تحقق SHA-256، وzizmor 1.33.1، وRuff 0.17.6.
 - فشل تشغيل Ruff السابق على PR #13 بسبب تنسيق سبعة ملفات؛ تمت إعادة تنسيق الملفات بواسطة Ruff 0.17.6، وتُنتظر نتائج إعادة التشغيل على SHA الجديد.
-- تشغيلات PR #13 السابقة نجحت فيها Gitleaks/actionlint/zizmor، لكنها لا تثبت نتيجة الفحوص على رأس PR #15. فحص CLI الكامل لن يصبح قابلاً للتنفيذ على main إلا بعد الدمج؛ لا يُسجل المسح التاريخي مكتملاً قبل Run ناجح وفرز النتائج.
+- PR #15 head `80f858db781f016c064a858608438712ceb54174` passed Domain/Python, Core, Docs, Gitleaks PR scan, actionlint, zizmor 1.33.1, Ruff 0.17.6, and Codacy. The full-history job is intentionally skipped on pull_request. A separate push validation run scanned 713 commits (~5.24 MB) with no leaks; repeat on main after merge.
 - Stryker.NET 5.1.0 يبقى إعداداً يدوياً خارج CI. لا توجد نتيجة mutation testing حتى يُشغّل فعلياً ويُراجع تقريره.
 - لا تزال قراءة Dependabot/Code Scanning alerts غير متاحة؛ لم تُفعّل Dependabot security updates ولم تتغير إعدادات الحماية أو الصلاحيات.
 
