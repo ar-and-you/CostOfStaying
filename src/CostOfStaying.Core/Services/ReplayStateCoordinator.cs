@@ -1,5 +1,6 @@
 namespace CostOfStaying.Core.Services
 {
+    using System;
     using System.Runtime.CompilerServices;
     using CostOfStaying;
     using CostOfStaying.Core.Contracts;
