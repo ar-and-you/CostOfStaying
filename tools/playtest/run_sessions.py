@@ -20,7 +20,7 @@ from datetime import UTC, datetime
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "balance_simulator"))
 
-from simulate import PRESETS, run_match
+from simulate import PRESETS, run_match  # noqa: E402
 
 SIMULATOR_VERSION = "0.2"
 RESULT_SCHEMA_VERSION = 1
