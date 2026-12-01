@@ -38,10 +38,13 @@ done
 command -v gh >/dev/null || { echo "gh CLI is required" >&2; exit 127; }
 command -v jq >/dev/null || { echo "jq is required" >&2; exit 127; }
 
-review_threads_query='query($owner:String!, $name:String!, $number:Int!) {
+review_threads_query='query($owner:String!, $name:String!, $number:Int!, $endCursor:String) {
   repository(owner:$owner, name:$name) {
     pullRequest(number:$number) {
-      reviewThreads(first:100) { nodes { isResolved } }
+      reviewThreads(first:100, after:$endCursor) {
+        nodes { isResolved }
+        pageInfo { hasNextPage endCursor }
+      }
     }
   }
 }'
@@ -72,9 +75,9 @@ check_once() {
     return 2
   fi
 
-  unresolved="$(gh api graphql -f query="$review_threads_query" \
+  unresolved="$(gh api graphql --paginate --slurp -f query="$review_threads_query" \
     -f owner="$owner" -f name="$name" -F number="$PR_NUMBER" \
-    --jq '[.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved == false)] | length')"
+    --jq '[.[].data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved == false)] | length')"
 
   echo "PR #$PR_NUMBER: review=$decision unresolved_threads=$unresolved mergeable=$mergeable"
   if [[ "$decision" != "APPROVED" || "$unresolved" != "0" || "$mergeable" != "MERGEABLE" ]]; then
