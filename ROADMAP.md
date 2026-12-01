@@ -41,7 +41,7 @@ The live `main` branch is authoritative for current files and history. The conso
 - [x] 1.6 Run `tools/docs_audit.sh` and verify the Documentation Governance workflow on `9213e4e96e3a3a680fa39d02935208958238b229` (run `45704375790`, `completed/success`).
 - [x] 1.7 Establish provider-neutral AI agent roles, least-privilege permissions, safety policy, evaluation protocol, toolchain guidance, and six portable skills.
 
-The live `docs/adr/` directory contains no accepted ADR records. Reference archives include conflicting candidates (including two differently titled ADR-005 records), so 1.3–1.5 remain open pending a source-by-source review and owner decisions; see `docs/adr/README.md`. Do not import those records in bulk or infer acceptance.
+The live `docs/adr/` directory contains no accepted ADR records. Reference archives include conflicting candidates (including two differently titled ADR-005 records), so 1.3–1.4 remain open pending a source-by-source review and owner decisions; see `docs/adr/README.md`. Do not import those records in bulk or infer acceptance.
 
 ## Phase 2 — Domain and Core architecture
 
