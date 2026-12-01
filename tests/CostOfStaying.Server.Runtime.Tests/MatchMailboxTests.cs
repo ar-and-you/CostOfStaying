@@ -105,7 +105,7 @@ namespace CostOfStaying.Server.Runtime.Tests
             Assert.That(mailbox.PendingCount, Is.EqualTo(1));
 
             cancellation.Cancel();
-            Assert.ThrowsAsync<OperationCanceledException>(async () => await runner);
+            Assert.ThrowsAsync<TaskCanceledException>(async () => await runner);
 
             Assert.That(mailbox.PendingCount, Is.Zero);
             Assert.That(mailbox.TryPost(3), Is.EqualTo(MailboxPostResult.Completed));
