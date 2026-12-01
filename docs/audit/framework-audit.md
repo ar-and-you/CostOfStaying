@@ -38,6 +38,7 @@ Microsoft's official support policy lists .NET 8 end of support as **2026-11-10*
 
 
 Official sources:
+
 - [Microsoft .NET Support Policy](https://dotnet.microsoft.com/en-us/platform/support/policy)
 - [.NET 8 and .NET 9 end of support announcement](https://devblogs.microsoft.com/dotnet/dotnet-8-9-end-of-support/)
 - [Announcing .NET 10 LTS](https://devblogs.microsoft.com/dotnet/announcing-dotnet-10/)
