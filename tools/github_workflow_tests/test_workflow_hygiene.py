@@ -135,7 +135,6 @@ class WorkflowHygieneTests(unittest.TestCase):
                     "Privileged triggers require a separate security review.",
                 )
 
-
     def test_python_quality_runs_when_its_workflow_changes(self):
         workflow = next(
             path for path in self.files if path.name == "python-quality.yml"
