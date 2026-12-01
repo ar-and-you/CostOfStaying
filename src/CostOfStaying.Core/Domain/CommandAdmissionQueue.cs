@@ -3,21 +3,13 @@ namespace CostOfStaying.Core.Domain
     using System;
     using System.Collections.Generic;
     using CostOfStaying;
-    using CostOfStaying.Core.Contracts;
-
-    internal interface ISessionReplayStateQueue
-    {
-        bool TryBindTo(ISessionRegistry sessions);
-        bool HasPending(SessionId sessionId);
-        Result ResetReplayState(SessionId sessionId);
-    }
 
     /// <summary>
     /// Bounded FIFO for trusted server-side command envelopes.
     /// Match-created queues are bound to exactly one MatchId.
     /// Single-writer/server-serialized; gameplay validation occurs after dequeue.
     /// </summary>
-    public sealed class CommandAdmissionQueue<TCommand> : ISessionReplayStateQueue
+    public sealed class CommandAdmissionQueue<TCommand>
     {
         private ISessionRegistry? _ownerSessions;
         private readonly Queue<CommandEnvelope<TCommand>> _pending;
@@ -100,8 +92,6 @@ namespace CostOfStaying.Core.Domain
 
             return false;
         }
-
-        Result ISessionReplayStateQueue.ResetReplayState(SessionId sessionId) => ResetSession(sessionId);
 
         /// <summary>
         /// Releases replay state after a session is permanently removed.

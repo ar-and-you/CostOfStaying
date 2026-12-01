@@ -5,6 +5,27 @@ namespace CostOfStaying.Core.Services
     using CostOfStaying.Core.Contracts;
     using CostOfStaying.Core.Domain;
 
+    internal interface ISessionReplayStateQueue
+    {
+        object QueueIdentity { get; }
+        bool HasPending(SessionId sessionId);
+        Result ResetReplayState(SessionId sessionId);
+    }
+
+    internal sealed class ReplayStateQueueAdapter<TCommand> : ISessionReplayStateQueue
+    {
+        private readonly CommandAdmissionQueue<TCommand> _queue;
+
+        internal ReplayStateQueueAdapter(CommandAdmissionQueue<TCommand> queue)
+        {
+            _queue = queue;
+        }
+
+        public object QueueIdentity => _queue;
+        public bool HasPending(SessionId sessionId) => _queue.HasPending(sessionId);
+        public Result ResetReplayState(SessionId sessionId) => _queue.ResetSession(sessionId);
+    }
+
     /// <summary>
     /// Coordinates replay cleanup across every command queue registered against the exact
     /// same SessionRegistry object. Core mutation is single-writer/server-serialized:
@@ -32,18 +53,18 @@ namespace CostOfStaying.Core.Services
             return Coordinators.GetValue(sessions, key => new ReplayStateCoordinator(key));
         }
 
-        internal bool RegisterQueue(ISessionReplayStateQueue queue)
+        internal bool RegisterQueue<TCommand>(CommandAdmissionQueue<TCommand> queue)
         {
             if (queue is null || !queue.TryBindTo(_sessions))
                 return false;
 
             foreach (ISessionReplayStateQueue registered in _queues)
             {
-                if (ReferenceEquals(registered, queue))
+                if (ReferenceEquals(registered.QueueIdentity, queue))
                     return true;
             }
 
-            _queues.Add(queue);
+            _queues.Add(new ReplayStateQueueAdapter<TCommand>(queue));
             return true;
         }
 
