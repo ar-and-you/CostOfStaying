@@ -5,7 +5,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW_DIR = ROOT / ".github" / "workflows"
-EXPECTED_WORKFLOWS = {"ci.yml", "core-ci.yml", "docs-governance.yml"}
+EXPECTED_WORKFLOWS = {"ci.yml", "core-ci.yml", "docs-governance.yml", "server-runtime-ci.yml"}
 SHA_PIN = re.compile(r"^[^@\s]+@([0-9a-f]{40})$")
 
 
