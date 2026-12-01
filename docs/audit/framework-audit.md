@@ -22,7 +22,7 @@ Root `Directory.Packages.props` enables Central Package Management. The nearer `
 
 ## Finding
 
-**F-001 — Verified configuration divergence / architectural decision required.** There are two intentional CI tracks with different SDKs and test TFMs. This is measurable configuration divergence, but it is not automatically a defect: the production libraries both target netstandard2.1 and may have compatibility constraints.
+**AUD-F-001 — Verified configuration divergence / architectural decision required.** There are two intentional CI tracks with different SDKs and test TFMs. This is measurable configuration divergence, but it is not automatically a defect: the production libraries both target netstandard2.1 and may have compatibility constraints.
 
 ## Required before unification
 
@@ -35,6 +35,7 @@ Root `Directory.Packages.props` enables Central Package Management. The nearer `
 ## Support lifecycle correction — critical for Phase 1
 
 Microsoft's official support policy lists .NET 8 end of support as **2026-11-10** and .NET 10 LTS as supported through **2028-11-14** (support policy last updated 2026-11-10). At the historical baseline SHA, the Domain test lane's `net8.0` target and root SDK 8.0.400 were recorded as configured. This is a baseline observation, not the current repository state: PR #6 subsequently migrated both test projects to `net10.0` and the root SDK to `10.0.100`.
+
 
 Official sources:
 - [Microsoft .NET Support Policy](https://dotnet.microsoft.com/en-us/platform/support/policy)
