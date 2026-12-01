@@ -19,7 +19,7 @@
 | Queue/payload abuse | raw frame quotas + bounded validator | Core queue bounded وpayload validator fail-closed؛ validator يعمل قبل auth ويجب أن يكون bounded، ولا توجد raw frame/serializer quotas | 
 | Mutable command payload | immutable DTO/ownership | validator يعيد التحقق بعد dequeue لكنه لا clone/freeze؛ host مسؤول عن immutable DTO أو exclusive ownership | 
 | Event/ledger memory growth | retention/caps/persistence | Domain event/request/echo stores وCore BetrayalLedger._events/_scores بلا سياسة retention/cap | 
-| Cross-match ledger contamination | per-match scope enforcement | CoreComposition موصوف instance-per-match لكن API لا يربطه بـMatchId؛ host يجب أن يفرض scope |
+| Cross-match ledger/queue contamination | API-bound per-match scope | PR #16 يربط CoreComposition وBetrayalLedger وCommandAdmissionQueue بـMatchId ويرفض queue/registry من نطاق مختلف؛ ما زال active-match cap مسؤولية host |
 
 ## وضع CI والأدلة المرتبطة بالالتزام
 

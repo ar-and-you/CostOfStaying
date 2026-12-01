@@ -46,3 +46,7 @@ CoreComposition يوصي بإنشاء instance لكل match، لكنه لا يف
 - لم تُشغّل اختبارات جديدة؛ آخر Core CI ناجح على SHA d9c4e93 كان 248/248.
 
 **الحالة:** STAGE 64 COMPLETE — CORE CAPACITY BOUNDS MAPPED; BETRAYAL LEDGER AND HOST-LEVEL LIMITS REMAIN OPEN.
+
+## تحديث لاحق — 2026-12-01 (PR #16؛ لم يُدمج بعد)
+
+الملاحظة التاريخية أعلاه تصف baseline `5949e915` كما كان وقت الفحص. أضاف PR #16 ربطاً إلزامياً بـMatchId في `CoreComposition.Create(MatchId)`، ووسم `BetrayalLedger` و`CommandAdmissionQueue` بالنطاق، ورفض إعادة استخدام queue أو match resources عبر MatchIds مختلفة. تبقى هذه المعالجة مقترحة على فرع PR حتى نجاح فحوص SHA النهائي والدمج؛ ولا تُنسب إلى `main` بعد.

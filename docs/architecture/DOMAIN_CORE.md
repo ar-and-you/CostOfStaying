@@ -86,6 +86,10 @@ BetrayalLedger يستقبل BetrayalEvent بعد التحقق من non-zero Acto
 **القرار:** لا cap رقمي أو eviction policy من دون workload ومدة match وقرار الاحتفاظ. D-04 يشمل الآن Core ledger إضافة إلى Domain event/request/echo collections.
 
 
-### Scope isolation caveat for CoreComposition
+### Match scope isolation — enforced in Core
 
-CoreComposition documents one instance per match scope and owns one BetrayalLedger, but its public Create() factory takes no MatchId and the instance can create multiple MatchLifecycle/MatchPlayerRegistry objects with different MatchIds. The ledger itself stores no MatchId. Reusing one composition across matches would therefore share event sequence and betrayal scores across those matches. Current tests prove separate composition instances isolate ledgers; they do not enforce one composition per match. Until the API binds a composition to one MatchId, the host must enforce this lifecycle invariant. No code change is made here because binding scope is a public API/design decision.
+`CoreComposition.Create(MatchId)` now requires a valid, non-zero MatchId and stores it immutably. Its match-scoped factories reject a different MatchId. The composition creates its `BetrayalLedger` with the same identity, and `IBetrayalLedger.MatchId` exposes the scope for diagnostics and tests.
+
+Admission queues are also bound to the composition MatchId. Every composition factory that accepts a queue (session-only admission, match admission, authorization, and session cleanup) rejects a queue owned by another match or an unbound queue. This prevents a shared FIFO from routing one match's admitted command through another match's authorization context.
+
+The host must still create one composition per match and bound the number of active compositions. This change does not add a global active-match cap, persistence, thread safety, retention policy, or Trusted Gameplay Handler. BetrayalLedger still does not validate actor/victim roster membership; F-002 remains open pending the approved identity/command contract.

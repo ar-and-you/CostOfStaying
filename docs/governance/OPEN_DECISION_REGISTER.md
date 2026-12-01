@@ -83,7 +83,7 @@ D-08 موثق على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14؛ تشغيل D
 
 - SessionRegistry وMatchPlayerRegistry وConnectionSessionRegistry وCommandAdmissionQueue وCommandSequenceTracker محدودة بسعات صريحة من host.
 - BetrayalLedger._events غير محدود، و_scores لا يملك سقفاً مستقلاً؛ exact replay behavior يعتمد على سجل الأحداث.
-- لا global active-match cap في CoreComposition، ولا payload size limit داخل TCommand. Create() لا يستقبل MatchId ولا يفرض instance-per-match؛ composition واحد قد يشارك BetrayalLedger بين عدة MatchIds إذا أسيء استخدامه.
+- لا global active-match cap في CoreComposition، ولا payload size limit داخل TCommand. عولجت فجوة عزل النطاق F-004 في PR #16: `Create(MatchId)` إلزامي، والـcomposition والـBetrayalLedger والـadmission queues تحمل MatchId ثابتاً؛ مصانع match/admission/authorization/cleanup ترفض الموارد أو queues ذات النطاق المختلف. يظل host مسؤولاً عن حد عدد compositions النشطة.
 - يلزم host roster/authority validation قبل BetrayalLedger.TryRecord، مع سياسة event retention وmatch concurrency قبل الإنتاج.
 
 
@@ -136,6 +136,7 @@ D-08 موثق على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14؛ تشغيل D
 
 **ملاحظة تقاطع F-001/F-002:** `IBetrayalLedger.TryRecord` و`CoreComposition.BetrayalLedger` مسجلان كـBC-05 في `docs/evidence/F-001_INVENTORY.md` ويجب أن يشملهما إثبات bypass في F-001. إصلاح صلاحية الكتابة (internal/read-only public contract) وتنفيذ Trusted Handler مسؤولية F-002 بعد اعتماد D2 وكتالوج F-001؛ لا يُعد BC-05 مغلقاً بمجرد نقله إلى F-002.
 | F-003 | قرار retention لكل مخزن وربطه بدورة حياة المباراة وإعادة التشغيل وإعادة التشغيل الحرفي؛ مكمل لـD-04 وليس بديلاً عنه | مالك المنتج/التشغيل | TBD | OPEN | D-04؛ `docs/security/GIT_HISTORY_SCAN_PLAN.md` (للفحص التاريخي فقط) |
+| F-004 | فرض عزل Match scope داخل CoreComposition وBetrayalLedger وCommandAdmissionQueue ومنع cross-match queue reuse | مالك المعمارية/التنفيذ | TBD | IMPLEMENTED_PENDING_CI | PR #16؛ `CoreComposition.Create(MatchId)`؛ اختبارات CoreComposition/MatchCommandAdmissionService. لا تغلق قبل نجاح CI على رأس PR النهائي. |
 | DOC-01 | تسجيل وثيقة المرحلة 78 في فهرس docs وإزالة orphan الذي تسبب في فشل Docs Governance | مالك الحوكمة | 2026-11-28 | RESOLVED | Docs Governance run 46146903123: success على SHA cfa54fcdb415fdd2e4b2298d8ae56265d926bc26 |
 | DOC-02 | إنشاء بيان متابعة جديد ببصمات فعلية، دون تعديل MANIFEST.json أو SHA256SUMS.txt التاريخيين | مالك الحوكمة | 2026-11-28 | RESOLVED | `docs/operations/FOLLOWUP_MANIFEST_2026-11-28.md`؛ بصمات SHA-256 مسجلة، والملف التاريخي لم يُمسّ |
 | GOV-01 | اعتماد سياسة Direct-to-main وحسم PR #2 | مالك المشروع | 2026-11-29 | CLOSED / SUPERSEDED | قرار تاريخي استمر حتى 2026-12-01؛ أُغلق PR #2 دون دمج، وما زال إغلاقه نافذاً. استُبدلت سياسة الدفع المباشر بقرار GOV-02. |

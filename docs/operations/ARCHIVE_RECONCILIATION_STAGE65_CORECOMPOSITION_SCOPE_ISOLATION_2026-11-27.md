@@ -29,3 +29,7 @@
 - هذا خطر تكامل محتمل، لا دليل على cross-match contamination في runtime حالي لأن لا server host موجود.
 
 **الحالة:** STAGE 65 COMPLETE — MATCH-SCOPE ISOLATION IS A HOST CONTRACT, NOT ENFORCED BY CURRENT CORE API.
+
+## تحديث لاحق — 2026-12-01 (PR #16؛ لم يُدمج بعد)
+
+الملاحظة التاريخية أعلاه تصف baseline `5949e915` كما كان وقت الفحص. أضاف PR #16 ربطاً إلزامياً بـMatchId في `CoreComposition.Create(MatchId)`، ووسم `BetrayalLedger` و`CommandAdmissionQueue` بالنطاق، ورفض إعادة استخدام queue أو match resources عبر MatchIds مختلفة. تبقى هذه المعالجة مقترحة على فرع PR حتى نجاح فحوص SHA النهائي والدمج؛ ولا تُنسب إلى `main` بعد.
