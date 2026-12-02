@@ -1,7 +1,7 @@
 # مصفوفة CI — ملفات Workflows الفعلية
 
-> مصدر الحقيقة: ملفات `.github/workflows/` على `main`.
-> مرجع مراجعة المصدر: `5949e915626c87cf10259782bdf063527206305e` — التاريخ: 2026-11-29. نتائج التشغيلات التاريخية أدناه تبقى مرتبطة بالـSHA وRun ID المسجلين لكل نتيجة.
+> مصدر الحقيقة في هذه المراجعة: ملفات `.github/workflows/` على فرع `integration/reconciled-main`.
+> مرجع الشجرة: `bb738eadd8b11c592951edbe55190802cbb87c63`. هذه المصفوفة تصف شجرة PR التكامل، ولا تعني أن Workflows الجديدة مدمجة على `main`. نتائج التشغيلات تبقى مرتبطة بالـSHA وRun ID المسجلين لكل نتيجة.
 > يجب تحديث هذه المصفوفة عند تغيير أي Workflow.
 
 ## Workflows المتتبعة
@@ -46,6 +46,14 @@
 ### أدوات يدوية خارج CI
 
 - `stryker-config.json` يجهز Mutation Testing لمشروع Domain فقط باستخدام Stryker.NET 5.1.0. لم يُضف Stryker إلى CI ولم تُسجل نتيجة Mutation Score؛ لا تعتبر وجود الإعداد تحققاً.
+
+### Workflows الصيانة والإصدار
+
+- `dependency-inventory.yml`: تشغيل أسبوعي أو يدوي لجرد .NET/Python/Node وأدوات GitHub Actions؛ يمرر `GH_TOKEN` لطلبات GitHub API.
+- `dependency-updates.yml`: تشغيل يدوي لتحديث NuGet على فرع معزول، وتشغيل الاختبارات قبل فتح PR اختياري.
+- `reconcile-branches.yml`: تشغيل يدوي مع أسماء فروع صريحة؛ ينشئ فرع تكامل وPR ولا يدفع إلى `main`.
+- `release-package.yml`: تشغيل يدوي أو عند وسم إصدار؛ يستعيد ويبني ويختبر الحل ثم يرفع أرشيف المصدر وبصمة SHA-256.
+- `security-research.yml`: يجمع تقرير صيانة وأمن، ويشغّل Dependency Review على PR. ملخص التعليق في PR معطّل حتى تبقى صلاحياته للقراءة فقط.
 
 ## عناصر منفصلة عن Workflows المتتبعة
 
