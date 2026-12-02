@@ -33,6 +33,7 @@ jobs:
           python-version: "3.12"
       - name: Generate dependency inventory
         env:
+          GH_TOKEN: ${{ github.token }}
           OUTPUT: artifacts/dependency-inventory-${{ github.run_id }}.md
         run: bash tools/dependency_inventory.sh --output "$OUTPUT"
       - name: Upload dependency inventory
