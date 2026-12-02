@@ -206,6 +206,15 @@ def severity_value(value: object) -> int:
     return 0
 
 
+def advisory_severity(finding: dict) -> int:
+    database_specific = finding.get("database_specific")
+    if not isinstance(database_specific, dict):
+        database_specific = {}
+    return severity_value(
+        database_specific.get("severity") or finding.get("severity")
+    )
+
+
 def collect_research(
     repo: str,
 ) -> tuple[
@@ -279,10 +288,7 @@ def main() -> int:
     else:
         ranked = sorted(
             advisories,
-            key=lambda item: severity_value(
-                (item["finding"].get("database_specific") or {}).get("severity")
-                or item["finding"].get("severity")
-            ),
+            key=lambda item: advisory_severity(item["finding"]),
             reverse=True,
         )
         for item in ranked:
