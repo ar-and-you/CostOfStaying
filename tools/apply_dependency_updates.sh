@@ -50,6 +50,14 @@ if [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
   exit 2
 fi
 
+if [[ "$OPEN_PR" == true ]]; then
+  command -v gh >/dev/null || { echo "gh CLI is required for --open-pr" >&2; exit 127; }
+  if [[ "$RUN_TESTS" != true ]]; then
+    echo "--open-pr cannot be combined with --no-tests; refusing to publish an unvalidated update." >&2
+    exit 2
+  fi
+fi
+
 if [[ "$APPLY" != true ]]; then
   cat <<EOF
 Read-only plan:
@@ -115,7 +123,6 @@ if [[ "$PUSH" == true ]]; then
 fi
 
 if [[ "$OPEN_PR" == true ]]; then
-  command -v gh >/dev/null || { echo "gh CLI is required for --open-pr" >&2; exit 127; }
   repo="${GH_REPO:-$(git remote get-url origin | sed -E 's#.*github.com[:/]([^/]+/[^/.]+)(\.git)?$#\1#')}"
   gh pr create --repo "$repo" --base main --head "$UPDATE_BRANCH" \
     --title "chore: apply tested dependency updates" \
