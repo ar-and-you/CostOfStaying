@@ -266,8 +266,8 @@ def main() -> int:
         ranked = sorted(
             advisories,
             key=lambda item: severity_value(
-                item["finding"].get("severity")
-                or item["finding"].get("database_specific", {}).get("severity")
+                (item["finding"].get("database_specific") or {}).get("severity")
+                or item["finding"].get("severity")
             ),
             reverse=True,
         )
@@ -280,11 +280,12 @@ def main() -> int:
                 or finding.get("description")
                 or "No summary supplied"
             )
+            database_specific = finding.get("database_specific") or {}
             fixed = (
-                finding.get("database_specific", {}).get("fixed_version")
+                database_specific.get("fixed_version")
                 or finding.get("vulnerabilities", [{}])[0].get("first_patched_version")
                 if finding.get("vulnerabilities")
-                else None
+                else database_specific.get("fixed_version")
             )
             lines.append(
                 f"- **{identifier}** — `{package['name']} {package['version']}`; {summary}. Recommended action: inspect the advisory and upgrade to `{fixed}` when available. Source: {finding.get('references', [finding.get('html_url', 'https://osv.dev/')])[0]}"
