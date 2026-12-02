@@ -16,6 +16,7 @@ namespace CostOfStaying.Server.Runtime
         private readonly Meter _meter;
         private readonly Counter<long> _commandIngress;
         private readonly Histogram<int> _mailboxPendingDepth;
+        private readonly object _gate = new object();
         private bool _disposed;
 
         public ServerRuntimeTelemetry(string meterVersion = "1.0.0")
@@ -36,25 +37,32 @@ namespace CostOfStaying.Server.Runtime
 
         public void RecordCommandIngress(CommandIngressResult result, int pendingCount)
         {
-            if (_disposed)
-                throw new ObjectDisposedException(nameof(ServerRuntimeTelemetry));
             if (pendingCount < 0)
                 throw new ArgumentOutOfRangeException(nameof(pendingCount));
 
-            KeyValuePair<string, object?> outcomeTag =
-                new KeyValuePair<string, object?>("outcome", result.ToString());
+            lock (_gate)
+            {
+                if (_disposed)
+                    throw new ObjectDisposedException(nameof(ServerRuntimeTelemetry));
 
-            _commandIngress.Add(1, outcomeTag);
-            _mailboxPendingDepth.Record(pendingCount, outcomeTag);
+                KeyValuePair<string, object?> outcomeTag =
+                    new KeyValuePair<string, object?>("outcome", result.ToString());
+
+                _commandIngress.Add(1, outcomeTag);
+                _mailboxPendingDepth.Record(pendingCount, outcomeTag);
+            }
         }
 
         public void Dispose()
         {
-            if (_disposed)
-                return;
+            lock (_gate)
+            {
+                if (_disposed)
+                    return;
 
-            _disposed = true;
-            _meter.Dispose();
+                _disposed = true;
+                _meter.Dispose();
+            }
         }
     }
 }
