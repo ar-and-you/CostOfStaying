@@ -59,7 +59,7 @@ namespace CostOfStaying.Server.Runtime.Tests
             var ingress = new MatchCommandIngress<string, string, int>(
                 registry,
                 new IngressPayloadLimits(100, 200),
-                new SessionCommandRateLimiter<string>(1, 2, 1));
+                new SessionCommandRateLimiter<string>(2, 2, 1));
 
             Assert.That(ingress.TryPost("match-a", "session-a", 10, 10, 1),
                 Is.EqualTo(CommandIngressResult.Accepted));
