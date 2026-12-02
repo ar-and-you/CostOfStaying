@@ -101,7 +101,13 @@ namespace CostOfStaying.Server.Runtime.Tests
 
             release.TrySetResult(true);
             await runner.WaitAsync(TimeSpan.FromSeconds(5));
-            Assert.That(await registry.TryRemoveAsync("match-a"), Is.True);
+
+            DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+            while (registry.Count != 0 && DateTime.UtcNow < deadline)
+                await Task.Delay(10);
+
+            Assert.That(registry.Count, Is.Zero,
+                "Registry cleanup must finish independently after the caller cancels its wait.");
         }
 
         [Test]
