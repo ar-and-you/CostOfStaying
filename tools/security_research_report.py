@@ -83,6 +83,7 @@ def package_versions() -> list[dict[str, str]]:
         key=lambda item: (item["name"].casefold(), item["version"], item["source"]),
     )
 
+
 def action_refs() -> list[dict[str, str]]:
     refs = set()
     for path in (ROOT / ".github" / "workflows").glob("*.y*ml"):
@@ -181,10 +182,23 @@ def severity_value(value: object) -> int:
             score = float(normalized)
         except ValueError:
             return 0
-        return 4 if score >= 9 else 3 if score >= 7 else 2 if score >= 4 else 1 if score > 0 else 0
+        return (
+            4
+            if score >= 9
+            else 3
+            if score >= 7
+            else 2
+            if score >= 4
+            else 1
+            if score > 0
+            else 0
+        )
     if isinstance(value, dict):
         return max(
-            (severity_value(value.get(key)) for key in ("severity", "score", "baseScore")),
+            (
+                severity_value(value.get(key))
+                for key in ("severity", "score", "baseScore")
+            ),
             default=0,
         )
     if isinstance(value, list):
