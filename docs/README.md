@@ -49,6 +49,7 @@
 - [حدود Domain وCore والحالة الفعلية](architecture/DOMAIN_CORE.md)
 - [معمارية البيانات](architecture/DATA_ARCHITECTURE.md)
 - [معمارية الشبكة المقترحة](architecture/NETWORK_ARCHITECTURE.md)
+- [تكامل Server Runtime وحدود Host](architecture/SERVER_RUNTIME_INTEGRATION.md) — يصف primitives التنفيذ الحالية وحدود ربطها بالمضيف؛ لا يثبت وجود Dedicated Server عامل.
 - [الخلفية والاستضافة](architecture/BACKEND_AND_HOSTING.md)
 - [معمارية النشر](architecture/DEPLOYMENT_ARCHITECTURE.md)
 - [تخطيط المستودع — مسودة غير ملزمة](architecture/REPO_LAYOUT.md)
