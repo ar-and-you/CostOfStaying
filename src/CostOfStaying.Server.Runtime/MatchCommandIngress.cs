@@ -30,15 +30,18 @@ namespace CostOfStaying.Server.Runtime
         private readonly MatchMailboxRegistry<TMatchKey, TMessage> _mailboxes;
         private readonly IngressPayloadLimits _payloadLimits;
         private readonly SessionCommandRateLimiter<TSessionKey> _rateLimiter;
+        private readonly ServerRuntimeTelemetry? _telemetry;
 
         public MatchCommandIngress(
             MatchMailboxRegistry<TMatchKey, TMessage> mailboxes,
             IngressPayloadLimits payloadLimits,
-            SessionCommandRateLimiter<TSessionKey> rateLimiter)
+            SessionCommandRateLimiter<TSessionKey> rateLimiter,
+            ServerRuntimeTelemetry? telemetry = null)
         {
             _mailboxes = mailboxes ?? throw new ArgumentNullException(nameof(mailboxes));
             _payloadLimits = payloadLimits ?? throw new ArgumentNullException(nameof(payloadLimits));
             _rateLimiter = rateLimiter ?? throw new ArgumentNullException(nameof(rateLimiter));
+            _telemetry = telemetry;
         }
 
         public CommandIngressResult TryPost(
@@ -56,29 +59,47 @@ namespace CostOfStaying.Server.Runtime
             if (message is null)
                 throw new ArgumentNullException(nameof(message));
 
-            if (!_mailboxes.TryGet(matchKey, out MatchMailbox<TMessage>? mailbox) || mailbox is null)
-                return CommandIngressResult.MatchUnavailable;
+            MatchMailbox<TMessage>? mailbox = null;
+            CommandIngressResult result;
 
             if (!_payloadLimits.AllowsFrameLength(frameBytes))
-                return CommandIngressResult.FrameTooLarge;
-
-            if (!_payloadLimits.AllowsDecodedPayloadLength(decodedPayloadBytes))
-                return CommandIngressResult.DecodedPayloadTooLarge;
-
-            RateLimitResult rateLimit = _rateLimiter.TryConsume(trustedSessionKey, tokenCost);
-            if (rateLimit == RateLimitResult.RateLimited)
-                return CommandIngressResult.RateLimited;
-            if (rateLimit == RateLimitResult.CapacityExceeded)
-                return CommandIngressResult.RateLimitCapacityExceeded;
-
-            return mailbox.TryPost(message) switch
             {
-                MailboxPostResult.Accepted => CommandIngressResult.Accepted,
-                MailboxPostResult.Full => CommandIngressResult.MailboxFull,
-                MailboxPostResult.ResourceLimit => CommandIngressResult.PendingCommandBudgetExceeded,
-                MailboxPostResult.Completed => CommandIngressResult.MailboxCompleted,
-                _ => throw new InvalidOperationException("Unknown mailbox post result.")
-            };
+                result = CommandIngressResult.FrameTooLarge;
+            }
+            else if (!_payloadLimits.AllowsDecodedPayloadLength(decodedPayloadBytes))
+            {
+                result = CommandIngressResult.DecodedPayloadTooLarge;
+            }
+            else if (!_mailboxes.TryGet(matchKey, out mailbox) || mailbox is null)
+            {
+                result = CommandIngressResult.MatchUnavailable;
+            }
+            else
+            {
+                RateLimitResult rateLimit = _rateLimiter.TryConsume(trustedSessionKey, tokenCost);
+                if (rateLimit == RateLimitResult.RateLimited)
+                {
+                    result = CommandIngressResult.RateLimited;
+                }
+                else if (rateLimit == RateLimitResult.CapacityExceeded)
+                {
+                    result = CommandIngressResult.RateLimitCapacityExceeded;
+                }
+                else
+                {
+                    result = mailbox.TryPost(message) switch
+                    {
+                        MailboxPostResult.Accepted => CommandIngressResult.Accepted,
+                        MailboxPostResult.Full => CommandIngressResult.MailboxFull,
+                        MailboxPostResult.ResourceLimit => CommandIngressResult.PendingCommandBudgetExceeded,
+                        MailboxPostResult.Completed => CommandIngressResult.MailboxCompleted,
+                        _ => throw new InvalidOperationException("Unknown mailbox post result.")
+                    };
+                }
+            }
+
+            _telemetry?.RecordCommandIngress(result, mailbox?.PendingCount ?? 0);
+            return result;
         }
     }
 }
