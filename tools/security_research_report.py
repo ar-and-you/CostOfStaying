@@ -59,7 +59,7 @@ def http_json(
 
 
 def package_versions() -> list[dict[str, str]]:
-    packages: dict[str, str] = {}
+    packages: list[dict[str, str]] = []
     version_pattern = re.compile(
         r'(?:PackageVersion|PackageReference)\s+Include="([^"]+)"(?:\s+Version="([^"]+)")?'
     )
@@ -70,12 +70,18 @@ def package_versions() -> list[dict[str, str]]:
         for match in version_pattern.finditer(text):
             name, version = match.groups()
             if version and "$(" not in version:
-                packages[name] = version
-    return [
-        {"name": name, "version": version, "ecosystem": "NuGet"}
-        for name, version in sorted(packages.items())
-    ]
-
+                packages.append(
+                    {
+                        "name": name,
+                        "version": version,
+                        "ecosystem": "NuGet",
+                        "source": path.relative_to(ROOT).as_posix(),
+                    }
+                )
+    return sorted(
+        packages,
+        key=lambda item: (item["name"].casefold(), item["version"], item["source"]),
+    )
 
 def action_refs() -> list[dict[str, str]]:
     refs = set()
@@ -165,10 +171,25 @@ def stackoverflow(package_names: list[str]) -> list[dict]:
     return items[:30]
 
 
-def severity_value(value: str | None) -> int:
-    return {"critical": 4, "high": 3, "medium": 2, "low": 1}.get(
-        (value or "").lower(), 0
-    )
+def severity_value(value: object) -> int:
+    ranks = {"critical": 4, "high": 3, "medium": 2, "low": 1}
+    if isinstance(value, str):
+        normalized = value.strip().lower()
+        if normalized in ranks:
+            return ranks[normalized]
+        try:
+            score = float(normalized)
+        except ValueError:
+            return 0
+        return 4 if score >= 9 else 3 if score >= 7 else 2 if score >= 4 else 1 if score > 0 else 0
+    if isinstance(value, dict):
+        return max(
+            (severity_value(value.get(key)) for key in ("severity", "score", "baseScore")),
+            default=0,
+        )
+    if isinstance(value, list):
+        return max((severity_value(item) for item in value), default=0)
+    return 0
 
 
 def collect_research(
@@ -244,7 +265,10 @@ def main() -> int:
     else:
         ranked = sorted(
             advisories,
-            key=lambda item: severity_value(item["finding"].get("severity")),
+            key=lambda item: severity_value(
+                item["finding"].get("severity")
+                or item["finding"].get("database_specific", {}).get("severity")
+            ),
             reverse=True,
         )
         for item in ranked:
@@ -278,7 +302,7 @@ def main() -> int:
             )
         )
         lines.append(
-            f"- `{package['name']} {package['version']}` — {status}. [NuGet package](https://www.nuget.org/packages/{urllib.parse.quote(package['name'])})"
+            f"- `{package['name']} {package['version']}` (declared in `{package['source']}`) — {status}. [NuGet package](https://www.nuget.org/packages/{urllib.parse.quote(package['name'])})"
         )
     if not packages:
         lines.append(
