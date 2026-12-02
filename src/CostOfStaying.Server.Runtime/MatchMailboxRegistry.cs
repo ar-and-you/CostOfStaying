@@ -149,14 +149,16 @@ namespace CostOfStaying.Server.Runtime
                 registered.Mailbox.Complete();
             }
 
-            await registered.Mailbox.ConsumerStopped.WaitAsync(cancellationToken).ConfigureAwait(false);
-            return RemoveMailbox(key, registered);
+            // Cleanup must outlive cancellation of the caller's wait. Otherwise the
+            // completed mailbox and its match lease remain registered indefinitely.
+            Task<bool> cleanup = RemoveAfterConsumerStoppedAsync(key, registered);
+            return await cleanup.WaitAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        private async Task RemoveAfterConsumerStoppedAsync(TKey key, RegisteredMailbox registered)
+        private async Task<bool> RemoveAfterConsumerStoppedAsync(TKey key, RegisteredMailbox registered)
         {
             await registered.Mailbox.ConsumerStopped.ConfigureAwait(false);
-            RemoveMailbox(key, registered);
+            return RemoveMailbox(key, registered);
         }
 
         private bool RemoveMailbox(TKey key, RegisteredMailbox registered)
