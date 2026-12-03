@@ -60,7 +60,7 @@
 ## المراجع
 
 - [docs/adr/README.md](README.md) — شروط الاستيراد وإغلاق `D1`.
-- [المرحلة 22 — فرز حوكمة ADR الأرشيفية](../operations/ARCHIVE_RECONCILIATION_STAGE22_GOVERNANCE_ADR_TRIAGE_2026-11-27.md) — تعارض `ADR-005` وغجوة `ADR-024`.
+- [المرحلة 22 — فرز حوكمة ADR الأرشيفية](../operations/ARCHIVE_RECONCILIATION_STAGE22_GOVERNANCE_ADR_TRIAGE_2026-11-27.md) — تعارض `ADR-005` وفجوة `ADR-024`.
 - [المرحلة 71](../operations/ARCHIVE_RECONCILIATION_STAGE71_ADR_CATALOGUE_NORMALIZATION_2026-11-27.md) — شروط إغلاق `D1` وخريطة المرشحات.
 - [المرحلة 60](../operations/ARCHIVE_RECONCILIATION_STAGE60_LEGACY_CORE_ADR_COVERAGE_2026-11-27.md) — تغطية ADR-008..020.
 - [docs/governance/GIT_POLICY_RESOLUTION.md](../governance/GIT_POLICY_RESOLUTION.md) — `GOV-01`/`GOV-02`.
