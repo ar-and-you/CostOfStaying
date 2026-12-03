@@ -177,8 +177,52 @@ namespace CostOfStaying.Domain.Tests
             Assert.That(coarsePlayer.BaseDecayPerSecond, Is.EqualTo(steppedPlayer.BaseDecayPerSecond).Within(1e-9));
             Assert.That(coarsePlayer.NextCollapseAtSeconds, Is.EqualTo(steppedPlayer.NextCollapseAtSeconds).Within(1e-9));
             Assert.That(coarsePlayer.Debuffs.Count, Is.EqualTo(steppedPlayer.Debuffs.Count));
-            Assert.That(coarse.Events.FindAll(e => e.Kind == DomainEventKind.CollapseApplied).Count,
-                Is.EqualTo(stepped.Events.FindAll(e => e.Kind == DomainEventKind.CollapseApplied).Count));
+            var coarseCollapses = coarse.Events.FindAll(e => e.Kind == DomainEventKind.CollapseApplied);
+            var steppedCollapses = stepped.Events.FindAll(e => e.Kind == DomainEventKind.CollapseApplied);
+            Assert.That(coarseCollapses.Count, Is.EqualTo(steppedCollapses.Count));
+            for (int i = 0; i < coarseCollapses.Count; i++)
+            {
+                Assert.That(coarseCollapses[i].AtSeconds, Is.EqualTo(steppedCollapses[i].AtSeconds).Within(1e-9));
+                Assert.That(coarseCollapses[i].PlayerId, Is.EqualTo(steppedCollapses[i].PlayerId));
+            }
+        }
+
+        [Test]
+        public void Simultaneous_Death_And_Collapse_Processes_Survivor_Collapse_At_That_Time()
+        {
+            var config = new MatchConfig
+            {
+                StartingVitality = 2,
+                BaseDecayPerSecond = 1,
+                CollapseDecayIncreasePerSecond = 0.02,
+                CollapseIntervalSeconds = 2,
+                CollapseIntervalThreeAliveSeconds = 2,
+                DebuffDurationSeconds = 30,
+                DebuffDecayBonusPerSecond = 0.03,
+                MaxActiveDebuffs = 3,
+                PlayerCount = 2
+            };
+            var clock = new ManualClock(0);
+            var match = new Match(Guid.NewGuid(), config, clock);
+            var dyingId = Guid.NewGuid();
+            var survivingId = Guid.NewGuid();
+            match.AddPlayer(dyingId);
+            match.AddPlayer(survivingId);
+            match.Start();
+
+            clock.Advance(2);
+            match.Tick(2);
+
+            Assert.That(match.Players[dyingId].State, Is.EqualTo(PlayerState.Spirit));
+            Assert.That(match.Players[survivingId].State, Is.EqualTo(PlayerState.Alive));
+            var deathIndex = match.Events.FindIndex(e => e.Kind == DomainEventKind.PlayerDied);
+            var collapseIndex = match.Events.FindIndex(e =>
+                e.Kind == DomainEventKind.CollapseApplied && e.PlayerId == survivingId);
+            Assert.That(deathIndex, Is.GreaterThanOrEqualTo(0));
+            Assert.That(collapseIndex, Is.GreaterThan(deathIndex));
+            Assert.That(match.Events[collapseIndex].AtSeconds, Is.EqualTo(2).Within(1e-9));
+            Assert.That(match.Players[survivingId].BaseDecayPerSecond, Is.EqualTo(1.02).Within(1e-9));
+            Assert.That(match.Outcome, Is.EqualTo(MatchOutcome.LastSurvivor));
         }
 
         [Test]
