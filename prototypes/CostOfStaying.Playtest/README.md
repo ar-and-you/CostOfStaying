@@ -4,7 +4,7 @@ An isolated, engine-independent C# console prototype for quick balance experimen
 
 ## Requirements
 
-.NET SDK 10.0.100 or a compatible later feature band, matching the repository's root `global.json`.
+.NET 10 SDK (10.0.x). The prototype is intentionally standalone and is not currently part of the main solution.
 
 ## Run
 
@@ -26,4 +26,4 @@ The output is CSV-like and includes outcome, duration, transfers, collapses, pla
 - The transfer policy is synthetic and deterministic by seed; it is not player AI or human playtest evidence.
 - Spirit collection is represented in the result schema but no map interaction or Echo spawning is implemented yet.
 - No Unity scene, rendering, input, transport, authentication, server authority, lag compensation or anti-cheat is included.
-- Run the existing Domain/Core test suites separately; this prototype has lightweight built-in smoke checks.
+- Run the existing Domain/Core test suites separately; this prototype has built-in regression checks for transfer ownership, eligibility, cooldown, capacity, betrayal accounting and deterministic replay. These checks are not a substitute for the Domain NUnit suite.
