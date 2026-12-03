@@ -27,3 +27,4 @@ The report includes outcome, duration, transfer attempts, Collapse events, playe
 - Domain's current caller-supplied delta and distance remain inputs; the harness does not establish a production trust boundary.
 - Echo placement, world interaction, Unity scene, rendering, input and multiplayer transport are not implemented.
 - Built-in regression checks exercise Domain behavior through its public API. They complement but do not replace the repository's NUnit Domain suite.
+- The seeded batch simulation does not schedule votes, Echo collection or Spirit hints. Direct self-tests exercise Echo/hint behavior, vote opening/unanimity/timeout, and endgame precedence against the Domain API.
