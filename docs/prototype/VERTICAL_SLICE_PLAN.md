@@ -10,14 +10,16 @@ Four participants, one compact map, and one complete loop:
 3. A successful Suffering Transfer moves one eligible Debuff; it never duplicates it.
 4. The source receives one Betrayal point only after a successful transfer.
 5. Vitality reaching zero transitions Alive to Spirit once.
-6. Spirit has a separate, neutral Echo/Witness activity and cannot modify living players.
-7. Match outcome is resolved by explicit, tested precedence.
+6. Spirit has separate, neutral Echo/Witness actions and cannot modify living players; direct Domain self-tests cover Echo and hint behavior.
+7. Match outcome is resolved by explicit, tested precedence; direct Domain self-tests cover vote outcomes, timeout, LastSurvivor precedence and ties.
+
+The seeded batch simulation currently schedules only synthetic transfer attempts. It does not schedule votes, Echo collection or Spirit hints; its report states this limitation explicitly.
 
 ## Implementation sequence
 
 - [x] Add an isolated deterministic C# playtest executable.
 - [x] Add three experiment presets and seeded output.
-- [x] Add built-in regression checks for transfer ownership, eligibility, cooldown, capacity, Betrayal accounting and deterministic replay.
+- [x] Add built-in regression checks for transfer ownership, eligibility, cooldown, capacity, Betrayal accounting, Echo/hint actions, vote outcomes, endgame precedence and deterministic replay.
 - [x] Drive the prototype through the production Domain aggregate rather than maintaining a parallel rules implementation.
 - [ ] Move prototype-specific scenario checks into a dedicated NUnit test project.
 - [ ] Resolve authoritative time, distance and command ownership at the host boundary.
