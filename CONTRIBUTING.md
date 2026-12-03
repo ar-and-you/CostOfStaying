@@ -14,7 +14,7 @@
 
 ## التحقق المحلي
 
-اختبارات Domain تستهدف .NET 8؛ شغّلها من جذر المستودع حتى يُقرأ `global.json` الجذري:
+اختبارات Domain تستهدف `net10.0`؛ شغّلها من جذر المستودع حتى يُقرأ `global.json` الجذري (`10.0.100`):
 
 ```bash
 dotnet test tests/CostOfStaying.Domain.Tests/CostOfStaying.Domain.Tests.csproj --configuration Release
@@ -28,11 +28,11 @@ cd tests/CostOfStaying.Core.Tests
 dotnet test CostOfStaying.Core.Tests.csproj --configuration Release
 ```
 
-`test_parity.py` يختبر محاكي Python فقط. لا تشغّل `tools/playtest/run_sessions.py` ضمن CI؛ مخرجاته محاكاة اصطناعية وليست جلسات بشرية أو فحص CI.
+`test_parity.py` يختبر محاكي Python فقط. يشغّل CI اختبار smoke محدوداً يستدعي `tools/playtest/run_sessions.py` لجلسة محاكاة واحدة؛ لا يشغّل التشغيلات الكاملة، ومخرجاته محاكاة اصطناعية وليست جلسات بشرية.
 
 ## GitHub Actions
 
-توجد ثلاثة Workflows: `.github/workflows/ci.yml` لـDomain/Python، و`.github/workflows/core-ci.yml` لـCore/.NET 10، و`.github/workflows/docs-governance.yml` لتدقيق الوثائق. يعمل خطا Domain/Python وCore عند الدفع وطلبات الدمج وبجدولة أسبوعية، ويتضمن الأول فحص صياغة ملفات Python عبر `compileall`. يمنح خطا البناء والاختبار `contents: read` فقط ويثبتان إصدارات Actions على SHAs كاملة. وجود YAML أو نجاح اختبار محلي لا يثبت نجاح GitHub Actions. سجّل نتيجة كل تشغيل مع رابط التشغيل وcommit SHA وإصدارات SDK وعدد الاختبارات. لا تصف CI بأنه `VERIFIED` قبل ظهور تشغيل فعلي ناجح على SHA محدد.
+توجد أربعة Workflows: `.github/workflows/ci.yml` لـDomain/Python، و`.github/workflows/core-ci.yml` لـCore/.NET 10، و`.github/workflows/docs-governance.yml` لتدقيق الوثائق، و`.github/workflows/opencode-review.yml` لمراجعة OpenCode اليدوية. يعمل خطا Domain/Python وCore عند الدفع وطلبات الدمج وبجدولة أسبوعية، ويتضمن الأول فحص صياغة ملفات Python عبر `compileall` وفحوص نظافة Workflows. يتطلب OpenCode تشغيلًا يدويًا على فرع المراجعة وتأكيدًا صريحًا لإرسال محتوى المستودع العام إلى مزود النموذج؛ لا يعمل تلقائياً على PRs. يمنح CI صلاحية `contents: read` فقط ويثبت إصدارات Actions على SHAs كاملة، كما يمنع إعداد الوكيل shell والكتابة. وجود YAML أو نجاح اختبار محلي لا يثبت نجاح GitHub Actions. سجّل نتيجة كل تشغيل مع رابط التشغيل وcommit SHA وإصدارات SDK وعدد الاختبارات. لا تصف CI بأنه `VERIFIED` قبل ظهور تشغيل فعلي ناجح على SHA محدد.
 
 ## التوثيق والتصميم
 
