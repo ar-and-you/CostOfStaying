@@ -157,6 +157,7 @@ internal sealed class MatchSimulation
             _match.Events.Count(e => e.Kind == DomainEventKind.CollapseApplied));
     }
 
+    // Integer ticks avoid floating-point modulo drift at synthetic 30-second transfer boundaries.
     private void TrySyntheticTransfer()
     {
         // Experiment policy only: one random attempt at each 30-second boundary.
