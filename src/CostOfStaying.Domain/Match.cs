@@ -40,6 +40,7 @@ namespace CostOfStaying.Domain
 
         // Pending collapse reschedule flag after state changes
         private bool _collapseRescheduleNeeded;
+        private double? _eventTimeOverride;
         private bool IsGameplayActive => State == MatchState.Running || State == MatchState.VoteOpen;
 
         public Match(Guid id, MatchConfig config, IMatchClock clock)
@@ -119,69 +120,122 @@ namespace CostOfStaying.Domain
             if (deltaSeconds <= 0 || double.IsNaN(deltaSeconds) || double.IsInfinity(deltaSeconds))
                 return;
 
-            double now = Clock.NowSeconds;
+            double endTime = Clock.NowSeconds;
+            double startTime = endTime - deltaSeconds;
+            if (double.IsNaN(startTime) || double.IsInfinity(startTime))
+                return;
+            if (StartedAtSeconds.HasValue)
+                startTime = Math.Max(startTime, StartedAtSeconds.Value);
+            if (startTime > endTime)
+                return;
 
-            // 1) Vitality drain and debuff expiry for alive players.
-            // Split long ticks at debuff-expiry boundaries so a debuff only
-            // contributes decay for the time during which it is active.
-            foreach (Player player in Players.Values.Where(p => p.State == PlayerState.Alive))
+            // Treat the tick as an interval, not a single endpoint. Every state-changing
+            // simulation boundary is processed chronologically so a long frame cannot
+            // skip intermediate collapses, expiries, deaths, vote deadlines, or timeout.
+            _eventTimeOverride = startTime;
+            try
             {
-                AdvanceVitalityAndDebuffs(player, deltaSeconds);
-            }
+                double cursor = startTime;
+                const double epsilon = 1e-9;
+                int iterations = 0;
 
-            // 2) Death transitions (RULE-01: death only at zero, one transition)
-            var newlyDead = new List<Player>();
-            foreach (Player player in Players.Values.Where(p => p.State == PlayerState.Alive && p.Vitality <= 0))
-            {
-                newlyDead.Add(player);
+                while (true)
+                {
+                    if (++iterations > 100000)
+                        throw new InvalidOperationException("Tick exceeded the simulation event safety limit.");
+
+                    ProcessSimulationEventsAt(cursor);
+                    if (State == MatchState.Completed || State == MatchState.Ending || cursor >= endTime - epsilon)
+                        break;
+
+                    double next = endTime;
+                    foreach (Player player in Players.Values.Where(p => p.State == PlayerState.Alive))
+                    {
+                        if (player.NextCollapseAtSeconds > cursor + epsilon)
+                            next = Math.Min(next, player.NextCollapseAtSeconds);
+
+                        foreach (Debuff debuff in player.Debuffs)
+                        {
+                            if (debuff.RemainingSeconds > epsilon)
+                                next = Math.Min(next, cursor + debuff.RemainingSeconds);
+                        }
+
+                        double decay = player.TotalDecayPerSecond;
+                        if (decay > 0 && player.Vitality > epsilon)
+                            next = Math.Min(next, cursor + player.Vitality / decay);
+                    }
+
+                    if (State == MatchState.VoteOpen && VoteDeadlineSeconds.HasValue &&
+                        VoteDeadlineSeconds.Value > cursor + epsilon)
+                        next = Math.Min(next, VoteDeadlineSeconds.Value);
+
+                    if (StartedAtSeconds.HasValue)
+                    {
+                        double matchDeadline = StartedAtSeconds.Value + _config.MatchTimeLimitSeconds;
+                        if (matchDeadline > cursor + epsilon)
+                            next = Math.Min(next, matchDeadline);
+                    }
+
+                    if (next <= cursor + epsilon)
+                        next = endTime;
+
+                    double segment = Math.Max(0.0, next - cursor);
+                    if (segment > 0)
+                    {
+                        foreach (Player player in Players.Values.Where(p => p.State == PlayerState.Alive))
+                            AdvanceVitalityAndDebuffs(player, segment);
+                    }
+
+                    cursor = next;
+                    _eventTimeOverride = cursor;
+                }
+
+                // Ensure endpoint events are processed even when the last boundary
+                // coincides with the supplied tick endpoint.
+                if (State != MatchState.Completed && State != MatchState.Ending)
+                    ProcessSimulationEventsAt(endTime);
             }
+            finally
+            {
+                _eventTimeOverride = null;
+            }
+        }
+
+        private void ProcessSimulationEventsAt(double now)
+        {
+            var newlyDead = Players.Values
+                .Where(p => p.State == PlayerState.Alive && p.Vitality <= 1e-9)
+                .ToList();
+
             foreach (Player player in newlyDead)
-            {
                 TransitionToSpirit(player, now);
-            }
 
             if (newlyDead.Count > 0)
-            {
-                _collapseRescheduleNeeded = true;
-            }
-
-            // 3) Collapse events per alive player (RULE-01)
-            if (State == MatchState.Running || State == MatchState.VoteOpen)
-            {
-                // Snapshot to avoid modification during iteration
-                var aliveSnapshot = Players.Values.Where(p => p.State == PlayerState.Alive).ToList();
-                foreach (Player player in aliveSnapshot)
-                {
-                    if (now >= player.NextCollapseAtSeconds)
-                    {
-                        ApplyCollapse(player, now);
-                    }
-                }
-            }
-
-            // 4) Reschedule collapses if alive count changed
-            if (_collapseRescheduleNeeded)
             {
                 RescheduleCollapses(now);
                 _collapseRescheduleNeeded = false;
             }
 
-            // 5) Vote timeout check (RULE-03)
-            if (State == MatchState.VoteOpen && VoteDeadlineSeconds.HasValue && now >= VoteDeadlineSeconds.Value)
+            if (State == MatchState.Running || State == MatchState.VoteOpen)
+            {
+                var duePlayers = Players.Values
+                    .Where(p => p.State == PlayerState.Alive && p.NextCollapseAtSeconds <= now + 1e-9)
+                    .ToList();
+
+                foreach (Player player in duePlayers)
+                    ApplyCollapse(player, now);
+            }
+
+            if (State == MatchState.VoteOpen && VoteDeadlineSeconds.HasValue && now >= VoteDeadlineSeconds.Value - 1e-9)
             {
                 CloseVote(now);
-                // CloseVote may have ended the match; if so, stop further checks
                 if (State == MatchState.Completed || State == MatchState.Ending)
                     return;
             }
 
-            // 6) Maybe open vote (RULE-03: when alive becomes three, once per match)
             if (State == MatchState.Running && !VoteHasBeenOpened && AliveCount() == 3)
-            {
                 OpenVote(now);
-            }
 
-            // 7) End conditions (RULE-05)
             EvaluateEndConditions(now);
         }
 
@@ -593,7 +647,7 @@ namespace CostOfStaying.Domain
 
         private void Emit(DomainEventKind kind, Guid? playerId, Guid? targetId, string? detail)
         {
-            Events.Add(new DomainEvent(kind, Clock.NowSeconds, playerId, targetId, detail));
+            Events.Add(new DomainEvent(kind, _eventTimeOverride ?? Clock.NowSeconds, playerId, targetId, detail));
         }
     }
 }
