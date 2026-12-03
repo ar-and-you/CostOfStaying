@@ -1,12 +1,17 @@
-from pathlib import Path
 import json
 import re
 import unittest
+from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW_DIR = ROOT / ".github" / "workflows"
-EXPECTED_WORKFLOWS = {"ci.yml", "core-ci.yml", "docs-governance.yml", "opencode-review.yml"}
+EXPECTED_WORKFLOWS = {
+    "ci.yml",
+    "core-ci.yml",
+    "docs-governance.yml",
+    "opencode-review.yml",
+}
 SHA_PIN = re.compile(r"^[^@\s]+@([0-9a-f]{40})$")
 
 
@@ -119,14 +124,18 @@ class WorkflowHygieneTests(unittest.TestCase):
         allowed = {(rule["action"], rule["effect"]) for rule in rules}
         for action in ("read", "glob", "grep", "list"):
             self.assertIn((action, "allow"), allowed)
-        self.assertIn(("external_directory", "deny"), {
-            (rule["action"], rule["effect"]) for rule in rules
-        })
-        self.assertTrue(any(
-            rule["action"] == "read" and rule["resource"] in (".env", ".env.*", "**/.env", "**/.env.*")
-            and rule["effect"] == "deny"
-            for rule in rules
-        ))
+        self.assertIn(
+            ("external_directory", "deny"),
+            {(rule["action"], rule["effect"]) for rule in rules},
+        )
+        self.assertTrue(
+            any(
+                rule["action"] == "read"
+                and rule["resource"] in (".env", ".env.*", "**/.env", "**/.env.*")
+                and rule["effect"] == "deny"
+                for rule in rules
+            )
+        )
         self.assertEqual(config["agents"]["reviewer"]["mode"], "primary")
 
     def test_opencode_review_requires_manual_public_data_approval(self):
