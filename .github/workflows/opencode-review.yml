@@ -1,0 +1,42 @@
+name: OpenCode Read-only Review
+
+on:
+  push:
+    branches:
+      - automation/opencode-readonly-review
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opencode-review-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install OpenCode CLI
+        run: npm install --global @opencode/cli
+
+      - name: Verify OpenCode installation
+        run: opencode --version
+
+      - name: Run read-only repository review
+        env:
+          OPENCODE_DISABLE_FREE_MODELS: "0"
+        run: |
+          opencode run \
+            --model opencode/deepseek-v4.1-flash-free \
+            --agent reviewer \
+            "Review the checked-out CostOfStaying repository in read-only mode. Inspect the complete repository structure and prioritize the changed pull-request scope when this is a pull-request run. Report only actionable, non-duplicate findings. For each finding include severity, exact file and line, evidence, impact, and a concrete remediation. Also report test or validation commands that should be run, but do not claim execution unless performed. Do not edit files or perform git write operations."
