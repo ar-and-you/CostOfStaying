@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "scenario_id": "authoritative-loopback-v1",
+  "purpose": "Bounded, deterministic transport-adapter measurement without an external network service.",
+  "simulation": {
+    "tick_hz": 20,
+    "duration_seconds": 120,
+    "seed": 1,
+    "clock": "fixed-step",
+    "command_rate_per_player_per_second": 2,
+    "session_sizes": [2, 4, 8]
+  },
+  "profiles": [
+    {
+      "id": "local-baseline",
+      "one_way_latency_ms": 0,
+      "jitter_ms": 0,
+      "packet_loss_rate": 0,
+      "duplicate_rate": 0,
+      "reorder_rate": 0,
+      "reconnect_attempts": 0
+    },
+    {
+      "id": "nominal-mobile",
+      "one_way_latency_ms": 50,
+      "jitter_ms": 10,
+      "packet_loss_rate": 0.01,
+      "duplicate_rate": 0,
+      "reorder_rate": 0.01,
+      "reconnect_attempts": 1
+    },
+    {
+      "id": "degraded-mobile",
+      "one_way_latency_ms": 150,
+      "jitter_ms": 30,
+      "packet_loss_rate": 0.05,
+      "duplicate_rate": 0.02,
+      "reorder_rate": 0.05,
+      "reconnect_attempts": 2
+    }
+  ],
+  "metrics": [
+    {
+      "id": "command_latency",
+      "unit": "ms",
+      "aggregation": ["p50", "p95", "max"],
+      "budget": {"nominal-mobile_p95": 250, "degraded-mobile_p95": 750}
+    },
+    {
+      "id": "reconnect_time",
+      "unit": "ms",
+      "aggregation": ["p50", "p95", "max"],
+      "budget": {"nominal-mobile_p95": 2000, "degraded-mobile_p95": 5000}
+    },
+    {
+      "id": "packet_loss_observed",
+      "unit": "ratio",
+      "aggregation": ["mean", "max"],
+      "budget": {"maximum": 1}
+    },
+    {
+      "id": "messages_sent",
+      "unit": "count",
+      "aggregation": ["sum", "per_session"],
+      "budget": {"maximum_per_player_second": 20}
+    },
+    {
+      "id": "memory_peak",
+      "unit": "bytes",
+      "aggregation": ["max", "per_session"],
+      "budget": {"maximum": 268435456}
+    },
+    {
+      "id": "command_outcomes",
+      "unit": "count",
+      "aggregation": ["accepted", "rejected", "duplicate", "unauthorized", "invalid"],
+      "budget": {"unauthorized_state_mutations": 0, "invalid_state_mutations": 0}
+    }
+  ],
+  "required_metadata": [
+    "source_commit",
+    "scenario_id",
+    "schema_version",
+    "seed",
+    "session_size",
+    "profile_id",
+    "runtime",
+    "platform",
+    "started_at"
+  ],
+  "invariants": [
+    "The same scenario_id, seed, session_size, profile_id, and source_commit produce the same canonical replay snapshot.",
+    "An unauthorized, invalid, duplicate, or replayed command produces no state mutation.",
+    "A disconnect does not grant client authority and reconnect resumes only from server-owned state.",
+    "Measurements are bounded by duration_seconds and do not require an external service."
+  ]
+}
