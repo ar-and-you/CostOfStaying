@@ -214,5 +214,65 @@ namespace CostOfStaying.Domain.Tests
             Assert.That(match.Events.Count, Is.EqualTo(eventsBefore + 1));
             Assert.That(match.Events[match.Events.Count - 1].Kind, Is.EqualTo(DomainEventKind.TransferRejected));
         }
+
+        [Test]
+        public void Transfer_Idempotency_Is_Scoped_To_Source_Player()
+        {
+            var (match, clock, a, b) = SetupTwoPlayers();
+            Assert.That(match.TryTransfer(a, b, 1.0, "same-request"), Is.EqualTo(Match.TransferResult.Success));
+
+            match.Players[b].Debuffs.Add(new Debuff("reverse", 0.05, 30, true));
+            Assert.That(match.TryTransfer(b, a, 1.0, "same-request"), Is.EqualTo(Match.TransferResult.Success));
+            Assert.That(match.Players[b].BetrayalPoints, Is.EqualTo(1));
+            Assert.That(match.Players[a].BetrayalPoints, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Transfer_Idempotency_Store_Is_Bounded_And_Evicts_Oldest_Key()
+        {
+            var config = new MatchConfig
+            {
+                StartingVitality = 100,
+                BaseDecayPerSecond = 0.1,
+                CollapseIntervalSeconds = 1000,
+                CollapseIntervalThreeAliveSeconds = 1000,
+                DebuffDurationSeconds = 30,
+                DebuffDecayBonusPerSecond = 0.05,
+                TransferCooldownSeconds = 0,
+                MaxActiveDebuffs = 3,
+                MaxProcessedTransferRequestIds = 2,
+                PlayerCount = 2
+            };
+            var clock = new ManualClock(0);
+            var match = new Match(Guid.NewGuid(), config, clock);
+            var a = Guid.NewGuid();
+            var b = Guid.NewGuid();
+            match.AddPlayer(a);
+            match.AddPlayer(b);
+            match.Start();
+
+            for (int i = 1; i <= 3; i++)
+            {
+                match.Players[a].Debuffs.Add(new Debuff("debuff-" + i, 0.01, 30, true));
+                Assert.That(match.TryTransfer(a, b, 1.0, "request-" + i), Is.EqualTo(Match.TransferResult.Success));
+            }
+
+            Assert.That(match.ProcessedRequestIds.Count, Is.EqualTo(2));
+            match.Players[a].Debuffs.Add(new Debuff("replayed", 0.01, 30, true));
+            Assert.That(match.TryTransfer(a, b, 1.0, "request-1"), Is.EqualTo(Match.TransferResult.Success));
+            Assert.That(match.ProcessedRequestIds.Count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void Transfer_Rejects_Overlong_Request_Id()
+        {
+            var (match, clock, a, b) = SetupTwoPlayers();
+            string requestId = new string('x', 129);
+            int sourceDebuffsBefore = match.Players[a].Debuffs.Count;
+            Assert.That(match.TryTransfer(a, b, 1.0, requestId),
+                Is.EqualTo(Match.TransferResult.RejectedInvalidRequestId));
+            Assert.That(match.Players[a].Debuffs.Count, Is.EqualTo(sourceDebuffsBefore));
+            Assert.That(match.ProcessedRequestIds, Is.Empty);
+        }
     }
 }
