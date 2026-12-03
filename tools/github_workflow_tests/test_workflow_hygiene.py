@@ -5,7 +5,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW_DIR = ROOT / ".github" / "workflows"
-EXPECTED_WORKFLOWS = {"ci.yml", "core-ci.yml", "docs-governance.yml"}
+EXPECTED_WORKFLOWS = {"ci.yml", "core-ci.yml", "docs-governance.yml", "opencode-review.yml"}
 SHA_PIN = re.compile(r"^[^@\s]+@([0-9a-f]{40})$")
 
 
@@ -110,6 +110,15 @@ class WorkflowHygieneTests(unittest.TestCase):
                             "Every checkout step must disable persisted credentials.",
                         )
                 self.assertGreater(checkout_count, 0, "Expected an explicit checkout step.")
+
+    def test_opencode_review_requires_manual_public_data_approval(self):
+        text = (WORKFLOW_DIR / "opencode-review.yml").read_text(encoding="utf-8")
+        self.assertIn("workflow_dispatch:", text)
+        self.assertIn("approve_public_source_sharing:", text)
+        self.assertIn("inputs.approve_public_source_sharing == true", text)
+        self.assertIn("refs/heads/automation/opencode-readonly-review", text)
+        self.assertNotRegex(text, r"(?m)^  (push|pull_request):")
+        self.assertIn("@2.4.4", text)
 
     def test_untrusted_privileged_triggers_are_not_introduced_silently(self):
         for path, text in self.contents.items():
