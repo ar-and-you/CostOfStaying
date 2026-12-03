@@ -209,11 +209,10 @@ namespace CostOfStaying.Domain
             foreach (Player player in newlyDead)
                 TransitionToSpirit(player, now);
 
-            if (newlyDead.Count > 0)
-            {
-                RescheduleCollapses(now);
-            }
-
+            // Preserve the established same-timestamp ordering: collapses already due
+            // at this instant are applied before the surviving roster is rescheduled.
+            // Rescheduling first could move a due collapse into the future and silently
+            // skip an event that was already due under the pre-death schedule.
             if (State == MatchState.Running || State == MatchState.VoteOpen)
             {
                 var duePlayers = Players.Values
@@ -223,6 +222,9 @@ namespace CostOfStaying.Domain
                 foreach (Player player in duePlayers)
                     ApplyCollapse(player, now);
             }
+
+            if (newlyDead.Count > 0)
+                RescheduleCollapses(now);
 
             if (State == MatchState.VoteOpen && VoteDeadlineSeconds.HasValue && now >= VoteDeadlineSeconds.Value - 1e-9)
             {
