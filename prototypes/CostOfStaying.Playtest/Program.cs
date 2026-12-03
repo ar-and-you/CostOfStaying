@@ -100,6 +100,7 @@ internal sealed record SimulationResult(
             $"{Labels[p.Id]},{p.State},{p.Vitality.ToString("F2", CultureInfo.InvariantCulture)},{p.BetrayalPoints},{p.Debuffs.Count},{p.EchoFragments},{p.WitnessScore}"));
         lines.Add("RULES: state transitions, vitality, collapse, transfer, Spirit, vote and endgame are executed by CostOfStaying.Domain.");
         lines.Add("NOTE: transfer timing/target selection is synthetic; output is not human playtest evidence or approved balance.");
+        lines.Add("NOTE: the batch simulation does not schedule votes, Echo collection or Spirit hints; direct Domain self-tests cover those actions.");
         return string.Join(Environment.NewLine, lines);
     }
 }
@@ -304,6 +305,62 @@ internal static class SelfTest
                     CultureInfo.CurrentCulture = previousCulture;
                 }
             }),
+            ("Domain opens vote when alive count becomes three", () =>
+            {
+                var (match, clock, ids) = TestMatch.CreateFourPlayerMatch();
+                match.Players[ids[3]].Vitality = 0;
+                clock.Advance(1);
+                match.Tick(1);
+                if (match.State != MatchState.VoteOpen || match.Votes.Count != 3)
+                    throw new Exception("Domain did not open a three-player vote.");
+            }),
+            ("Domain unanimous vote ends as CollectiveSurrender", () =>
+            {
+                var (match, clock, ids) = TestMatch.CreateFourPlayerMatch();
+                match.Players[ids[3]].Vitality = 0;
+                clock.Advance(1);
+                match.Tick(1);
+                foreach (var id in ids.Take(3))
+                    if (!match.CastVote(id, VoteChoice.Yes))
+                        throw new Exception("Domain rejected an eligible unanimous Yes vote.");
+                if (match.State != MatchState.Completed || match.Outcome != MatchOutcome.CollectiveSurrender)
+                    throw new Exception("Domain unanimous vote did not end the match.");
+            }),
+            ("Domain non-unanimous vote timeout returns to Running", () =>
+            {
+                var (match, clock, ids) = TestMatch.CreateFourPlayerMatch();
+                match.Players[ids[3]].Vitality = 0;
+                clock.Advance(1);
+                match.Tick(1);
+                match.CastVote(ids[0], VoteChoice.Yes);
+                match.CastVote(ids[1], VoteChoice.Yes);
+                clock.Advance(20);
+                match.Tick(20);
+                if (match.State != MatchState.Running || match.Outcome != MatchOutcome.None)
+                    throw new Exception("Domain did not resume after a non-unanimous vote.");
+            }),
+            ("Domain LastSurvivor takes precedence at the time limit", () =>
+            {
+                var (match, clock, ids) = TestMatch.CreateFourPlayerMatch(timeLimit: 1);
+                for (var i = 1; i < ids.Length; i++)
+                    match.Players[ids[i]].Vitality = 0;
+                clock.Advance(1);
+                match.Tick(1);
+                if (match.Outcome != MatchOutcome.LastSurvivor || match.WinnerId != ids[0])
+                    throw new Exception("Domain time-limit precedence did not select the last survivor.");
+            }),
+            ("Domain time limit resolves equal top vitality as Draw", () =>
+            {
+                var (match, clock, ids) = TestMatch.CreateFourPlayerMatch(timeLimit: 1);
+                match.Players[ids[0]].Vitality = 80;
+                match.Players[ids[1]].Vitality = 80;
+                match.Players[ids[2]].Vitality = 60;
+                match.Players[ids[3]].Vitality = 70;
+                clock.Advance(1);
+                match.Tick(1);
+                if (match.Outcome != MatchOutcome.Draw || match.WinnerId.HasValue)
+                    throw new Exception("Domain did not resolve a top-vitality tie as Draw.");
+            }),
             ("Domain-backed simulation is deterministic for a fixed seed", () =>
             {
                 var a = new MatchSimulation(BalancePreset.For("default"), 123).Run();
@@ -338,6 +395,23 @@ internal static class TestMatch
         for (var i = 1; i <= 4; i++) match.AddPlayer(PlayerId(i));
         match.Start();
         return match;
+    }
+
+    public static (Match Match, ManualClock Clock, Guid[] Players) CreateFourPlayerMatch(double timeLimit = 1200)
+    {
+        var config = Config();
+        config.VoteDurationSeconds = 20;
+        config.MatchTimeLimitSeconds = timeLimit;
+        var clock = new ManualClock();
+        var match = new Match(Guid.NewGuid(), config, clock);
+        var ids = new Guid[4];
+        for (var i = 0; i < ids.Length; i++)
+        {
+            ids[i] = PlayerId(i + 1);
+            match.AddPlayer(ids[i]);
+        }
+        match.Start();
+        return (match, clock, ids);
     }
 
     public static (Match Match, ManualClock Clock, Guid Source, Guid Target) CreateWithTransferBurden()
