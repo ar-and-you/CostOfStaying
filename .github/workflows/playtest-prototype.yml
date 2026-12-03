@@ -1,0 +1,53 @@
+name: Playtest Prototype CI
+
+on:
+  push:
+    branches:
+      - main
+      - prototype/vertical-slice-logic
+    paths:
+      - "prototypes/CostOfStaying.Playtest/**"
+      - "src/CostOfStaying.Domain/**"
+      - ".github/workflows/playtest-prototype.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "prototypes/CostOfStaying.Playtest/**"
+      - "src/CostOfStaying.Domain/**"
+      - ".github/workflows/playtest-prototype.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: playtest-prototype-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  playtest-prototype:
+    name: Build and regression-check playtest prototype
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET 10 SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        run: dotnet restore prototypes/CostOfStaying.Playtest/CostOfStaying.Playtest.csproj
+
+      - name: Build (Release)
+        run: dotnet build prototypes/CostOfStaying.Playtest/CostOfStaying.Playtest.csproj --configuration Release --no-restore
+
+      - name: Run built-in regression checks
+        run: dotnet run --project prototypes/CostOfStaying.Playtest/CostOfStaying.Playtest.csproj --configuration Release --no-build -- --self-test
+
+      - name: Verify seeded CLI execution
+        run: dotnet run --project prototypes/CostOfStaying.Playtest/CostOfStaying.Playtest.csproj --configuration Release --no-build -- --preset default --seed 42
