@@ -329,11 +329,12 @@ internal static class TestMatch
     public static (Match Match, ManualClock Clock, Guid Spirit, Guid Alive) CreateWithSpirit()
     {
         var config = Config();
-        config.BaseDecayPerSecond = 200;
+        config.BaseDecayPerSecond = .1;
         var clock = new ManualClock();
         var match = new Match(Guid.NewGuid(), config, clock);
         for (var i = 1; i <= 4; i++) match.AddPlayer(PlayerId(i));
         match.Start();
+        match.Players[PlayerId(1)].Debuffs.Add(new Debuff("lethal-test-burden", 200, 30, true));
         clock.Advance(1);
         match.Tick(1);
         return (match, clock, PlayerId(1), PlayerId(2));
