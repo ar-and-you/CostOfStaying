@@ -130,5 +130,86 @@ namespace CostOfStaying.Domain.Tests
             }
             Assert.That(match.Players[pid].Debuffs.Count, Is.EqualTo(2));
         }
+
+        [Test]
+        public void Long_Tick_Produces_Equivalent_State_To_Small_Ticks()
+        {
+            var config = new MatchConfig
+            {
+                StartingVitality = 100,
+                BaseDecayPerSecond = 0.1,
+                CollapseDecayIncreasePerSecond = 0.02,
+                CollapseIntervalSeconds = 2,
+                CollapseIntervalThreeAliveSeconds = 2,
+                DebuffDurationSeconds = 30,
+                DebuffDecayBonusPerSecond = 0.03,
+                MaxActiveDebuffs = 3,
+                PlayerCount = 1
+            };
+            var matchId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+            var playerId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+
+            Match CreateMatchAtZero()
+            {
+                var clock = new ManualClock(0);
+                var match = new Match(matchId, config, clock);
+                match.AddPlayer(playerId);
+                match.Start();
+                return match;
+            }
+
+            var coarse = CreateMatchAtZero();
+            var coarseClock = (ManualClock)coarse.Clock;
+            coarseClock.Advance(10);
+            coarse.Tick(10);
+
+            var stepped = CreateMatchAtZero();
+            var steppedClock = (ManualClock)stepped.Clock;
+            for (int i = 0; i < 10; i++)
+            {
+                steppedClock.Advance(1);
+                stepped.Tick(1);
+            }
+
+            var coarsePlayer = coarse.Players[playerId];
+            var steppedPlayer = stepped.Players[playerId];
+            Assert.That(coarsePlayer.Vitality, Is.EqualTo(steppedPlayer.Vitality).Within(1e-9));
+            Assert.That(coarsePlayer.BaseDecayPerSecond, Is.EqualTo(steppedPlayer.BaseDecayPerSecond).Within(1e-9));
+            Assert.That(coarsePlayer.NextCollapseAtSeconds, Is.EqualTo(steppedPlayer.NextCollapseAtSeconds).Within(1e-9));
+            Assert.That(coarsePlayer.Debuffs.Count, Is.EqualTo(steppedPlayer.Debuffs.Count));
+            Assert.That(coarse.Events.FindAll(e => e.Kind == DomainEventKind.CollapseApplied).Count,
+                Is.EqualTo(stepped.Events.FindAll(e => e.Kind == DomainEventKind.CollapseApplied).Count));
+        }
+
+        [Test]
+        public void Long_Tick_Processes_Death_Before_A_Later_Collapse()
+        {
+            var config = new MatchConfig
+            {
+                StartingVitality = 5,
+                BaseDecayPerSecond = 1,
+                CollapseDecayIncreasePerSecond = 0.02,
+                CollapseIntervalSeconds = 2,
+                CollapseIntervalThreeAliveSeconds = 2,
+                DebuffDurationSeconds = 30,
+                DebuffDecayBonusPerSecond = 0.03,
+                MaxActiveDebuffs = 3,
+                PlayerCount = 1
+            };
+            var clock = new ManualClock(0);
+            var match = new Match(Guid.NewGuid(), config, clock);
+            var playerId = Guid.NewGuid();
+            match.AddPlayer(playerId);
+            match.Start();
+
+            clock.Advance(10);
+            match.Tick(10);
+
+            Assert.That(match.Players[playerId].State, Is.EqualTo(PlayerState.Spirit));
+            Assert.That(match.Events.FindAll(e => e.Kind == DomainEventKind.CollapseApplied).Count, Is.EqualTo(2));
+            var death = match.Events.Find(e => e.Kind == DomainEventKind.PlayerDied);
+            Assert.That(death, Is.Not.Null);
+            Assert.That(death!.TimestampSeconds, Is.LessThan(6));
+        }
     }
 }
