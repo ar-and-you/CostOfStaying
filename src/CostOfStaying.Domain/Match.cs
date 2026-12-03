@@ -38,8 +38,7 @@ namespace CostOfStaying.Domain
         // --- Time limit reference ---
         public double? StartedAtSeconds { get; private set; }
 
-        // Pending collapse reschedule flag after state changes
-        private bool _collapseRescheduleNeeded;
+        // Domain-event timestamps follow the simulation cursor while Tick is processing.
         private double? _eventTimeOverride;
         private bool IsGameplayActive => State == MatchState.Running || State == MatchState.VoteOpen;
 
