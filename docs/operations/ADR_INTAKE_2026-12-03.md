@@ -61,7 +61,7 @@
 | `bash tools/docs_audit.sh` قبل التغيير على `166f9b0` | `OK: 182 Markdown documents; no broken/outside links; all reachable from docs/README.md` (exit 0) |
 | `bash tools/docs_audit.sh` بعد التغيير | `OK: 186 Markdown documents; no broken/outside links; all reachable from docs/README.md` (exit 0) — محلياً لا في GitHub Actions |
 | اختبارات .NET / Python | **لم تُشغَّل**: التغيير وثائقي محض ولا يمس شفرة أو اختبارات |
-| GitHub Actions لهذا الفرع/SHA | **غير متحقق بعد**؛ لا يوجد تشغيل مرتبط بهذه الدفعة |
+| GitHub Actions لهذا الفرع/SHA | تشغيلات مرتبطة برأس `d66f2d2a33ba70975df19e25b16f2d727ca93c0b`: `document-governance`، و`Build and test standalone Core`، و`Domain (.NET 10) and simulator regressions (Python)` (بعشر ملاحظات تحذيرية غير حاجزة)، و`security-hardening` (Gitleaks + actionlint + zizmor)، و`Analyze (csharp)`، وCodeFactor، وCodacy — كلها `success`. لا وسم `VERIFIED` لأن عدّ الاختبارات ونتيجة SHA الدمج غير مسجلين |
 | قراءة تشغيلات `main` على `166f9b0` عبر GitHub API (2026-12-03) | `check-runs` لهذا الـSHA أعاد 15 فحصاً: `success` لـ Domain/Python (#637)، وCore (`Build and test standalone Core`، #645)، و`document-governance` (#628)، وGitleaks (PR/push وfull history)، وactionlint، وzizmor، وCodeQL (csharp/python/actions)؛ `skipped` لـ`Dependency Review` على حدث push؛ و`cancelled` لـ`Collect security and maintenance report` في أحدث تشغيل. **لا يُوسم أي فحص `VERIFIED` استناداً إلى هذه القراءة وحدها**، ولا تُنسب إلى هذه الدفعة |
 
 ## 6. ما لم يُتحقق منه
@@ -105,4 +105,16 @@
 
 **ما تحقق ولم يُصحح:** كل منهما `netstandard2.1` ولا `ProjectReference` (`DOMAIN_CORE.md` سطر 38)؛ `Guid` مقابل `ActorId`/`MatchId` من نوع `ulong` (‏`Identifiers.cs` و`DOMAIN_CORE.md` مصفوفة السطور 26–40)؛ `double` مقابل `uint` لـVitality (‏`Player.cs:18` و`VitalityAccount`/`IVitalityAccount`)؛ `IMatchClock` (‏`Domain/Clock.cs:10`) مقابل `ServerTick` (‏`CommandEnvelope.cs:11`)؛ `RequestId` نصي (‏`Intent.cs:17` و`Match.cs:279`) مقابل `CommandSequenceId` (‏`Identifiers.cs:94`)؛ وجود اختبارات NUnit في `tests/CostOfStaying.Core.Tests`؛ `GOV-01` بتاريخ 2026-11-29 و`GOV-02` بتاريخ 2026-12-01 و«3 من 3 required checks» و`403` وPR #14 (`GIT_AND_MERGE_POLICY.md` السطور 3–11)؛ حالات `D1`/`D2`/`D3`/`D-07` (`OPEN_DECISION_REGISTER.md` السطور 14–16 و53). لا يوجد في الشجرة أي كود Unity أو transport adapter أو persistence، وهو ما تفترضه المسودات ولا تدّعي وجوده.
 
-**الحالة:** ADR INTAKE DRAFT (REVISED 2026-12-03) — THREE PROPOSED RECORDS; DRAFTS REVIEWED AGAINST THE TREE (SECTION 9); NO ACCEPTED ADR; GATES UNCHANGED; C-06 CLOSED AS FALSE ALARM; CI NOT VERIFIED FOR THIS BATCH.
+## 10. مراجعة ما بعد التقديم — 2026-12-03
+
+رصدت مراجعة Codacy الآلية على PR #47 ثلاث ملاحظات صحيحة، عولجت كلها قبل طلب الدمج:
+
+| # | الملاحظة | الموضع | الإجراء |
+|---|---|---|---|
+| 1 | صياغة إغلاق `D1` قد توحي بأن الإغلاق غير صحيح أو أن البوابة ما زالت مفتوحة | `ADR-102`، سطر المرجع الحاكم | صُرّح بأن الإغلاق وقع **بعد** اعتماد المالك قواعد المصالحة وأنه نافذ، مع تمييز أن قرار الترقيم ما زال غير معتمد |
+| 2 | وصف `docs/adr/` سيصبح غير صحيح بعد دمج المسودات | `ADR-102`، فقرة السياق | قُيِّد الادعاء بلقطة مرجعية `main@166f9b0`، مع بيان أن ما بعد الدمج هو وجود المسودات بحالة `PROPOSED` لا قبولها |
+| 3 | الفهرس يعرض حجز النطاق `001–028` كقاعدة نافذة رغم أن المقترح غير معتمد | `docs/adr/README.md` | فُصل المقترح (الترقيم `101+` وحجز النطاق) عن المقرر المعتمد (عدم إعادة استخدام `005` وعدم ملء `024`) |
+
+لا تتعلق أي من الملاحظات الثلاث بواقعة مادية خاطئة؛ كلها تتعلق بحدود الصياغة: اعتماد مقابل اقتراح، ولقطة مقابل حالة مستمرة. لم تُغيَّر حالة أي سجل أو بوابة.
+
+**الحالة:** ADR INTAKE DRAFT (REVISED 2026-12-03, REV 3) — THREE PROPOSED RECORDS; DRAFTS REVIEWED AGAINST THE TREE (SECTION 9); POST-SUBMISSION REVIEW ADDRESSED (SECTION 10); NO ACCEPTED ADR; GATES UNCHANGED; C-06 CLOSED AS FALSE ALARM; CI GREEN ON BRANCH HEAD BUT NO `VERIFIED` TAG.
