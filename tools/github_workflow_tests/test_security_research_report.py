@@ -29,7 +29,7 @@ class AdvisorySeverityTests(unittest.TestCase):
 
     def test_cvss_v3_vectors_are_ranked_by_base_score(self):
         critical = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
-        medium = "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:L/A:N"
+        medium = "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:N"
         self.assertEqual(severity_value(critical), 4)
         self.assertEqual(severity_value(medium), 2)
 
