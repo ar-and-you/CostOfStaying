@@ -1,6 +1,6 @@
 # Vertical Slice Execution Plan
 
-**Status:** Domain-backed experiment harness added; Unity and trusted-host integration remain pending.
+**Status:** Domain-backed experiment harness added; trusted-host integration contract documented; host implementation and Unity remain pending.
 
 ## Scope
 
@@ -23,7 +23,7 @@ The seeded batch simulation currently schedules only synthetic transfer attempts
 - [x] Add built-in regression checks for vitality decay, Collapse/debuff application, transfer ownership, eligibility, cooldown, capacity, Betrayal accounting, Echo/hint actions, vote outcomes, endgame precedence and deterministic replay.
 - [x] Drive the prototype through the production Domain aggregate rather than maintaining a parallel rules implementation.
 - [ ] Move prototype-specific scenario checks into a dedicated NUnit test project.
-- [ ] Resolve authoritative time, distance and command ownership at the host boundary.
+- [x] Document trusted-host authority, serialization, time, transfer, retention and verification contract.\n- [ ] Implement and test the trusted host boundary: authoritative time/distance, actor ownership, serialized aggregate access, ingress limits and retention.
 - [ ] Add Unity client shell and four-player local test scene.
 - [ ] Add authoritative host/server adapter; clients submit intents only.
 - [ ] Implement the single MVP map and navigation/blockout.
@@ -31,7 +31,7 @@ The seeded batch simulation currently schedules only synthetic transfer attempts
 - [ ] Confirm prototype, Domain, Core and documentation CI checks pass on the latest commit.
 - [ ] Conduct at least ten valid human four-player playtest sessions before approving balance.
 
-## Design constraints
+## Trusted host gate\n\nSee [Trusted Match Host Contract](TRUSTED_MATCH_HOST_CONTRACT.md). The contract is documentation, not an implementation: the current aggregate is not thread-safe, exposes mutable collections, accepts caller-supplied tick delta/distance, and applies at most one overdue Collapse per player per Tick. Network playtests remain blocked until the host boundary and delayed-tick behavior are implemented and tested.\n\n## Design constraints
 
 - Do not add unapproved Betrayal thresholds.
 - Do not let Spirit change Vitality, move world objects, transfer Debuffs or vote.
