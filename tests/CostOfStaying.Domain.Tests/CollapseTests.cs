@@ -208,6 +208,7 @@ namespace CostOfStaying.Domain.Tests
             var survivingId = Guid.NewGuid();
             match.AddPlayer(dyingId);
             match.AddPlayer(survivingId);
+            match.Players[survivingId].Vitality = 100;
             match.Start();
 
             clock.Advance(2);
