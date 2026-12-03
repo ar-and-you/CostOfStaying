@@ -209,4 +209,4 @@
 
 ## النماذج الأولية
 
-- [خطة Vertical Slice الأولية](prototype/VERTICAL_SLICE_PLAN.md) — نموذج محاكاة مستقل؛ ليس تنفيذاً نهائياً لقواعد Domain أو تكاملاً مع Unity.
+- [خطة Vertical Slice الأولية](prototype/VERTICAL_SLICE_PLAN.md) — نموذج محاكاة مستقل؛ ليس تنفيذاً نهائياً لقواعد Domain أو تكاملاً مع Unity.\n- [عقد الخادم الموثوق للمباراة](prototype/TRUSTED_MATCH_HOST_CONTRACT.md) — متطلبات حدود الثقة والتوقيت والتسلسل والموارد؛ وثيقة تصميم وليست خادماً منفذاً.
