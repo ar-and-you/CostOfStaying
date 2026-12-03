@@ -10,8 +10,11 @@ internal static class Program
         if (args.Contains("--self-test", StringComparer.Ordinal))
             return SelfTest.Run();
 
-        var presetName = ReadOption(args, "--preset") ?? "default";
-        var seedText = ReadOption(args, "--seed") ?? "42";
+        if (!TryReadOptions(args, out var presetName, out var seedText, out var optionError))
+        {
+            Console.Error.WriteLine(optionError);
+            return 2;
+        }
         if (!int.TryParse(seedText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var seed))
         {
             Console.Error.WriteLine("--seed must be an integer.");
@@ -32,10 +35,39 @@ internal static class Program
         }
     }
 
-    private static string? ReadOption(string[] args, string name)
+    internal static bool TryReadOptions(
+        string[] args, out string preset, out string seed, out string error)
     {
-        var index = Array.IndexOf(args, name);
-        return index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
+        preset = "default";
+        seed = "42";
+        error = string.Empty;
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+
+        for (var i = 0; i < args.Length; i++)
+        {
+            var option = args[i];
+            if (option is not "--preset" and not "--seed")
+            {
+                error = $"Unknown argument '{option}'. Supported options: --preset <name>, --seed <integer>.";
+                return false;
+            }
+            if (!seen.Add(option))
+            {
+                error = $"Option '{option}' may only be supplied once.";
+                return false;
+            }
+            if (i + 1 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal))
+            {
+                error = $"Option '{option}' requires a value.";
+                return false;
+            }
+
+            var value = args[++i];
+            if (option == "--preset") preset = value;
+            else seed = value;
+        }
+
+        return true;
     }
 }
 
@@ -193,6 +225,17 @@ internal static class SelfTest
     {
         var checks = new List<(string Name, Action Test)>
         {
+            ("CLI rejects unknown, duplicate and valueless options", () =>
+            {
+                if (Program.TryReadOptions(new[] { "--unknown" }, out _, out _, out _) ||
+                    Program.TryReadOptions(new[] { "--seed" }, out _, out _, out _) ||
+                    Program.TryReadOptions(new[] { "--seed", "1", "--seed", "2" }, out _, out _, out _) ||
+                    Program.TryReadOptions(new[] { "--preset", "default", "extra" }, out _, out _, out _))
+                    throw new Exception("Malformed CLI arguments were accepted.");
+                if (!Program.TryReadOptions(new[] { "--seed", "123", "--preset", "fast-decay" },
+                    out var preset, out var seed, out _) || preset != "fast-decay" || seed != "123")
+                    throw new Exception("Valid CLI arguments were not parsed.");
+            }),
             ("presets map to valid Domain configuration", () =>
             {
                 foreach (var name in new[] { "default", "fast-decay", "slow-decay" })
