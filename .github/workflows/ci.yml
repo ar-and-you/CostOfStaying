@@ -53,3 +53,21 @@ jobs:
 
       - name: Run bounded simulated-playtest smoke test
         run: python3 tools/playtest/test_smoke.py -v
+
+      - name: Generate deterministic simulated-playtest evidence
+        run: |
+          set -euo pipefail
+          rm -rf artifacts/simulated-playtest
+          python3 tools/playtest/run_sessions.py \
+            --sessions 10 \
+            --preset default \
+            --seed 1 \
+            --output artifacts/simulated-playtest
+
+      - name: Upload simulated-playtest evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: simulated-playtest-${{ github.run_id }}
+          path: artifacts/simulated-playtest/
+          if-no-files-found: error
+          retention-days: 14
