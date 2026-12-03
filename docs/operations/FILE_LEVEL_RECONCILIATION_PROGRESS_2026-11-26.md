@@ -1295,3 +1295,7 @@
 - لا يعني نجاح CodeQL خلو التنبيهات؛ branch protection وalerts ما زالت غير قابلة للتحقق بصلاحيات التكامل. لم تتغير إعدادات GitHub.
 
 **الحالة:** STAGE 70 COMPLETE — CURRENT-HEAD CI AND CODEQL EVIDENCE REFRESHED; EXTERNAL SECURITY ALERT VISIBILITY REMAINS BLOCKED.
+
+## تحديث لاحق — 2026-12-01 (PR #16؛ لم يُدمج بعد)
+
+الملاحظة التاريخية أعلاه تصف baseline `5949e915` كما كان وقت الفحص. أضاف PR #16 ربطاً إلزامياً بـMatchId في `CoreComposition.Create(MatchId)`، ووسم `BetrayalLedger` و`CommandAdmissionQueue` بالنطاق، ورفض إعادة استخدام queue أو match resources عبر MatchIds مختلفة. تبقى هذه المعالجة مقترحة على فرع PR حتى نجاح فحوص SHA النهائي والدمج؛ ولا تُنسب إلى `main` بعد.

@@ -201,14 +201,16 @@
 
 ## 6. ما بقي
 
-تظل مطلوبة مراجعة تنبيهات Dependabot بعد إتاحة صلاحية القراءة، ومراجعة التنبيهات الناتجة من Code Scanning بعد منح صلاحية القراءة، وإعادة قراءة حالة إعداد CodeQL، وحسم إعداد حماية `main` مع المالك. تحديثات Dependabot الأمنية الآلية وملف `dependabot.yml` مؤجلان حتى يعتمد المالك سلوك PRs التلقائية. أضيفت أدوات Gitleaks/actionlint/zizmor في PR #15، لكن لا تزال خارج main قبل الدمج؛ أول مسح كامل للتاريخ لم يُنفذ بعد.
+تظل مطلوبة مراجعة تنبيهات Dependabot بعد إتاحة صلاحية القراءة، ومراجعة التنبيهات الناتجة من Code Scanning بعد منح صلاحية القراءة، وإعادة قراءة حالة إعداد CodeQL، وحسم إعداد حماية `main` مع المالك. تحديثات Dependabot الأمنية الآلية وملف `dependabot.yml` مؤجلان حتى يعتمد المالك سلوك PRs التلقائية. أضيفت أدوات Gitleaks/actionlint/zizmor/Ruff في PR #15؛ لم تصبح نافذة على main قبل الدمج. نجح مسح تاريخي مستقل على فرع تحقق (713 commits، no leaks؛ run `46625311967`) ويلزم تكراره على main بعد الدمج.
 
 ## 7. متابعة حزمة الأمن والجودة — 2026-12-01
 
 - PR #15 مبني فوق PR #14 لتفادي تكرار تغييرات توحيد الحوكمة وSDK. لا تنسب نتائجه إلى `main` قبل دمج السلسلة.
-- يحتوي الفرع على Gitleaks Action v3.0.0 لفحص نطاق PR/push بصلاحيات قراءة PR محدودة، ومهمة CLI منفصلة لـGitleaks v8.30.1 تمسح refs المتاحة باستخدام `git log --all` بعد checkout كامل التاريخ؛ تم تثبيت الأداة والتحقق من SHA-256 المنشور. كما يحتوي على actionlint 1.7.12 مع تحقق SHA-256، وzizmor 1.33.1، وRuff 0.17.6.
-- فشل تشغيل Ruff السابق على PR #13 بسبب تنسيق سبعة ملفات؛ تمت إعادة تنسيق الملفات بواسطة Ruff 0.17.6، وتُنتظر نتائج إعادة التشغيل على SHA الجديد.
-- تشغيلات PR #13 السابقة نجحت فيها Gitleaks/actionlint/zizmor، لكنها لا تثبت نتيجة الفحوص على رأس PR #15. فحص CLI الكامل لن يصبح قابلاً للتنفيذ على main إلا بعد الدمج؛ لا يُسجل المسح التاريخي مكتملاً قبل Run ناجح وفرز النتائج.
+- يحتوي فرع PR #15 على Gitleaks Action v3.0.0 لفحص نطاق PR/push بصلاحيات قراءة محدودة، ومهمة CLI منفصلة لـGitleaks v8.30.1 لمسح التاريخ الكامل بعد الدمج؛ كما يحتوي على actionlint 1.7.12 مع تحقق SHA-256، وzizmor 1.33.1، وRuff 0.17.6.
+- PR #15 head `80f858db781f016c064a858608438712ceb54174` passed Domain/Python, Core, Docs, Gitleaks PR scan, actionlint, zizmor 1.33.1, and Ruff 0.17.6. The full-history job was intentionally skipped on pull_request; the first main-history scan remains pending. Do not describe the PR run as a full-history scan.
+- PR #16 head `115408b916b9b22eff862def19fb2958c49c9fef` passed Core run `46622079301`, Domain/Python `46622079367`, Docs `46622079333`, Security `46622079431`, and Codacy check `142554723142`. It binds `ISessionRegistry.MatchId` and rejects cross-composition session registry reuse. Gitleaks full-history was skipped on the PR event by design; first full scan remains pending on main.
+- PR #17 preflight head `21ece7e0789e696ef49315166eb8239a7e09fd96` passed Docs/Core/Domain/security checks and Codacy reported 0 new issues. A subsequent workflow-only commit enables stacked PR validation; checks on the newer head must be read separately.
 - Stryker.NET 5.1.0 يبقى إعداداً يدوياً خارج CI. لا توجد نتيجة mutation testing حتى يُشغّل فعلياً ويُراجع تقريره.
+- PR #14 head `66bba4e53a87053bbb7a9df39df678d08651b0cf` passed all nine checks, but GitHub rejected merge because at least one approving review from a write-access reviewer is required. This is a human merge gate, not a failing CI result.
 - لا تزال قراءة Dependabot/Code Scanning alerts غير متاحة؛ لم تُفعّل Dependabot security updates ولم تتغير إعدادات الحماية أو الصلاحيات.
 

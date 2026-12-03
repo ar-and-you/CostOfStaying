@@ -19,8 +19,9 @@
 ## تحديث لاحق — 2026-12-01 (فرع PR #15، وليس main)
 
 - رفض GitHub تحديثاً مباشراً إلى `main` وأفاد بأن الفرع محمي ويتطلب 3/3 required status checks. تعذر قراءة تفاصيل القاعدة وأسماء الفحوص بسبب 403؛ لا تُخمنها.
-- أضيف في فرع PR #15 فحص Gitleaks Action لنطاق PR/push، ومهمة CLI منفصلة لمسح التاريخ الكامل بـGitleaks v8.30.1 بعد الدمج (SHA-256 متحقق)، إضافة إلى actionlint 1.7.12 وzizmor 1.33.1 وRuff 0.17.6. لا تصبح هذه الإضافات نافذة على `main` قبل الدمج.
-- في PR #13 السابق نجحت تشغيلات Gitleaks/actionlint/zizmor على SHA `b1dceab0351ef42129fbc9a4270be350d9734a1b`، لكن Ruff format فشل لأن سبعة ملفات Python لم تكن منسقة، وأعاد Codacy `action_required` مع issue واحدة. عولج التنسيق في فرع PR #15؛ يجب الاعتماد على نتائج التشغيلات الجديدة المرتبطة برأس PR #15 فقط.
+- أضيف في فرع PR #15 Gitleaks Action v3.0.0 لفحص نطاق PR/push ومهمة CLI منفصلة لـGitleaks v8.30.1 لمسح التاريخ الكامل بعد الدمج، إضافة إلى actionlint 1.7.12 وzizmor 1.33.1 وRuff 0.17.6. لا تصبح هذه الإضافات نافذة على `main` قبل الدمج.
+- نجحت فحوص Domain/Python وCore وDocs وGitleaks PR scan وactionlint وzizmor وRuff على PR #15 SHA `80f858db781f016c064a858608438712ceb54174`. مهمة full-history كانت skipped على pull_request عمداً؛ فحص push منفصل `46625311967` مسح 713 commits (~5.24 MB) دون اكتشافات، ويلزم تكراره على main بعد الدمج.
+- نجحت فحوص Core/Domain/Python/Docs/Gitleaks PR/actionlint/zizmor وCodacy على PR #16 SHA `115408b916b9b22eff862def19fb2958c49c9fef`؛ يشمل هذا الرأس ربط SessionRegistry بـMatchId ومنع إعادة استخدامها عبر compositions. F-004 verified على فرع PR هذا فقط؛ لا يُنسب إلى main قبل الدمج.
 - بقيت قوائم Dependabot وCode Scanning alerts غير مقروءة، وحالة Dependabot security updates آخر ما وثق عنها أنها معطلة في 2026-11-24. لم تُغيّر إعدادات GitHub في هذه الدفعة.
 
 ## قيود التفسير
@@ -29,13 +30,11 @@
 - نجاح Workflow أو تحليل CodeQL لا يعادل قراءة قائمة التنبيهات.
 - `protected=false` هي قيمة استجابة branch endpoint بتاريخ اللقطة، ولا تعني أن كل إعدادات rulesets أو الحماية على مستوى المؤسسة قد فُحصت.
 - لا توصف الإعدادات المؤرخة في 2026-11-24 بأنها حالية دون قراءة جديدة.
-- لم يُثبت بعد نجاح أول تشغيل كامل لتاريخ Git؛ راجع [خطة فحص تاريخ Git](GIT_HISTORY_SCAN_PLAN.md).
+- نجح أول تشغيل تاريخي كامل على فرع تحقق؛ يلزم تكراره على main بعد الدمج. راجع [خطة فحص تاريخ Git](GIT_HISTORY_SCAN_PLAN.md).
 
-## تحديث تنفيذ مسح التاريخ — PR #15
+## تحديث نطاق العزل — PR #16
 
-- Gitleaks Action يفحص نطاق الحدث فقط؛ صلاحية `pull-requests: read` محدودة بوظيفة هذا الفحص.
-- أضيفت مهمة CLI مستقلة تفحص المراجع القابلة للوصول في checkout الكامل باستخدام `git log --all`، وتتحقق من SHA-256 لإصدار Gitleaks v8.30.1.
-- الحالة: الإعداد موجود على فرع PR #15، لكن أول مسح تاريخي فعلي لم يكتمل بعد. لا يُرفع تقرير JSON المؤقت كـartifact، ويُستخدم redaction.
+أضاف PR #16 ربط `ISessionRegistry.MatchId` بـCoreComposition، ورفض استخدام SessionRegistry من composition آخر في مصانع connection/admission/authorization/cleanup. هذا تعديل مصدر واختبارات على فرع PR فقط؛ لا يثبت نجاحه حتى تكتمل فحوص الرأس الجديد.
 
 ## شروط تحديث هذه اللقطة
 
