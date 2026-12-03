@@ -210,9 +210,9 @@ def cvss_v3_base_score(vector: str) -> float | None:
     if scope == "U":
         impact = 6.42 * impact_sub_score
     else:
-        impact = 7.52 * (impact_sub_score - 0.029) - 3.25 * (
-            impact_sub_score - 0.02
-        ) ** 15
+        impact = (
+            7.52 * (impact_sub_score - 0.029) - 3.25 * (impact_sub_score - 0.02) ** 15
+        )
     if impact <= 0:
         return 0.0
     exploitability = 8.22 * av * ac * pr * ui
