@@ -5,6 +5,7 @@
 ## Scope
 
 Four participants, one compact map, and one complete loop:
+
 1. Vitality drains on server time.
 2. Collapse increases pressure and applies a bounded Debuff.
 3. A successful Suffering Transfer moves one eligible Debuff; it never duplicates it.
