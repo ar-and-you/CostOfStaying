@@ -84,6 +84,7 @@
 ## الجودة والتحقق
 
 - [استراتيجية الاختبارات](quality/TEST_STRATEGY.md)
+- [عقد قياس نموذج النقل authoritative](quality/TRANSPORT_PROTOTYPE_MEASUREMENT_CONTRACT.md) — Draft مرتبط بالمهمة #31؛ عقد قياس قابل للتكرار، وليس اختياراً لمكتبة نقل أو دليلاً على جاهزية الإنتاج.
 - [مصفوفة CI الفعلية](quality/CI_MATRIX.md) — مطابقة لملفات Workflows المتتبعة على SHA اللقطة.
 - [خطة تكافؤ Python وC#](quality/PARITY_PLAN.md) — Planned؛ لا يوجد تكافؤ مباشر مثبت حالياً.
 - [تدقيق ما قبل بوابة التكافؤ Python ↔ C# — 2026-11-30](quality/PYTHON_CSHARP_PARITY_AUDIT_2026-11-30.md) — PRE-FLIGHT / NO-GO؛ التنفيذ مشروط بقرار المالك، وإذا اختير مسار التكافؤ فـC# Domain هو مصدر expected snapshots؛ لا يوجد قرار تنفيذ أو تحقق parity مباشر بعد.
