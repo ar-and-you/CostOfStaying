@@ -292,7 +292,7 @@ internal static class SelfTest
                         .Run()
                         .ToReport("default", 123);
                     var playerRows = report.Split(Environment.NewLine)
-                        .Where(line => line.StartsWith("P", StringComparison.Ordinal))
+                        .Where(line => line.StartsWith('P'))
                         .ToArray();
                     if (playerRows.Length != 4 || playerRows.Any(row => row.Split(',').Length != 7))
                         throw new Exception("Player report rows must retain seven invariant CSV columns.");
