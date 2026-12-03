@@ -1,7 +1,7 @@
 # مصفوفة CI — ملفات Workflows الفعلية
 
-> مصدر الحقيقة: ملفات `.github/workflows/` على `main`.
-> مرجع مراجعة المصدر: `5949e915626c87cf10259782bdf063527206305e` — التاريخ: 2026-11-29. نتائج التشغيلات التاريخية أدناه تبقى مرتبطة بالـSHA وRun ID المسجلين لكل نتيجة.
+> مصدر الحقيقة: ملفات `.github/workflows/` في الشجرة المدمجة على `main`.
+> تصف هذه المصفوفة Workflows المتتبعة بعد دمج حزم التكامل؛ وتظل نتائج التشغيلات مرتبطة بالـSHA وRun ID المسجلين لكل نتيجة.
 > يجب تحديث هذه المصفوفة عند تغيير أي Workflow.
 
 ## Workflows المتتبعة
@@ -32,7 +32,7 @@
 
 ### `security-hardening.yml` — Security & Workflow Hardening
 
-- Gitleaks Action v3.0.0 يفحص نطاق PR/push بصلاحيات `contents: read` و`pull-requests: read` فقط. مهمة `gitleaks-history` منفصلة تستخدم Gitleaks CLI v8.30.1، وcheckout بعمق كامل، و`git log --all` على push إلى main والجدولة الأسبوعية والتشغيل اليدوي. أول مسح تاريخي تحقق على فرع `security/history-scan-validation` (713 commits، `no leaks found`، run `46625311967`); يلزم تكراره على main بعد الدمج.
+- Gitleaks Action v3.0.0 يفحص نطاق PR/push بصلاحيات `contents: read` و`pull-requests: read` فقط. مهمة `gitleaks-history` منفصلة تستخدم Gitleaks CLI v8.30.1، وcheckout بعمق كامل، و`git log --all` على push إلى main والجدولة الأسبوعية والتشغيل اليدوي؛ أول مسح تاريخي فعلي يظل معلقاً حتى تشغيل المهمة على main بعد الدمج.
 - actionlint 1.7.12 يُنزّل من الإصدار الرسمي ويُتحقق من SHA-256 قبل التشغيل.
 - zizmor 1.33.1 يفحص ملفات Workflows في وضع offline.
 - صلاحيات Workflow الافتراضية `contents: read` فقط؛ لا تُمنح صلاحيات كتابة للتعليقات أو إعدادات المستودع.
@@ -47,6 +47,14 @@
 
 - `stryker-config.json` يجهز Mutation Testing لمشروع Domain فقط باستخدام Stryker.NET 5.1.0. لم يُضف Stryker إلى CI ولم تُسجل نتيجة Mutation Score؛ لا تعتبر وجود الإعداد تحققاً.
 
+### Workflows الصيانة والإصدار
+
+- `dependency-inventory.yml`: تشغيل أسبوعي أو يدوي لجرد .NET/Python/Node وأدوات GitHub Actions؛ يمرر `GH_TOKEN` لطلبات GitHub API.
+- `dependency-updates.yml`: تشغيل يدوي لتحديث NuGet على فرع معزول، وتشغيل الاختبارات قبل فتح PR اختياري.
+- `reconcile-branches.yml`: تشغيل يدوي مع أسماء فروع صريحة؛ ينشئ فرع تكامل وPR ولا يدفع إلى `main`.
+- `release-package.yml`: تشغيل يدوي أو عند وسم إصدار؛ يستعيد ويبني ويختبر الحل ثم يرفع أرشيف المصدر وبصمة SHA-256.
+- `security-research.yml`: يجمع تقرير صيانة وأمن، ويشغّل Dependency Review على PR. ملخص التعليق في PR معطّل حتى تبقى صلاحياته للقراءة فقط.
+
 ## عناصر منفصلة عن Workflows المتتبعة
 
 - **CodeQL:** ظهرت تشغيلات ديناميكية في GitHub، لكن لا يوجد ملف Workflow CodeQL رابع متتبع في الشجرة المفحوصة. راجع [حالة الأمان](../security/SECURITY_STATUS.md).
@@ -56,6 +64,6 @@
 ## ما لا تثبته هذه المصفوفة
 
 - لا تثبت تكافؤ Python وC#؛ راجع [خطة التكافؤ](PARITY_PLAN.md).
-- نجاح الفحص على فرع التحقق لا يعادل إعادة التشغيل على main بعد الدمج، ولا يغطي Git objects غير القابلة للوصول أو refs غير المجلبة.
+- وجود مهمة الفحص الكامل لا يثبت تنفيذها؛ يلزم Run ناجح على main وتوثيق refs والنتائج قبل أي استنتاج عن التاريخ.
 - لا تثبت إجراء اختبار لعب بشري؛ المحاكاة الآلية ليست دليلاً بشرياً.
 - وجود Workflow لا يثبت نجاحه. يجب ربط كل نتيجة تشغيل بـSHA كامل وRun ID.

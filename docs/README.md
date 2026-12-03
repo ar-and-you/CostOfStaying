@@ -12,6 +12,7 @@
 - [التحكم في التغيير والاعتماد](governance/CHANGE_CONTROL.md)
 - [سياسة Git والدمج](governance/GIT_AND_MERGE_POLICY.md)
 - [سجل قرارات سياسة Git: GOV-01 التاريخي وGOV-02 النافذ](governance/GIT_POLICY_RESOLUTION.md) — فروع عمل وPull Requests إلى `main` المحمي؛ GOV-01 محفوظ كسجل تاريخي مستبدل.
+- [حزمة تدقيق خط الأساس التاريخي Phase 0 وملحق الحالة الحالية](audit/baseline-summary.md) — 19 وثيقة (10 تقارير baseline و9 وثائق ضبط تنفيذ)؛ يتضمن الملخص فهرس الروابط وقرارات المعالجة.
 - [حالات العمل ومعايير الأدلة](governance/STATUS_AND_EVIDENCE.md)
 - [سجل القرارات المفتوحة وبوابات الاعتماد](governance/OPEN_DECISION_REGISTER.md)
 - [سياسة الوكلاء والأتمتة](governance/AI_AND_AUTOMATION_POLICY.md)
@@ -79,11 +80,15 @@
 
 لا يحتوي هذا الفهرس على كتالوج أوامر معتمد؛ موافقة مالك المنتج بوابة منفصلة قبل تنفيذ Policies أو Handlers.
 
+
 ## الجودة والتحقق
 
 - [استراتيجية الاختبارات](quality/TEST_STRATEGY.md)
+- [عقد قياس نموذج النقل authoritative](quality/TRANSPORT_PROTOTYPE_MEASUREMENT_CONTRACT.md) — Draft مرتبط بالمهمة #31؛ عقد قياس قابل للتكرار، وليس اختياراً لمكتبة نقل أو دليلاً على جاهزية الإنتاج.
 - [مصفوفة CI الفعلية](quality/CI_MATRIX.md) — مطابقة لملفات Workflows المتتبعة على SHA اللقطة.
 - [خطة تكافؤ Python وC#](quality/PARITY_PLAN.md) — Planned؛ لا يوجد تكافؤ مباشر مثبت حالياً.
+- [تدقيق ما قبل بوابة التكافؤ Python ↔ C# — 2026-11-30](quality/PYTHON_CSHARP_PARITY_AUDIT_2026-11-30.md) — PRE-FLIGHT / NO-GO؛ التنفيذ مشروط بقرار المالك، وإذا اختير مسار التكافؤ فـC# Domain هو مصدر expected snapshots؛ لا يوجد قرار تنفيذ أو تحقق parity مباشر بعد.
+- [تدقيق حتمية محاكاة اللعب — 2026-11-30](quality/PLAYTEST_DETERMINISM_PREFLIGHT_2026-11-30.md) — يفصل result عن run metadata ويغطي same-seed في PR #19؛ تحقق runtime مربوط بفحوص SHA المحدد فقط، ولا يثبت parity أو human playtest.
 - [مراجعة عيوب Domain والإصلاحات — 2026-11-25](quality/DOMAIN_DEFECT_REVIEW_2026-11-25.md)
 - [مصالحة تقرير الفحص العميق الأرشيفي مع المصدر الحي — 2026-11-26](quality/DEEP_AUDIT_ARCHIVE_CROSSCHECK_2026-11-26.md)
 - [خطة اختبار اللعب البشري](quality/PLAYTEST_PLAN.md)

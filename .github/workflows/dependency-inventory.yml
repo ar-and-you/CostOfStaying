@@ -1,0 +1,45 @@
+name: Dependency inventory
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "07 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-inventory-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  inventory:
+    name: Inventory dependencies and tools
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up .NET SDK from root global.json
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Generate dependency inventory
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUTPUT: artifacts/dependency-inventory-${{ github.run_id }}.md
+        run: bash tools/dependency_inventory.sh --output "$OUTPUT"
+      - name: Upload dependency inventory
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dependency-inventory-${{ github.run_id }}
+          path: artifacts/dependency-inventory-${{ github.run_id }}.md
+          if-no-files-found: error
+          retention-days: 30

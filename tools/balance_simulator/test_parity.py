@@ -6,7 +6,7 @@ or compare against the C# Domain implementation and therefore do not establish
 cross-language parity.
 """
 
-from simulate import PRESETS, MatchSim, validate_presets
+from simulate import PRESETS, MatchSim, run_match, validate_presets
 
 
 def make_config(player_count=4):
@@ -183,6 +183,40 @@ def test_gameplay_transfer_is_rejected_after_completion():
     assert ms.try_transfer("P0", "P1", 1.0, "after-match") == "RejectedMatchNotActive"
 
 
+def test_successful_transfer_request_is_idempotent():
+    ms = MatchSim(make_config(player_count=2), seed=0)
+    ms.players["P0"].debuffs.append(
+        {"id": "once", "bonus": 0.05, "remaining": 30, "transferable": True}
+    )
+
+    assert ms.try_transfer("P0", "P1", 1.0, "req-once") == "Success"
+    target_state = [dict(debuff) for debuff in ms.players["P1"].debuffs]
+    source_betrayal = ms.players["P0"].betrayal
+    event_count = len(ms.events)
+
+    assert ms.try_transfer("P0", "P1", 1.0, "req-once") == "RejectedDuplicate"
+    assert ms.players["P1"].debuffs == target_state
+    assert ms.players["P0"].betrayal == source_betrayal
+    assert len(ms.events) == event_count
+
+
+def test_same_seed_replays_identical_simulation_evidence():
+    first = run_match(make_config(), seed=17)
+    second = run_match(make_config(), seed=17)
+
+    assert first.outcome == second.outcome
+    assert first.winner == second.winner
+    assert first.now == second.now
+    assert first.events == second.events
+    assert [
+        (player.id, player.state, player.vitality, player.betrayal)
+        for player in first.players.values()
+    ] == [
+        (player.id, player.state, player.vitality, player.betrayal)
+        for player in second.players.values()
+    ]
+
+
 if __name__ == "__main__":
     tests = [
         test_preset_validation_accepts_all_repository_presets,
@@ -197,6 +231,8 @@ if __name__ == "__main__":
         test_last_survivor_precedes_time_limit,
         test_single_player_match_ends_at_time_limit,
         test_gameplay_transfer_is_rejected_after_completion,
+        test_successful_transfer_request_is_idempotent,
+        test_same_seed_replays_identical_simulation_evidence,
     ]
     for test in tests:
         test()

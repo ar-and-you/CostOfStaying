@@ -1,0 +1,54 @@
+name: Reconcile selected branches
+
+on:
+  workflow_dispatch:
+    inputs:
+      branches:
+        description: Comma-separated remote branch names to merge into main
+        required: true
+        type: string
+      auto_merge:
+        description: Request protected auto-merge after opening the PR
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reconcile-branches-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    name: Reconcile selected branches safely
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Reconcile selected branches and open PR
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          BRANCHES: ${{ inputs.branches }}
+        run: |
+          set -euo pipefail
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          read -r -a selected <<< "${BRANCHES//,/ }"
+          args=(--apply --open-pr --format)
+          for branch in "${selected[@]}"; do
+            [[ "$branch" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "Invalid branch name: $branch" >&2; exit 2; }
+            args+=(--branch "$branch")
+          done
+          if [[ "${{ inputs.auto_merge }}" == "true" ]]; then
+            args+=(--auto-merge)
+          fi
+          bash tools/reconcile_all_branches.sh "${args[@]}"
