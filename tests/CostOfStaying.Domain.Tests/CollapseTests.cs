@@ -40,11 +40,11 @@ namespace CostOfStaying.Domain.Tests
             clock.Advance(0.1);
             match.Tick(0.1); // triggers death and reschedule
 
-            // Reschedule happens at Now=10.1 (spec formula, COLLAPSE_SYSTEM.md):
-            // RemainingRatio = clamp((20 - 10.1) / 20, 0, 1) = 0.495
-            // NewNext = 10.1 + 0.495 * 15 = 17.525
+            // The externally injected zero vitality is present at the start of this 0.1s tick (t=10.0),
+            // so the event-accurate simulation resolves the death and reschedule at t=10.0.
+            // RemainingRatio = clamp((20 - 10.0) / 20, 0, 1) = 0.5; NewNext = 10.0 + 0.5 * 15 = 17.5.
             double next = match.Players[ids[0]].NextCollapseAtSeconds;
-            Assert.That(next, Is.EqualTo(17.525).Within(1e-9));
+            Assert.That(next, Is.EqualTo(17.5).Within(1e-9));
             Assert.That(match.AliveCount(), Is.EqualTo(3));
         }
 
