@@ -31,7 +31,7 @@ namespace CostOfStaying.Domain
         private readonly Queue<string> _processedTransferRequestOrder = new Queue<string>();
 
         /// <summary>Match-local bounded snapshot of retained transfer idempotency keys.</summary>
-        public IReadOnlyCollection<string> ProcessedRequestIds => _processedTransferRequestKeys;
+        public IReadOnlyCollection<string> ProcessedRequestIds => Array.AsReadOnly(_processedTransferRequestKeys.ToArray());
 
         // --- Vote state (RULE-03) ---
         public double? VoteOpenedAtSeconds { get; private set; }
