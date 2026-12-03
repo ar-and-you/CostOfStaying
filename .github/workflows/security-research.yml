@@ -35,7 +35,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: |
           python3 tools/security_research_report.py \
             --output "artifacts/security-research-${GITHUB_RUN_ID}.md"
