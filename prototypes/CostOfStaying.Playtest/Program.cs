@@ -92,12 +92,12 @@ internal sealed record SimulationResult(
         var lines = new List<string>
         {
             "CostOfStaying Domain-backed playtest prototype",
-            $"preset={preset}; seed={seed}; duration={DurationSeconds:F1}s; outcome={Outcome}; winner={(WinnerId.HasValue ? Labels[WinnerId.Value] : "none")}",
+            $"preset={preset}; seed={seed}; duration={DurationSeconds.ToString("F1", CultureInfo.InvariantCulture)}s; outcome={Outcome}; winner={(WinnerId.HasValue ? Labels[WinnerId.Value] : "none")}",
             $"transfers.success={SuccessfulTransfers}; transfers.rejected={RejectedTransfers}; collapses={CollapseEvents}",
             "player_id,state,vitality,betrayal,active_debuffs,echo_fragments,witness_score"
         };
         lines.AddRange(Players.Select(p =>
-            $"{Labels[p.Id]},{p.State},{p.Vitality:F2},{p.BetrayalPoints},{p.Debuffs.Count},{p.EchoFragments},{p.WitnessScore}"));
+            $"{Labels[p.Id]},{p.State},{p.Vitality.ToString("F2", CultureInfo.InvariantCulture)},{p.BetrayalPoints},{p.Debuffs.Count},{p.EchoFragments},{p.WitnessScore}"));
         lines.Add("RULES: state transitions, vitality, collapse, transfer, Spirit, vote and endgame are executed by CostOfStaying.Domain.");
         lines.Add("NOTE: transfer timing/target selection is synthetic; output is not human playtest evidence or approved balance.");
         return string.Join(Environment.NewLine, lines);
@@ -110,6 +110,7 @@ internal sealed class MatchSimulation
     private readonly Random _random;
     private readonly ManualClock _clock = new();
     private readonly Match _match;
+    private int _tick;
     private readonly Dictionary<Guid, string> _labels = new();
     private int _successfulTransfers;
     private int _rejectedTransfers;
@@ -139,6 +140,7 @@ internal sealed class MatchSimulation
         while (_match.State != MatchState.Completed && _clock.NowSeconds < _preset.TimeLimitSeconds)
         {
             _clock.Advance(step);
+            _tick++;
             _match.Tick(step);
             TrySyntheticTransfer();
         }
@@ -159,7 +161,7 @@ internal sealed class MatchSimulation
         // Experiment policy only: one random attempt at each 30-second boundary.
         if (_match.State != MatchState.Running && _match.State != MatchState.VoteOpen)
             return;
-        if (_clock.NowSeconds < 10 || Math.Abs(_clock.NowSeconds % 30) > .051 || _random.NextDouble() > .1)
+        if (_tick < 100 || _tick % 300 != 0 || _random.NextDouble() > .1)
             return;
 
         var source = _match.Players.Values
@@ -175,7 +177,7 @@ internal sealed class MatchSimulation
         if (target is null) return;
 
         var result = _match.TryTransfer(source.Id, target.Id, _preset.TransferRangeMeters,
-            $"prototype-{(int)(_clock.NowSeconds * 10)}");
+            $"prototype-{_tick}");
         if (result == Match.TransferResult.Success) _successfulTransfers++;
         else _rejectedTransfers++;
     }
