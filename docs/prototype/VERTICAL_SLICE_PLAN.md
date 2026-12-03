@@ -17,14 +17,14 @@ Four participants, one compact map, and one complete loop:
 
 - [x] Add an isolated deterministic C# playtest executable.
 - [x] Add three experiment presets and seeded output.
-- [x] Add smoke checks for initialization, preset validity and deterministic replay.
-- [ ] Add automated NUnit coverage and compare selected scenarios against Domain behavior.
+- [x] Add built-in regression checks for transfer ownership, eligibility, cooldown, capacity, Betrayal accounting and deterministic replay.
+- [ ] Add automated NUnit project coverage and compare selected scenarios against Domain behavior (current checks remain in the prototype executable).
 - [ ] Resolve authoritative time, distance and command ownership at the host boundary.
 - [ ] Add Unity client shell and four-player local test scene.
 - [ ] Add authoritative host/server adapter; clients submit intents only.
 - [ ] Implement the single MVP map and navigation/blockout.
 - [ ] Add Spirit Echo placement, visibility and interaction rules.
-- [ ] Run the repository's existing CI and the new prototype checks.
+- [ ] Confirm the new prototype-specific GitHub Actions workflow and all repository CI checks pass.
 - [ ] Conduct at least ten valid human four-player playtest sessions before approving balance.
 
 ## Design constraints
