@@ -47,6 +47,7 @@ jobs:
       - name: Run release validation
         run: |
           dotnet test CostOfStaying.sln --configuration Release --no-restore
+          dotnet test tests/CostOfStaying.Core.Tests/CostOfStaying.Core.Tests.csproj --configuration Release
           python3 tools/balance_simulator/test_parity.py
           python3 tools/playtest/test_cli.py
           python3 tools/playtest/test_smoke.py
