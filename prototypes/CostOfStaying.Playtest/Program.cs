@@ -102,6 +102,34 @@ internal sealed record SimulationResult(
     }
 }
 
+internal static class TransferRules
+{
+    public static bool TryTransfer(
+        PlayerState source,
+        PlayerState target,
+        double now,
+        double cooldownSeconds,
+        int maxActiveDebuffs)
+    {
+        if (ReferenceEquals(source, target) ||
+            source.LifeState != PlayerLifeState.Alive ||
+            target.LifeState != PlayerLifeState.Alive ||
+            now - source.LastTransferAt < cooldownSeconds ||
+            target.Debuffs.Count(d => d.RemainingSeconds > 0) >= maxActiveDebuffs)
+            return false;
+
+        var burden = source.Debuffs.LastOrDefault(d => d.Transferable && d.RemainingSeconds > 0);
+        if (burden is null) return false;
+
+        // Move the same burden object: transfer must never duplicate it.
+        source.Debuffs.Remove(burden);
+        target.Debuffs.Add(burden);
+        source.Betrayal++;
+        source.LastTransferAt = now;
+        return true;
+    }
+}
+
 internal sealed class MatchSimulation(BalancePreset config, int seed)
 {
     private readonly Random _random = new(seed);
@@ -119,7 +147,6 @@ internal sealed class MatchSimulation(BalancePreset config, int seed)
         foreach (var player in _players)
             player.NextCollapseAt = config.CollapseIntervalSeconds;
 
-        // A fixed initial condition makes preset comparisons reproducible.
         _players[0].Debuffs.Add(new Debuff("initial-burden", config.DebuffDecayBonusPerSecond, config.DebuffDurationSeconds));
 
         const double step = .1;
@@ -131,9 +158,7 @@ internal sealed class MatchSimulation(BalancePreset config, int seed)
             ResolveOutcome();
         }
 
-        if (_outcome is null)
-            ResolveTimeLimit();
-
+        if (_outcome is null) ResolveTimeLimit();
         return new SimulationResult(_now, _outcome ?? "Unknown", _winner, _players,
             _successfulTransfers, _rejectedTransfers, _collapseEvents);
     }
@@ -146,20 +171,17 @@ internal sealed class MatchSimulation(BalancePreset config, int seed)
             player.Vitality = Math.Max(0, player.Vitality -
                 (config.BaseDecayPerSecond + activeBonus) * seconds);
 
-            foreach (var debuff in player.Debuffs)
-                debuff.Advance(seconds);
+            foreach (var debuff in player.Debuffs) debuff.Advance(seconds);
             player.Debuffs.RemoveAll(d => d.RemainingSeconds <= 0);
 
             if (_now + seconds >= player.NextCollapseAt)
             {
-                player.Vitality = Math.Max(0, player.Vitality -
-                    config.CollapseDecayIncreasePerSecond * 5);
+                player.Vitality = Math.Max(0, player.Vitality - config.CollapseDecayIncreasePerSecond * 5);
                 player.NextCollapseAt = _now + seconds + CurrentCollapseInterval();
                 _collapseEvents++;
             }
 
-            if (player.Vitality <= 0)
-                player.LifeState = PlayerLifeState.Spirit;
+            if (player.Vitality <= 0) player.LifeState = PlayerLifeState.Spirit;
         }
     }
 
@@ -170,41 +192,24 @@ internal sealed class MatchSimulation(BalancePreset config, int seed)
 
     private void TryScheduledTransfer()
     {
-        // Deterministic, low-frequency policy used only to compare system pressure.
-        if (_now < 10 || Math.Abs((_now % 30) - .0) > .051)
-            return;
+        // Synthetic policy: one attempt near each 30-second boundary, not player/AI behavior.
+        if (_now < 10 || Math.Abs((_now % 30)) > .051) return;
 
         var source = _players.FirstOrDefault(p => p.LifeState == PlayerLifeState.Alive &&
-            p.Debuffs.Any(d => d.Transferable));
+            p.Debuffs.Any(d => d.Transferable && d.RemainingSeconds > 0));
         if (source is null) return;
 
-        var target = _players.FirstOrDefault(p => p != source &&
+        var target = _players.FirstOrDefault(p => !ReferenceEquals(p, source) &&
             p.LifeState == PlayerLifeState.Alive &&
-            p.Debuffs.Count < config.MaxActiveDebuffs);
+            p.Debuffs.Count(d => d.RemainingSeconds > 0) < config.MaxActiveDebuffs);
         if (target is null) return;
 
-        if (!TryTransfer(source, target))
+        if (_random.NextDouble() > .9 ||
+            !TransferRules.TryTransfer(source, target, _now,
+                config.TransferCooldownSeconds, config.MaxActiveDebuffs))
             _rejectedTransfers++;
-    }
-
-    private bool TryTransfer(PlayerState source, PlayerState target)
-    {
-        if (source == target || source.LifeState != PlayerLifeState.Alive ||
-            target.LifeState != PlayerLifeState.Alive ||
-            _now - source.LastTransferAt < config.TransferCooldownSeconds ||
-            target.Debuffs.Count >= config.MaxActiveDebuffs ||
-            _random.NextDouble() > .9)
-            return false;
-
-        var burden = source.Debuffs.LastOrDefault(d => d.Transferable);
-        if (burden is null) return false;
-
-        source.Debuffs.Remove(burden);
-        target.Debuffs.Add(new Debuff(burden.Id, burden.DecayBonus, burden.RemainingSeconds, burden.Transferable));
-        source.Betrayal++;
-        source.LastTransferAt = _now;
-        _successfulTransfers++;
-        return true;
+        else
+            _successfulTransfers++;
     }
 
     private void ResolveOutcome()
@@ -238,20 +243,79 @@ internal static class SelfTest
     {
         var checks = new List<(string Name, Action Test)>
         {
-            ("four players initialize at 100 vitality", () =>
+            ("player state starts at configured vitality", () =>
             {
-                var result = new MatchSimulation(BalancePreset.For("default"), 7).Run();
-                if (result.Players.Count != 4) throw new Exception("Expected four players.");
-                if (result.Players.Any(p => p.Vitality > 100)) throw new Exception("Vitality exceeded maximum.");
+                var player = new PlayerState("P1", 100);
+                if (player.Vitality != 100 || player.LifeState != PlayerLifeState.Alive)
+                    throw new Exception("Initial state does not match configured values.");
             }),
             ("preset values are positive", () =>
             {
                 foreach (var name in new[] { "default", "fast-decay", "slow-decay" })
                 {
                     var p = BalancePreset.For(name);
-                    if (p.StartingVitality <= 0 || p.TimeLimitSeconds <= 0 || p.MaxActiveDebuffs < 1)
+                    if (p.StartingVitality <= 0 || p.TimeLimitSeconds <= 0 || p.MaxActiveDebuffs < 1 ||
+                        p.TransferCooldownSeconds < 0 || p.DebuffDurationSeconds <= 0)
                         throw new Exception($"Invalid preset: {name}");
                 }
+            }),
+            ("successful transfer moves exactly one burden and increments betrayal once", () =>
+            {
+                var source = new PlayerState("source", 80);
+                var target = new PlayerState("target", 80);
+                var burden = new Debuff("burden-1", .03, 20);
+                source.Debuffs.Add(burden);
+                if (!TransferRules.TryTransfer(source, target, 10, 5, 3))
+                    throw new Exception("Expected transfer to succeed.");
+                if (source.Debuffs.Contains(burden) || target.Debuffs.Count != 1 ||
+                    !ReferenceEquals(target.Debuffs[0], burden))
+                    throw new Exception("Burden was copied, lost, or not moved.");
+                if (source.Betrayal != 1 || target.Betrayal != 0)
+                    throw new Exception("Betrayal accounting is incorrect.");
+            }),
+            ("failed transfer does not change burden ownership or betrayal", () =>
+            {
+                var source = new PlayerState("source", 80);
+                var target = new PlayerState("target", 80);
+                var burden = new Debuff("burden-1", .03, 20);
+                source.Debuffs.Add(burden);
+                target.LifeState = PlayerLifeState.Spirit;
+                if (TransferRules.TryTransfer(source, target, 10, 5, 3))
+                    throw new Exception("Transfer to Spirit should fail.");
+                if (!source.Debuffs.Contains(burden) || target.Debuffs.Count != 0 || source.Betrayal != 0)
+                    throw new Exception("Rejected transfer mutated player state.");
+            }),
+            ("self-transfer is rejected", () =>
+            {
+                var player = new PlayerState("P1", 80);
+                player.Debuffs.Add(new Debuff("burden", .03, 20));
+                if (TransferRules.TryTransfer(player, player, 10, 5, 3) || player.Betrayal != 0)
+                    throw new Exception("Self-transfer was accepted.");
+            }),
+            ("cooldown and target capacity are enforced", () =>
+            {
+                var source = new PlayerState("source", 80);
+                var target = new PlayerState("target", 80);
+                source.Debuffs.Add(new Debuff("source-burden", .03, 20));
+                source.LastTransferAt = 8;
+                if (TransferRules.TryTransfer(source, target, 10, 5, 3))
+                    throw new Exception("Cooldown was not enforced.");
+                source.LastTransferAt = double.NegativeInfinity;
+                target.Debuffs.Add(new Debuff("a", .01, 20));
+                target.Debuffs.Add(new Debuff("b", .01, 20));
+                target.Debuffs.Add(new Debuff("c", .01, 20));
+                if (TransferRules.TryTransfer(source, target, 10, 5, 3))
+                    throw new Exception("Target capacity was not enforced.");
+                if (source.Betrayal != 0 || source.Debuffs.Count != 1)
+                    throw new Exception("Rejected transfer changed source state.");
+            }),
+            ("dead source cannot transfer", () =>
+            {
+                var source = new PlayerState("source", 0) { LifeState = PlayerLifeState.Spirit };
+                var target = new PlayerState("target", 80);
+                source.Debuffs.Add(new Debuff("burden", .03, 20));
+                if (TransferRules.TryTransfer(source, target, 10, 5, 3))
+                    throw new Exception("Spirit source was allowed to transfer.");
             }),
             ("simulation is deterministic for a fixed seed", () =>
             {
@@ -260,7 +324,8 @@ internal static class SelfTest
                 if (a.Outcome != b.Outcome || Math.Abs(a.DurationSeconds - b.DurationSeconds) > .0001)
                     throw new Exception("Same seed produced different outcomes.");
                 for (var i = 0; i < a.Players.Count; i++)
-                    if (Math.Abs(a.Players[i].Vitality - b.Players[i].Vitality) > .0001)
+                    if (Math.Abs(a.Players[i].Vitality - b.Players[i].Vitality) > .0001 ||
+                        a.Players[i].Betrayal != b.Players[i].Betrayal)
                         throw new Exception("Same seed produced different player state.");
             })
         };
