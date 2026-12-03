@@ -1,6 +1,6 @@
 # Vertical Slice Execution Plan
 
-**Status:** Prototype foundation added; Unity integration remains pending.
+**Status:** Domain-backed experiment harness added; Unity and trusted-host integration remain pending.
 
 ## Scope
 
@@ -18,13 +18,14 @@ Four participants, one compact map, and one complete loop:
 - [x] Add an isolated deterministic C# playtest executable.
 - [x] Add three experiment presets and seeded output.
 - [x] Add built-in regression checks for transfer ownership, eligibility, cooldown, capacity, Betrayal accounting and deterministic replay.
-- [ ] Add automated NUnit project coverage and compare selected scenarios against Domain behavior (current checks remain in the prototype executable).
+- [x] Drive the prototype through the production Domain aggregate rather than maintaining a parallel rules implementation.
+- [ ] Move prototype-specific scenario checks into a dedicated NUnit test project.
 - [ ] Resolve authoritative time, distance and command ownership at the host boundary.
 - [ ] Add Unity client shell and four-player local test scene.
 - [ ] Add authoritative host/server adapter; clients submit intents only.
 - [ ] Implement the single MVP map and navigation/blockout.
 - [ ] Add Spirit Echo placement, visibility and interaction rules.
-- [ ] Confirm the new prototype-specific GitHub Actions workflow and all repository CI checks pass.
+- [ ] Confirm prototype, Domain, Core and documentation CI checks pass on the latest commit.
 - [ ] Conduct at least ten valid human four-player playtest sessions before approving balance.
 
 ## Design constraints
