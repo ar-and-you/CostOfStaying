@@ -225,7 +225,7 @@ def cvss_v3_base_score(vector: str) -> float | None:
 
 
 def severity_value(value: object) -> int:
-    ranks = {"critical": 4, "high": 3, "medium": 2, "low": 1}
+    ranks = {"critical": 4, "high": 3, "medium": 2, "moderate": 2, "low": 1}
     if isinstance(value, str):
         normalized = value.strip().lower()
         if normalized in ranks:
