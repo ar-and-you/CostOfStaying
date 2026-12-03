@@ -9,6 +9,7 @@ namespace CostOfStaying.Core.Contracts
     /// </summary>
     public interface IBetrayalLedger
     {
+        MatchId MatchId { get; }
         ulong ScoreFor(ActorId actorId);
     }
 }

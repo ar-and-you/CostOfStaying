@@ -1,6 +1,6 @@
 # سجل القرارات المفتوحة وبوابات الاعتماد
 
-**تاريخ اللقطة:** 2026-11-27  
+**تاريخ اللقطة:** 2026-12-01  
 **المرجع:** main  
 **الحالة:** سجل تجميعي للتتبع فقط؛ ليس ADR ولا موافقة على أي قرار.
 
@@ -13,7 +13,7 @@
 | D0 — توثيق مسارات الشبكة والخادم كتوجهات مقترحة | COMPLETE | ROADMAP يصف Unity/network/server كمسارات مستقبلية لا كتنفيذ قائم |
 | D1 — مصالحة واعتماد ADR catalogue | CLOSED_RECONCILED | اعتمد المالك قواعد المصالحة في `docs/adr/README.md`: إبقاء ADR-005 الأولى كأرشيف مستبدل، وإعادة ترقيم نسخة Core executable boundary فقط عند استيراد مستقبلي، وحجز ADR-024 كفجوة، وعدم استيراد أي ADR حالياً؛ الأرشيف محفوظ دون حذف. لا يعني الإغلاق قبول ADR أو مرشح. |
 | D2 — عقد Domain/Core وVitality/lifecycle | OPEN_OWNER_DECISION | مصفوفة توافق المرحلة 58 جاهزة؛ لا mapping معتمد ولا ترحيل |
-| D3 — branch protection وسياسة الفروع | BLOCKED_BY_EVIDENCE_AND_OWNER | قراءة 2026-11-22 تاريخية؛ endpoint أعاد 403 في 2026-11-26؛ الحالة الحالية UNKNOWN، ولا تغيير إعدادات دون قرار |
+| D3 — branch protection وسياسة الفروع | POLICY_DECIDED / SETTINGS_UNVERIFIED | GOV-02: المالك اعتمد فروع العمل وPRs في 2026-12-01 بعد رفض الدفع المباشر إلى main المحمي (3/3 checks). تفاصيل القاعدة وأسماء الفحوص غير مقروءة بسبب 403؛ لم تتغير إعدادات الحماية. |
 | D4 — قرارات المنتج D-R1..D-R7 | OPEN_OWNER_DECISION | جميع القرارات أدناه مفتوحة |
 | D5a — Unity editor/version | OPEN_TECHNICAL_SPIKE | لا Unity project أو prototype؛ لا اعتماد إصدار نهائي |
 | D5b — transport/network/authentication boundary | OPEN_TECHNICAL_SPIKE | لا adapter أو credential provider؛ host يجب أن يصادق credentials ويربط account→ActorId، ويضع Pending TTL/rate limits ويغلق الجلسات stale |
@@ -83,7 +83,7 @@ D-08 موثق على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14؛ تشغيل D
 
 - SessionRegistry وMatchPlayerRegistry وConnectionSessionRegistry وCommandAdmissionQueue وCommandSequenceTracker محدودة بسعات صريحة من host.
 - BetrayalLedger._events غير محدود، و_scores لا يملك سقفاً مستقلاً؛ exact replay behavior يعتمد على سجل الأحداث.
-- لا global active-match cap في CoreComposition، ولا payload size limit داخل TCommand. Create() لا يستقبل MatchId ولا يفرض instance-per-match؛ composition واحد قد يشارك BetrayalLedger بين عدة MatchIds إذا أسيء استخدامه.
+- لا global active-match cap في CoreComposition، ولا payload size limit داخل TCommand. عولجت فجوة عزل النطاق F-004 في PR #16: `Create(MatchId)` إلزامي، والـcomposition وBetrayalLedger وSessionRegistry وCommandAdmissionQueue تحمل MatchId ثابتاً؛ مصانع connection/admission/authorization/cleanup ترفض session registries أو queues ذات النطاق المختلف. يظل host مسؤولاً عن حد عدد compositions النشطة.
 - يلزم host roster/authority validation قبل BetrayalLedger.TryRecord، مع سياسة event retention وmatch concurrency قبل الإنتاج.
 
 
@@ -103,7 +103,7 @@ D-08 موثق على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14؛ تشغيل D
 
 ## 6. فجوات الأدلة الخارجية
 
-- Branch protection: UNKNOWN بسبب 403؛ rulesets الفارغة في القراءة المتاحة لا تحسم جميع أشكال الحماية.
+- Branch protection: محاولة تحديث `main` مباشرة في 2026-12-01 رُفضت برسالة صريحة تفيد بأن الفرع محمي ويتطلب 3/3 required status checks؛ لذلك إنفاذ الحماية مؤكد عملياً. تفاصيل القاعدة وأسماء الفحوص تظل غير مقروءة بسبب 403، وقراءة rulesets `[]` لا تحسم قواعد المؤسسة أو الحماية الموروثة.
 - Dependabot alerts وCode Scanning alerts: لم تتوفر قراءة موثوقة بسبب 403؛ لا تسجلها على أنها خالية.
 - Secret scanning/Push protection: آخر حالة موثقة تعود إلى 2026-11-24؛ تحتاج قراءة حديثة.
 - CodeQL: سجل التشغيلات يثبت بعض التحليلات على SHAs محددة؛ لا يثبت خلو التنبيهات.
@@ -113,7 +113,7 @@ D-08 موثق على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14؛ تشغيل D
 ## 7. قاعدة الإغلاق
 
 1. لا إغلاق بوابة بعبارة أو تعليق داخل كود فقط؛ يلزم مصدر حاكم وقرار موثق عند الحاجة.
-2. لا تغيير branch protection أو required checks أو push policy دون D3.
+2. اعتمد GOV-02 سياسة الفروع وPRs. لا تغيّر إعدادات branch protection أو rulesets أو required checks دون قرار مالك منفصل وصلاحية مناسبة.
 3. لا تغيير public Domain API أو retention/caps دون قرار D-03/D-04.
 4. لا تغيير قواعد التصويت أو catch-up دون D-R3/D-R4/D-06.
 5. لا دمج Domain/Core دون D1/D2/D-07.
@@ -136,9 +136,11 @@ D-08 موثق على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14؛ تشغيل D
 
 **ملاحظة تقاطع F-001/F-002:** `IBetrayalLedger.TryRecord` و`CoreComposition.BetrayalLedger` مسجلان كـBC-05 في `docs/evidence/F-001_INVENTORY.md` ويجب أن يشملهما إثبات bypass في F-001. إصلاح صلاحية الكتابة (internal/read-only public contract) وتنفيذ Trusted Handler مسؤولية F-002 بعد اعتماد D2 وكتالوج F-001؛ لا يُعد BC-05 مغلقاً بمجرد نقله إلى F-002.
 | F-003 | قرار retention لكل مخزن وربطه بدورة حياة المباراة وإعادة التشغيل وإعادة التشغيل الحرفي؛ مكمل لـD-04 وليس بديلاً عنه | مالك المنتج/التشغيل | TBD | OPEN | D-04؛ `docs/security/GIT_HISTORY_SCAN_PLAN.md` (للفحص التاريخي فقط) |
+| F-004 | فرض عزل Match scope داخل CoreComposition وBetrayalLedger وSessionRegistry وCommandAdmissionQueue ومنع cross-match resource reuse | مالك المعمارية/التنفيذ | 2026-12-01 | VERIFIED_ON_SOURCE_SHA | PR #16 head `115408b916b9b22eff862def19fb2958c49c9fef`: Core run `46622079301` SUCCESS؛ Domain/Python `46622079367` SUCCESS؛ Docs `46622079333` SUCCESS؛ Security/Gitleaks/actionlint/zizmor `46622079431` SUCCESS؛ Codacy check `142554723142` SUCCESS. يشمل اختبارات رفض SessionRegistry المشتركة أو غير المطابقة لـMatchId في connection/admission/authorization/cleanup factories، واختبارات queue scope السابقة. Full-history scan skipped على PR عمداً؛ لا يُعد F-004 دليلاً على اكتمال مسح الأسرار. |
 | DOC-01 | تسجيل وثيقة المرحلة 78 في فهرس docs وإزالة orphan الذي تسبب في فشل Docs Governance | مالك الحوكمة | 2026-11-28 | RESOLVED | Docs Governance run 46146903123: success على SHA cfa54fcdb415fdd2e4b2298d8ae56265d926bc26 |
 | DOC-02 | إنشاء بيان متابعة جديد ببصمات فعلية، دون تعديل MANIFEST.json أو SHA256SUMS.txt التاريخيين | مالك الحوكمة | 2026-11-28 | RESOLVED | `docs/operations/FOLLOWUP_MANIFEST_2026-11-28.md`؛ بصمات SHA-256 مسجلة، والملف التاريخي لم يُمسّ |
-| GOV-01 | اعتماد سياسة Direct-to-main وحسم PR #2 | مالك المشروع | 2026-11-29 | CLOSED | اعتمد المالك استمرار Direct-to-main، وحظر Force Push وإعادة كتابة التاريخ، وإلزامية نجاح Documentation Governance وCore CI (.NET 10) وDomain and Python CI على SHA كل commit؛ أُغلق PR #2 دون دمج. لا يتضمن القرار تغيير إعدادات الحماية في GitHub. |
+| GOV-01 | اعتماد سياسة Direct-to-main وحسم PR #2 | مالك المشروع | 2026-11-29 | CLOSED / SUPERSEDED | قرار تاريخي استمر حتى 2026-12-01؛ أُغلق PR #2 دون دمج، وما زال إغلاقه نافذاً. استُبدلت سياسة الدفع المباشر بقرار GOV-02. |
+| GOV-02 | اعتماد فروع العمل وPull Requests إلى main المحمي | مالك المشروع | 2026-12-01 | APPROVED / ACTIVE | وافق المالك صراحة على PR workflow بعد رفض GitHub الدفع المباشر إلى main برسالة 3/3 required checks. لا تغيير لإعدادات الحماية أو required checks؛ تفاصيلها غير متاحة بسبب 403. راجع `GIT_POLICY_RESOLUTION.md` و`GIT_AND_MERGE_POLICY.md`. |
 
 **حجز المعرفات:** D-09 محجوز لبوابة معايير الخروج من مرحلة ما قبل الإنتاج (Pre-production exit criteria) كما هو مسجل في قسم بوابات التنفيذ D0–D9 أعلاه؛ لا يُعاد استخدامه. D-10 مخصص لتحذيرات XML documentation في Domain.
 

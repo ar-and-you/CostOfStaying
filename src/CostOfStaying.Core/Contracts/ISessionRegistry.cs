@@ -7,6 +7,8 @@ namespace CostOfStaying.Core.Contracts
     /// <summary>Bounded in-memory registry of server-issued session lifecycles.</summary>
     public interface ISessionRegistry
     {
+        /// <summary>Match scope that owns this registry; default is reserved for isolated low-level tests.</summary>
+        MatchId MatchId { get; }
         int Capacity { get; }
         int Count { get; }
         Result Register(ISessionLifecycle session);

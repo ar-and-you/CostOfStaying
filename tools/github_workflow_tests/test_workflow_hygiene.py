@@ -1,18 +1,22 @@
-from pathlib import Path
 import re
 import unittest
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW_DIR = ROOT / ".github" / "workflows"
-EXPECTED_WORKFLOWS = {"ci.yml", "core-ci.yml", "docs-governance.yml"}
+EXPECTED_WORKFLOWS = {
+    "ci.yml",
+    "core-ci.yml",
+    "docs-governance.yml",
+    "security-hardening.yml",
+    "python-quality.yml",
+}
 SHA_PIN = re.compile(r"^[^@\s]+@([0-9a-f]{40})$")
 
 
 def workflow_files():
     return sorted(
-        path for path in WORKFLOW_DIR.glob("*.yml")
-        if path.name != ".gitkeep"
+        path for path in WORKFLOW_DIR.glob("*.yml") if path.name != ".gitkeep"
     )
 
 
@@ -26,7 +30,7 @@ def job_sections(text):
     sections = []
     current_name = None
     current_lines = []
-    for line in lines[jobs_index + 1:]:
+    for line in lines[jobs_index + 1 :]:
         if re.match(r"^\S", line):
             break
         match = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line)
@@ -62,7 +66,9 @@ class WorkflowHygieneTests(unittest.TestCase):
                     r"(?ms)^permissions:\s*\n(?P<body>(?:^[ \t]+[^\n]*\n?)*)",
                     text,
                 )
-                self.assertIsNotNone(match, "Explicit top-level permissions are required.")
+                self.assertIsNotNone(
+                    match, "Explicit top-level permissions are required."
+                )
                 entries = re.findall(
                     r"(?m)^  ([A-Za-z0-9_-]+):\s*([A-Za-z]+)\s*$",
                     match.group("body"),
@@ -96,11 +102,17 @@ class WorkflowHygieneTests(unittest.TestCase):
     def test_checkout_steps_disable_persisted_credentials(self):
         for path, text in self.contents.items():
             lines = text.splitlines()
-            starts = [i for i, line in enumerate(lines) if re.match(r"^      - name:", line)]
+            starts = [
+                i for i, line in enumerate(lines) if re.match(r"^      - name:", line)
+            ]
             with self.subTest(workflow=path.name):
                 checkout_count = 0
                 for position, start in enumerate(starts):
-                    end = starts[position + 1] if position + 1 < len(starts) else len(lines)
+                    end = (
+                        starts[position + 1]
+                        if position + 1 < len(starts)
+                        else len(lines)
+                    )
                     block = "\n".join(lines[start:end])
                     if re.search(r"(?m)^\s+uses:\s*actions/checkout@", block):
                         checkout_count += 1
@@ -109,7 +121,9 @@ class WorkflowHygieneTests(unittest.TestCase):
                             r"(?m)^\s+persist-credentials:\s*false\s*$",
                             "Every checkout step must disable persisted credentials.",
                         )
-                self.assertGreater(checkout_count, 0, "Expected an explicit checkout step.")
+                self.assertGreater(
+                    checkout_count, 0, "Expected an explicit checkout step."
+                )
 
     def test_untrusted_privileged_triggers_are_not_introduced_silently(self):
         for path, text in self.contents.items():
@@ -119,6 +133,44 @@ class WorkflowHygieneTests(unittest.TestCase):
                     r"(?m)^  (pull_request_target|workflow_run):",
                     "Privileged triggers require a separate security review.",
                 )
+
+    def test_python_quality_runs_when_its_workflow_changes(self):
+        workflow = next(
+            path for path in self.files if path.name == "python-quality.yml"
+        )
+        text = self.contents[workflow]
+        self.assertIn('"**.py"', text)
+        self.assertGreaterEqual(
+            text.count(".github/workflows/python-quality.yml"),
+            2,
+            "Both push and pull_request path filters must include the workflow itself.",
+        )
+
+    def test_gitleaks_action_has_minimal_pull_request_read_scope(self):
+        workflow = next(
+            path for path in self.files if path.name == "security-hardening.yml"
+        )
+        sections = dict(job_sections(self.contents[workflow]))
+        expected_permissions = (
+            "    permissions:\n      contents: read\n      pull-requests: read"
+        )
+        self.assertIn(
+            expected_permissions,
+            sections["gitleaks"],
+            "The PR-scanning action needs only contents and pull-request read access.",
+        )
+
+    def test_gitleaks_has_incremental_and_full_history_scans(self):
+        workflow = next(
+            path for path in self.files if path.name == "security-hardening.yml"
+        )
+        sections = dict(job_sections(self.contents[workflow]))
+        history = sections["gitleaks-history"]
+        self.assertIn("fetch-depth: 0", history)
+        self.assertIn("if: github.event_name != 'pull_request'", history)
+        self.assertIn('./gitleaks git --log-opts="--all"', history)
+        self.assertIn("GITLEAKS_SHA256", history)
+        self.assertIn('GITLEAKS_VERSION: "8.30.1"', history)
 
 
 if __name__ == "__main__":

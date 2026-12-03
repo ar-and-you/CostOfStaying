@@ -6,8 +6,8 @@
 
 - `src/CostOfStaying.Domain/`: منطق المجال المستقل عن Unity، ويستهدف `netstandard2.1`.
 - `src/CostOfStaying.Core/`: طبقة Core منفصلة حالياً، وتستهدف `netstandard2.1`.
-- `tests/CostOfStaying.Domain.Tests/`: اختبارات NUnit تستهدف `.NET 8`.
-- `tests/CostOfStaying.Core.Tests/`: اختبارات NUnit تستهدف `.NET 10` وتستخدم `global.json` مستقلاً داخل مجلد الاختبارات.
+- `tests/CostOfStaying.Domain.Tests/`: اختبارات NUnit تستهدف `.NET 10`.
+- `tests/CostOfStaying.Core.Tests/`: اختبارات NUnit تستهدف `.NET 10` وتستخدم SDK الجذري نفسه المحدد في `global.json`.
 - `tools/balance_simulator/`: محاكي Python وملفات presets ومسح المعاملات.
 - `tools/playtest/`: مولد سجلات جلسات محاكاة آلية؛ لا ينتج جلسات لعب بشرية.
 - `test_parity.py` يختبر سلوك محاكي Python فقط؛ لا يشغّل C# ولا يثبت التكافؤ بين اللغتين.
@@ -24,7 +24,7 @@ dotnet test CostOfStaying.sln --configuration Release --no-build
 python3 tools/balance_simulator/test_parity.py
 ```
 
-اختبارات Core تستخدم SDK منفصلاً. شغّلها من مجلدها حتى يقرأ `dotnet` ملف `global.json` المحلي:
+اختبارات Core تستخدم SDK الجذري نفسه. شغّلها من مجلد الاختبارات لتنفيذ أوامر المشروع في موضعها المعتاد؛ سيكتشف .NET ملف `global.json` الجذري:
 
 ```bash
 cd tests/CostOfStaying.Core.Tests
@@ -45,13 +45,22 @@ python3 tools/playtest/run_sessions.py --sessions 10 --preset default
 
 ## Git وCI
 
-- يبقى `main` الفرع الدائم، وتُنفذ التحديثات المعتمدة مباشرة عليه وفق تعليمات `ROADMAP.md` الحالية.
-- لا تستخدم `force push` ولا تستبدل تاريخ Git أو مجلد `.git`.
-- يحتوي المستودع ثلاثة Workflows: `.github/workflows/ci.yml` لـDomain/Python، و`.github/workflows/core-ci.yml` لـCore/.NET 10، و`.github/workflows/docs-governance.yml` لتدقيق الوثائق. يعمل خطا Domain/Python وCore عند الدفع وطلبات الدمج، وبجدولة أسبوعية كل يوم اثنين (03:17 و03:47 UTC على الترتيب)، مع إمكانية التشغيل اليدوي. يتضمن خط Domain/Python فحص صياغة Python عبر `compileall` قبل الاختبارات. لا يشغّل أي من خطي الاختبارات `tools/playtest/run_sessions.py` أو `tools/audit.py`؛ ولا يُعد فحص الصياغة بديلاً عن الاختبارات السلوكية.
-- إعداد workflow لا يثبت نجاح CI. يجب التحقق من نتيجة GitHub Actions الفعلية وربطها بـcommit SHA قبل وصف الفحوص بأنها `VERIFIED`.
-- آخر قراءة موثقة لإعدادات Secret scanning وPush protection كانت بتاريخ 2026-11-24 وأظهرت تفعيلهما؛ لم تتوفر إعادة تأكيد أحدث في قراءة 2026-11-27. لا يوجد تقرير مسح كامل لتاريخ Git بأداة متخصصة. نجاح CodeQL لا يثبت خلو قائمة التنبيهات.
-- Dependabot security updates كانت معطّلة في قراءة 2026-11-24؛ هذه حالة مؤرخة وليست إعادة تحقق حية. تعذرت قراءة Dependabot alerts وCode Scanning alerts بسبب قيود صلاحيات التكامل، لذلك لا يُستنتج عدد التنبيهات أو خلوها.
-- راجع `docs/operations/RECONCILIATION_2026-11-21.md` لمعرفة التعارضات التي حُسمت والعناصر المؤجلة.
+- `main` هو الفرع الدائم المحمي. تُنفذ التغييرات عبر فروع عمل قصيرة العمر وPull Requests إلى `main`؛ لا تدفع مباشرة إلى `main` ولا تتجاوز الفحوص أو المراجعة المطلوبة.
+- تحتوي الشجرة على خمسة Workflows: `.github/workflows/ci.yml` لـDomain/Python، و`core-ci.yml` لـCore/.NET 10، و`docs-governance.yml` لتدقيق الوثائق، و`security-hardening.yml` لفحوص Gitleaks/actionlint/zizmor، و`python-quality.yml` لفحوص Ruff.
+- يفحص Gitleaks نطاق PR/push، وتوجد مهمة CLI منفصلة لمسح تاريخ Git القابل للوصول عبر `git log --all` على main والجدولة والتشغيل اليدوي. نجح أول تحقق على فرع `security/history-scan-validation` في فحص 713 commits (~5.24 MB) دون اكتشافات (run `46625311967`); يلزم تكراره على main بعد الدمج. ويفحص actionlint تعريفات Workflows، ويفحص zizmor مخاطر GitHub Actions. مراجع Actions مثبتة على SHAs كاملة، وzizmor مثبت على 1.33.1.
+- يثبت خط Python أداة Ruff على 0.17.6 ويفحص التنسيق والمخالفات في `tools/`. للتشغيل المحلي بعد تثبيت Ruff:
+  ```bash
+  ruff format --check tools/
+  ruff check tools/
+  ```
+- إعداد `stryker-config.json` مخصص لتجربة Mutation Testing في Domain يدوياً، وليس خطوة CI أو دليلاً على جودة الاختبارات. بعد تثبيت الأداة 5.1.0:
+  ```bash
+  dotnet tool install --global dotnet-stryker --version 5.1.0
+  cd tests/CostOfStaying.Domain.Tests
+  dotnet stryker --config-file ../../stryker-config.json
+  ```
+- إعداد Workflow لا يثبت نجاح CI. يجب التحقق من نتيجة GitHub Actions الفعلية وربطها بـcommit SHA قبل وصف الفحوص بأنها `VERIFIED`.
+- آخر قراءة موثقة لإعدادات Secret scanning وPush protection كانت بتاريخ 2026-11-24؛ لا يوجد استنتاج بأن التنبيهات خالية. تعذرت قراءة Dependabot وCode Scanning alerts بسبب قيود صلاحيات التكامل. لا يُفعّل Dependabot security updates تلقائياً في هذه الدفعة.
 
 ## التوثيق والمساهمة
 

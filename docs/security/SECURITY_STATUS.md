@@ -16,13 +16,25 @@
 | فحص تاريخ Git بحثاً عن أسرار | NOT RUN | لم يُنفّذ | 2026-11-27 | محاولة المرحلة 76 تعذرت بسبب فشل DNS عند الوصول إلى `github.com`. |
 | Gitleaks في Workflows المتتبعة | غير موجود في الملفات الثلاثة المفحوصة | فحص ملفات `.github/workflows/` | 2026-11-28 | لا توجد خطوة Gitleaks في `ci.yml` أو `core-ci.yml` أو `docs-governance.yml`. |
 
+## تحديث لاحق — 2026-12-01 (فرع PR #15، وليس main)
+
+- رفض GitHub تحديثاً مباشراً إلى `main` وأفاد بأن الفرع محمي ويتطلب 3/3 required status checks. تعذر قراءة تفاصيل القاعدة وأسماء الفحوص بسبب 403؛ لا تُخمنها.
+- أضيف في فرع PR #15 Gitleaks Action v3.0.0 لفحص نطاق PR/push ومهمة CLI منفصلة لـGitleaks v8.30.1 لمسح التاريخ الكامل بعد الدمج، إضافة إلى actionlint 1.7.12 وzizmor 1.33.1 وRuff 0.17.6. لا تصبح هذه الإضافات نافذة على `main` قبل الدمج.
+- نجحت فحوص Domain/Python وCore وDocs وGitleaks PR scan وactionlint وzizmor وRuff على PR #15 SHA `80f858db781f016c064a858608438712ceb54174`. مهمة full-history كانت skipped على pull_request عمداً؛ فحص push منفصل `46625311967` مسح 713 commits (~5.24 MB) دون اكتشافات، ويلزم تكراره على main بعد الدمج.
+- نجحت فحوص Core/Domain/Python/Docs/Gitleaks PR/actionlint/zizmor وCodacy على PR #16 SHA `115408b916b9b22eff862def19fb2958c49c9fef`؛ يشمل هذا الرأس ربط SessionRegistry بـMatchId ومنع إعادة استخدامها عبر compositions. F-004 verified على فرع PR هذا فقط؛ لا يُنسب إلى main قبل الدمج.
+- بقيت قوائم Dependabot وCode Scanning alerts غير مقروءة، وحالة Dependabot security updates آخر ما وثق عنها أنها معطلة في 2026-11-24. لم تُغيّر إعدادات GitHub في هذه الدفعة.
+
 ## قيود التفسير
 
 - `UNKNOWN` لا تعني صفراً من التنبيهات.
 - نجاح Workflow أو تحليل CodeQL لا يعادل قراءة قائمة التنبيهات.
 - `protected=false` هي قيمة استجابة branch endpoint بتاريخ اللقطة، ولا تعني أن كل إعدادات rulesets أو الحماية على مستوى المؤسسة قد فُحصت.
 - لا توصف الإعدادات المؤرخة في 2026-11-24 بأنها حالية دون قراءة جديدة.
-- لم يُجرَ مسح كامل لتاريخ Git؛ راجع [خطة فحص تاريخ Git](GIT_HISTORY_SCAN_PLAN.md).
+- نجح أول تشغيل تاريخي كامل على فرع تحقق؛ يلزم تكراره على main بعد الدمج. راجع [خطة فحص تاريخ Git](GIT_HISTORY_SCAN_PLAN.md).
+
+## تحديث نطاق العزل — PR #16
+
+أضاف PR #16 ربط `ISessionRegistry.MatchId` بـCoreComposition، ورفض استخدام SessionRegistry من composition آخر في مصانع connection/admission/authorization/cleanup. هذا تعديل مصدر واختبارات على فرع PR فقط؛ لا يثبت نجاحه حتى تكتمل فحوص الرأس الجديد.
 
 ## شروط تحديث هذه اللقطة
 

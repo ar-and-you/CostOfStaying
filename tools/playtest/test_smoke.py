@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Bounded CI smoke test for the simulated-playtest harness; not a human playtest."""
+
 import csv
 import json
 import pathlib
@@ -7,7 +8,6 @@ import subprocess
 import sys
 import tempfile
 import unittest
-
 
 SCRIPT = pathlib.Path(__file__).with_name("run_sessions.py")
 

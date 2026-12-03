@@ -1,0 +1,11 @@
+{
+  "stryker-config": {
+    "project": "CostOfStaying.Domain.csproj",
+    "ignore-mutations": [],
+    "thresholds": {
+      "high": 80,
+      "low": 60,
+      "break": 0
+    }
+  }
+}

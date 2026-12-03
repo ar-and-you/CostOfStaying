@@ -8,8 +8,8 @@
 |---|---|---|
 | `src/CostOfStaying.Domain/` | مجمّع المباراة واللاعب وقواعد Vitality/Collapse/Transfer/Vote/Spirit والنتائج | `netstandard2.1` |
 | `src/CostOfStaying.Core/` | عقود وخدمات admission/authorization/validation، هوية وتسلسل الأوامر، سجل اللاعبين والجلسات وتنظيفها | `netstandard2.1` |
-| `tests/CostOfStaying.Domain.Tests/` | اختبارات Domain | `.NET 8` |
-| `tests/CostOfStaying.Core.Tests/` | اختبارات Core | `.NET 10` عبر `global.json` محلي |
+| `tests/CostOfStaying.Domain.Tests/` | اختبارات Domain | `.NET 10` |
+| `tests/CostOfStaying.Core.Tests/` | اختبارات Core | `.NET 10` عبر `global.json` الجذري |
 
 المشروعان منفصلان. Core لا يحتوي حالياً `Match` gameplay aggregate من Domain، ولا توجد هجرة كاملة. لا تنفذ النقل أو توحيد المشروعين اعتماداً على وثيقة أرشيفية.
 
@@ -71,7 +71,7 @@ Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي 
 
 | المخزن | الحد الحالي | تحرير السعة |
 |---|---|---|
-| SessionRegistry | capacity صريح وقت الإنشاء | إزالة Closed بعد drain/reset |
+| SessionRegistry | capacity صريح وMatchId ثابت من CoreComposition | إزالة Closed بعد drain/reset؛ لا مشاركة بين match scopes |
 | MatchPlayerRegistry | capacity صريح وقت الإنشاء | Remove(actorId) |
 | ConnectionSessionRegistry | capacity صريح وقت الإنشاء | TryDetach(connectionId) |
 | CommandAdmissionQueue | queue capacity صريح | TryDequeue |
@@ -79,13 +79,17 @@ Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي 
 | BetrayalLedger._events | غير محدود داخل عمر CoreComposition | لا clear/retention API؛ يُحرر عند إسقاط composition |
 | BetrayalLedger._scores | لا حد مستقل؛ يعتمد على ActorIds المقبولة في TryRecord | لا remove/reset API |
 
-كل registries المحدودة تتطلب capacities من host عند الإنشاء؛ لا توجد defaults تشغيلية أو workload-derived values. CoreComposition ينشأ لكل match scope، ولا يفرض حداً عالمياً لعدد compositions/المباريات النشطة. كما أن TCommand generic لا يضع حد حجم؛ raw frame/serializer/decompression quotas مسؤولية transport قبل بناء envelope.
+كل registries المحدودة تتطلب capacities من host عند الإنشاء؛ لا توجد defaults تشغيلية أو workload-derived values. SessionRegistry وCommandAdmissionQueue وMatchPlayerRegistry وBetrayalLedger مربوطة بـMatchId الخاص بـCoreComposition، وترفض المصانع إعادة استخدام الموارد من match آخر. CoreComposition ينشأ لكل match scope، ولا يفرض حداً عالمياً لعدد compositions/المباريات النشطة. كما أن TCommand generic لا يضع حد حجم؛ raw frame/serializer/decompression quotas مسؤولية transport قبل بناء envelope.
 
 BetrayalLedger يستقبل BetrayalEvent بعد التحقق من non-zero ActorId/VictimId وعدم self-betrayal وتسلسل EventSequenceId، لكنه لا يتحقق من عضوية Actor/Victim في MatchPlayerRegistry. Host يجب أن يتحقق من roster والسلطة قبل TryRecord. يخزن ledger كل sequence/event فريد للتمييز بين exact replay وsequence reuse المختلف؛ لذلك لا يمكن تقليم السجل دون قرار يغير idempotency semantics.
 
 **القرار:** لا cap رقمي أو eviction policy من دون workload ومدة match وقرار الاحتفاظ. D-04 يشمل الآن Core ledger إضافة إلى Domain event/request/echo collections.
 
 
-### Scope isolation caveat for CoreComposition
+### Match scope isolation — enforced in Core
 
-CoreComposition documents one instance per match scope and owns one BetrayalLedger, but its public Create() factory takes no MatchId and the instance can create multiple MatchLifecycle/MatchPlayerRegistry objects with different MatchIds. The ledger itself stores no MatchId. Reusing one composition across matches would therefore share event sequence and betrayal scores across those matches. Current tests prove separate composition instances isolate ledgers; they do not enforce one composition per match. Until the API binds a composition to one MatchId, the host must enforce this lifecycle invariant. No code change is made here because binding scope is a public API/design decision.
+`CoreComposition.Create(MatchId)` now requires a valid, non-zero MatchId and stores it immutably. Its match-scoped factories reject a different MatchId. The composition creates its `BetrayalLedger` and `SessionRegistry` with the same identity; `IBetrayalLedger.MatchId` and `ISessionRegistry.MatchId` expose their scopes for diagnostics and tests.
+
+Admission queues are also bound to the composition MatchId. Every composition factory that accepts a session registry or queue (connection registry, session-only admission, match admission, authorization, and session cleanup) rejects resources owned by another match or an unbound resource. This prevents a shared FIFO from routing one match's admitted command through another match's authorization context.
+
+The host must still create one composition per match and bound the number of active compositions. This change does not add a global active-match cap, persistence, thread safety, retention policy, or Trusted Gameplay Handler. BetrayalLedger still does not validate actor/victim roster membership; F-002 remains open pending the approved identity/command contract.
