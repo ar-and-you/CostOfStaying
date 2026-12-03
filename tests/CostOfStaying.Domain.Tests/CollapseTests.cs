@@ -209,7 +209,7 @@ namespace CostOfStaying.Domain.Tests
             Assert.That(match.Events.FindAll(e => e.Kind == DomainEventKind.CollapseApplied).Count, Is.EqualTo(2));
             var death = match.Events.Find(e => e.Kind == DomainEventKind.PlayerDied);
             Assert.That(death, Is.Not.Null);
-            Assert.That(death!.TimestampSeconds, Is.LessThan(6));
+            Assert.That(death!.AtSeconds, Is.LessThan(6));
         }
     }
 }
