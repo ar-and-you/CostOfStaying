@@ -20,7 +20,7 @@ The seeded batch simulation currently schedules only synthetic transfer attempts
 
 - [x] Add an isolated deterministic C# playtest executable.
 - [x] Add three experiment presets and seeded output.
-- [x] Add built-in regression checks for transfer ownership, eligibility, cooldown, capacity, Betrayal accounting, Echo/hint actions, vote outcomes, endgame precedence and deterministic replay.
+- [x] Add built-in regression checks for vitality decay, Collapse/debuff application, transfer ownership, eligibility, cooldown, capacity, Betrayal accounting, Echo/hint actions, vote outcomes, endgame precedence and deterministic replay.
 - [x] Drive the prototype through the production Domain aggregate rather than maintaining a parallel rules implementation.
 - [ ] Move prototype-specific scenario checks into a dedicated NUnit test project.
 - [ ] Resolve authoritative time, distance and command ownership at the host boundary.
