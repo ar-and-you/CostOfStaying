@@ -13,6 +13,7 @@ on:
     branches: [main]
     paths:
       - "prototypes/CostOfStaying.Playtest/**"
+      - "src/CostOfStaying.Domain/**"
       - ".github/workflows/playtest-prototype.yml"
   workflow_dispatch:
 
