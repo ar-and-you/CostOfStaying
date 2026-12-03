@@ -27,7 +27,11 @@ namespace CostOfStaying.Domain
         public List<DomainEvent> Events { get; } = new List<DomainEvent>();
 
         /// <summary>Idempotency store for transfer request ids (SUFFERING_TRANSFER_SYSTEM).</summary>
-        public HashSet<string> ProcessedRequestIds { get; } = new HashSet<string>();
+        private readonly HashSet<string> _processedTransferRequestKeys = new HashSet<string>();
+        private readonly Queue<string> _processedTransferRequestOrder = new Queue<string>();
+
+        /// <summary>Match-local bounded snapshot of retained transfer idempotency keys.</summary>
+        public IReadOnlyCollection<string> ProcessedRequestIds => _processedTransferRequestKeys;
 
         // --- Vote state (RULE-03) ---
         public double? VoteOpenedAtSeconds { get; private set; }
@@ -286,9 +290,13 @@ namespace CostOfStaying.Domain
                 return TransferResult.RejectedInvalidDistance;
             if (string.IsNullOrWhiteSpace(requestId))
                 return TransferResult.RejectedInvalidRequestId;
+            if (requestId.Length > 128)
+                return TransferResult.RejectedInvalidRequestId;
+
+            string requestKey = $"{sourceId:N}:{requestId}";
 
             // A duplicate request never repeats gameplay mutation; the rejection is recorded.
-            if (!string.IsNullOrEmpty(requestId) && ProcessedRequestIds.Contains(requestId))
+            if (_processedTransferRequestKeys.Contains(requestKey))
             {
                 Emit(DomainEventKind.TransferRejected, sourceId, targetId, $"duplicate requestId={requestId}");
                 return TransferResult.RejectedDuplicateRequest;
@@ -347,8 +355,13 @@ namespace CostOfStaying.Domain
             source.BetrayalPoints += 1;
             source.LastTransferAtSeconds = now;
 
-            if (!string.IsNullOrEmpty(requestId))
-                ProcessedRequestIds.Add(requestId);
+            _processedTransferRequestKeys.Add(requestKey);
+            _processedTransferRequestOrder.Enqueue(requestKey);
+            while (_processedTransferRequestOrder.Count > _config.MaxProcessedTransferRequestIds)
+            {
+                string expiredKey = _processedTransferRequestOrder.Dequeue();
+                _processedTransferRequestKeys.Remove(expiredKey);
+            }
 
             Emit(DomainEventKind.DebuffTransferred, sourceId, targetId, $"debuff={candidate.Id}");
             Emit(DomainEventKind.BetrayalIncreased, sourceId, null, $"betrayal={source.BetrayalPoints}");
