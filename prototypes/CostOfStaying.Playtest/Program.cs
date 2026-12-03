@@ -305,7 +305,7 @@ internal static class SelfTest
                     CultureInfo.CurrentCulture = previousCulture;
                 }
             }),
-            ("Domain opens vote when alive count becomes three", () =>
+            ("Domain opens vote when alive count becomes three", new Action(() =>
             {
                 var (match, clock, ids) = TestMatch.CreateFourPlayerMatch();
                 match.Players[ids[3]].Vitality = 0;
@@ -313,8 +313,8 @@ internal static class SelfTest
                 match.Tick(1);
                 if (match.State != MatchState.VoteOpen || match.Votes.Count != 3)
                     throw new Exception("Domain did not open a three-player vote.");
-            }),
-            ("Domain unanimous vote ends as CollectiveSurrender", () =>
+            })),
+            ("Domain unanimous vote ends as CollectiveSurrender", new Action(() =>
             {
                 var (match, clock, ids) = TestMatch.CreateFourPlayerMatch();
                 match.Players[ids[3]].Vitality = 0;
@@ -325,8 +325,8 @@ internal static class SelfTest
                         throw new Exception("Domain rejected an eligible unanimous Yes vote.");
                 if (match.State != MatchState.Completed || match.Outcome != MatchOutcome.CollectiveSurrender)
                     throw new Exception("Domain unanimous vote did not end the match.");
-            }),
-            ("Domain non-unanimous vote timeout returns to Running", () =>
+            })),
+            ("Domain non-unanimous vote timeout returns to Running", new Action(() =>
             {
                 var (match, clock, ids) = TestMatch.CreateFourPlayerMatch();
                 match.Players[ids[3]].Vitality = 0;
@@ -338,8 +338,8 @@ internal static class SelfTest
                 match.Tick(20);
                 if (match.State != MatchState.Running || match.Outcome != MatchOutcome.None)
                     throw new Exception("Domain did not resume after a non-unanimous vote.");
-            }),
-            ("Domain LastSurvivor takes precedence at the time limit", () =>
+            })),
+            ("Domain LastSurvivor takes precedence at the time limit", new Action(() =>
             {
                 var (match, clock, ids) = TestMatch.CreateFourPlayerMatch(timeLimit: 1);
                 for (var i = 1; i < ids.Length; i++)
@@ -348,8 +348,8 @@ internal static class SelfTest
                 match.Tick(1);
                 if (match.Outcome != MatchOutcome.LastSurvivor || match.WinnerId != ids[0])
                     throw new Exception("Domain time-limit precedence did not select the last survivor.");
-            }),
-            ("Domain time limit resolves equal top vitality as Draw", () =>
+            })),
+            ("Domain time limit resolves equal top vitality as Draw", new Action(() =>
             {
                 var (match, clock, ids) = TestMatch.CreateFourPlayerMatch(timeLimit: 1);
                 match.Players[ids[0]].Vitality = 80;
@@ -360,7 +360,7 @@ internal static class SelfTest
                 match.Tick(1);
                 if (match.Outcome != MatchOutcome.Draw || match.WinnerId.HasValue)
                     throw new Exception("Domain did not resolve a top-vitality tie as Draw.");
-            }),
+            })),
             ("Domain-backed simulation is deterministic for a fixed seed", () =>
             {
                 var a = new MatchSimulation(BalancePreset.For("default"), 123).Run();
