@@ -305,6 +305,40 @@ internal static class SelfTest
                     CultureInfo.CurrentCulture = previousCulture;
                 }
             }),
+            ("Domain applies vitality decay from supplied simulation time", new Action(() =>
+            {
+                var (match, clock, ids) = TestMatch.CreateFourPlayerMatch(configure: config =>
+                {
+                    config.BaseDecayPerSecond = 2;
+                    config.CollapseIntervalSeconds = 100;
+                    config.CollapseIntervalThreeAliveSeconds = 100;
+                    config.CollapseDecayIncreasePerSecond = 0;
+                    config.DebuffDecayBonusPerSecond = 0;
+                });
+                clock.Advance(5);
+                match.Tick(5);
+                if (ids.Any(id => Math.Abs(match.Players[id].Vitality - 90) > 1e-9))
+                    throw new Exception("Domain vitality decay did not use the supplied five-second tick.");
+            })),
+            ("Domain applies Collapse and increases decay for each alive player", new Action(() =>
+            {
+                var (match, clock, ids) = TestMatch.CreateFourPlayerMatch(configure: config =>
+                {
+                    config.BaseDecayPerSecond = 0;
+                    config.CollapseIntervalSeconds = 1;
+                    config.CollapseIntervalThreeAliveSeconds = 1;
+                    config.CollapseDecayIncreasePerSecond = 0.5;
+                    config.DebuffDecayBonusPerSecond = 0.3;
+                    config.DebuffDurationSeconds = 10;
+                });
+                clock.Advance(1);
+                match.Tick(1);
+                if (ids.Any(id => match.Players[id].Debuffs.Count != 1 ||
+                    Math.Abs(match.Players[id].BaseDecayPerSecond - 0.5) > 1e-9))
+                    throw new Exception("Domain Collapse did not apply one debuff and decay increase per player.");
+                if (match.Events.Count(e => e.Kind == DomainEventKind.CollapseApplied) != 4)
+                    throw new Exception("Domain did not emit one Collapse event per alive player.");
+            })),
             ("Domain opens vote when alive count becomes three", new Action(() =>
             {
                 var (match, clock, ids) = TestMatch.CreateFourPlayerMatch();
@@ -397,11 +431,14 @@ internal static class TestMatch
         return match;
     }
 
-    public static (Match Match, ManualClock Clock, Guid[] Players) CreateFourPlayerMatch(double timeLimit = 1200)
+    public static (Match Match, ManualClock Clock, Guid[] Players) CreateFourPlayerMatch(
+        double timeLimit = 1200,
+        Action<MatchConfig>? configure = null)
     {
         var config = Config();
         config.VoteDurationSeconds = 20;
         config.MatchTimeLimitSeconds = timeLimit;
+        configure?.Invoke(config);
         var clock = new ManualClock();
         var match = new Match(Guid.NewGuid(), config, clock);
         var ids = new Guid[4];
