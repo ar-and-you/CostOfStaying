@@ -41,7 +41,9 @@ class AdvisorySeverityTests(unittest.TestCase):
             "https://example.com/advisory",
         )
         self.assertEqual(
-            first_reference_url({"references": [], "html_url": "https://example.com/fallback"}),
+            first_reference_url(
+                {"references": [], "html_url": "https://example.com/fallback"}
+            ),
             "https://example.com/fallback",
         )
         self.assertEqual(first_reference_url({"references": []}), "https://osv.dev/")
