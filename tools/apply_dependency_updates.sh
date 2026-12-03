@@ -81,7 +81,10 @@ if [[ "$DOTNET_OUTDATED" == true ]]; then
     exit 4
   fi
   if ! command -v dotnet-outdated >/dev/null; then
-    dotnet tool install --global dotnet-outdated-tool
+    dotnet tool install --global dotnet-outdated-tool --version 4.9.0
+    export PATH="$HOME/.dotnet/tools:$PATH"
+  else
+    dotnet tool update --global dotnet-outdated-tool --version 4.9.0
     export PATH="$HOME/.dotnet/tools:$PATH"
   fi
   dotnet-outdated --upgrade
