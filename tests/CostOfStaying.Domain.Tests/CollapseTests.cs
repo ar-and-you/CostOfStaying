@@ -130,5 +130,46 @@ namespace CostOfStaying.Domain.Tests
             }
             Assert.That(match.Players[pid].Debuffs.Count, Is.EqualTo(2));
         }
+
+        [Test]
+        public void Collapse_Debuff_Ids_Are_Deterministic_For_Equivalent_Match_Replays()
+        {
+            var config = new MatchConfig
+            {
+                StartingVitality = 100,
+                BaseDecayPerSecond = 0.01,
+                CollapseDecayIncreasePerSecond = 0.01,
+                CollapseIntervalSeconds = 1,
+                CollapseIntervalThreeAliveSeconds = 1,
+                DebuffDurationSeconds = 30,
+                DebuffDecayBonusPerSecond = 0.01,
+                PlayerCount = 1
+            };
+            var matchId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+            var playerId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+
+            Match CreateReplay()
+            {
+                var replayClock = new ManualClock(0);
+                var replay = new Match(matchId, config, replayClock);
+                replay.AddPlayer(playerId);
+                replay.Start();
+                replayClock.Advance(1);
+                replay.Tick(1);
+                replayClock.Advance(1);
+                replay.Tick(1);
+                return replay;
+            }
+
+            var first = CreateReplay();
+            var second = CreateReplay();
+
+            var firstIds = first.Players[playerId].Debuffs.ConvertAll(debuff => debuff.Id);
+            var secondIds = second.Players[playerId].Debuffs.ConvertAll(debuff => debuff.Id);
+
+            Assert.That(firstIds, Is.EqualTo(secondIds));
+            Assert.That(firstIds, Has.Count.EqualTo(2));
+            Assert.That(firstIds[0], Is.Not.EqualTo(firstIds[1]));
+        }
     }
 }
