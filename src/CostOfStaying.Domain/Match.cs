@@ -40,6 +40,8 @@ namespace CostOfStaying.Domain
 
         // Pending collapse reschedule flag after state changes
         private bool _collapseRescheduleNeeded;
+        // Monotonic per-match sequence keeps generated domain IDs reproducible during replay.
+        private long _nextDebuffSequence;
         private bool IsGameplayActive => State == MatchState.Running || State == MatchState.VoteOpen;
 
         public Match(Guid id, MatchConfig config, IMatchClock clock)
@@ -196,7 +198,7 @@ namespace CostOfStaying.Domain
             if (player.HasDebuffCapacity(_config))
             {
                 var debuff = new Debuff(
-                    id: $"collapse-{Guid.NewGuid():N}",
+                    id: CreateNextDebuffId(),
                     decayBonusPerSecond: _config.DebuffDecayBonusPerSecond,
                     durationSeconds: _config.DebuffDurationSeconds,
                     transferable: true);
@@ -208,6 +210,12 @@ namespace CostOfStaying.Domain
             player.LastCollapseIntervalSeconds = interval;
 
             Emit(DomainEventKind.CollapseApplied, player.Id, null, $"interval={interval:F1}s decay={player.BaseDecayPerSecond:F3}");
+        }
+
+        private string CreateNextDebuffId()
+        {
+            checked { _nextDebuffSequence++; }
+            return $"collapse-{Id:N}-{_nextDebuffSequence:D12}";
         }
 
         private double CurrentCollapseIntervalSeconds()
