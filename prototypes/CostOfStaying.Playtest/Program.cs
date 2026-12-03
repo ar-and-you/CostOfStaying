@@ -341,8 +341,13 @@ internal static class SelfTest
             })),
             ("Domain opens vote when alive count becomes three", new Action(() =>
             {
-                var (match, clock, ids) = TestMatch.CreateFourPlayerMatch();
-                match.Players[ids[3]].Vitality = 0;
+                var (match, clock, ids) = TestMatch.CreateFourPlayerMatch(configure: config =>
+                {
+                    config.BaseDecayPerSecond = 0.1;
+                    config.CollapseIntervalSeconds = 100;
+                    config.CollapseIntervalThreeAliveSeconds = 100;
+                });
+                match.Players[ids[3]].Debuffs.Add(new Debuff("vote-trigger", 200, 60, true));
                 clock.Advance(1);
                 match.Tick(1);
                 if (match.State != MatchState.VoteOpen || match.Votes.Count != 3)
@@ -350,8 +355,13 @@ internal static class SelfTest
             })),
             ("Domain unanimous vote ends as CollectiveSurrender", new Action(() =>
             {
-                var (match, clock, ids) = TestMatch.CreateFourPlayerMatch();
-                match.Players[ids[3]].Vitality = 0;
+                var (match, clock, ids) = TestMatch.CreateFourPlayerMatch(configure: config =>
+                {
+                    config.BaseDecayPerSecond = 0.1;
+                    config.CollapseIntervalSeconds = 100;
+                    config.CollapseIntervalThreeAliveSeconds = 100;
+                });
+                match.Players[ids[3]].Debuffs.Add(new Debuff("vote-trigger", 200, 60, true));
                 clock.Advance(1);
                 match.Tick(1);
                 foreach (var id in ids.Take(3))
@@ -362,8 +372,13 @@ internal static class SelfTest
             })),
             ("Domain non-unanimous vote timeout returns to Running", new Action(() =>
             {
-                var (match, clock, ids) = TestMatch.CreateFourPlayerMatch();
-                match.Players[ids[3]].Vitality = 0;
+                var (match, clock, ids) = TestMatch.CreateFourPlayerMatch(configure: config =>
+                {
+                    config.BaseDecayPerSecond = 0.1;
+                    config.CollapseIntervalSeconds = 100;
+                    config.CollapseIntervalThreeAliveSeconds = 100;
+                });
+                match.Players[ids[3]].Debuffs.Add(new Debuff("vote-trigger", 200, 60, true));
                 clock.Advance(1);
                 match.Tick(1);
                 match.CastVote(ids[0], VoteChoice.Yes);
@@ -375,9 +390,14 @@ internal static class SelfTest
             })),
             ("Domain LastSurvivor takes precedence at the time limit", new Action(() =>
             {
-                var (match, clock, ids) = TestMatch.CreateFourPlayerMatch(timeLimit: 1);
+                var (match, clock, ids) = TestMatch.CreateFourPlayerMatch(timeLimit: 1, configure: config =>
+                {
+                    config.BaseDecayPerSecond = 0.1;
+                    config.CollapseIntervalSeconds = 100;
+                    config.CollapseIntervalThreeAliveSeconds = 100;
+                });
                 for (var i = 1; i < ids.Length; i++)
-                    match.Players[ids[i]].Vitality = 0;
+                    match.Players[ids[i]].Debuffs.Add(new Debuff($"time-limit-{i}", 200, 60, true));
                 clock.Advance(1);
                 match.Tick(1);
                 if (match.Outcome != MatchOutcome.LastSurvivor || match.WinnerId != ids[0])
@@ -385,11 +405,12 @@ internal static class SelfTest
             })),
             ("Domain time limit resolves equal top vitality as Draw", new Action(() =>
             {
-                var (match, clock, ids) = TestMatch.CreateFourPlayerMatch(timeLimit: 1);
-                match.Players[ids[0]].Vitality = 80;
-                match.Players[ids[1]].Vitality = 80;
-                match.Players[ids[2]].Vitality = 60;
-                match.Players[ids[3]].Vitality = 70;
+                var (match, clock, ids) = TestMatch.CreateFourPlayerMatch(timeLimit: 1, configure: config =>
+                {
+                    config.BaseDecayPerSecond = 0.1;
+                    config.CollapseIntervalSeconds = 100;
+                    config.CollapseIntervalThreeAliveSeconds = 100;
+                });
                 clock.Advance(1);
                 match.Tick(1);
                 if (match.Outcome != MatchOutcome.Draw || match.WinnerId.HasValue)
