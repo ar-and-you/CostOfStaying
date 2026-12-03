@@ -148,7 +148,7 @@ version_of() {
       latest="$(gh api "repos/$owner_repo/releases/latest" --jq '.tag_name' 2>/dev/null || echo unavailable)"
     fi
     printf '| `%s` | `%s` | `%s` | `%s` |\n' "$workflow" "$owner_repo" "$pinned" "$latest"
-  done < <(grep -RHE '^[[:space:]]*uses:[[:space:]]*[^[:space:]#]+' .github/workflows 2>/dev/null | sed -E 's#^([^:]+):[[:space:]]*uses:[[:space:]]*([^[:space:]#]+).*#\\1:\\2#' | sort -u)
+  done < <(grep -RHE '^[[:space:]]*uses:[[:space:]]*[^[:space:]#]+' .github/workflows 2>/dev/null | sed -E 's#^([^:]+):[[:space:]]*uses:[[:space:]]*([^[:space:]#]+).*#\1:\2#' | sort -u)
   echo
 
   echo "## Git branches and tags"
