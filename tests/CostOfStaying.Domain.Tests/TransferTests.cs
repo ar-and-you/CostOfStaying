@@ -258,6 +258,10 @@ namespace CostOfStaying.Domain.Tests
             }
 
             Assert.That(match.ProcessedRequestIds.Count, Is.EqualTo(2));
+            var exposedKeys = (System.Collections.Generic.ICollection<string>)match.ProcessedRequestIds;
+            Assert.Throws<NotSupportedException>(() => exposedKeys.Add("forged-key"));
+            Assert.That(match.ProcessedRequestIds.Count, Is.EqualTo(2));
+
             match.Players[a].Debuffs.Add(new Debuff("replayed", 0.01, 30, true));
             Assert.That(match.TryTransfer(a, b, 1.0, "request-1"), Is.EqualTo(Match.TransferResult.Success));
             Assert.That(match.ProcessedRequestIds.Count, Is.EqualTo(2));
