@@ -212,7 +212,6 @@ namespace CostOfStaying.Domain
             if (newlyDead.Count > 0)
             {
                 RescheduleCollapses(now);
-                _collapseRescheduleNeeded = false;
             }
 
             if (State == MatchState.Running || State == MatchState.VoteOpen)
