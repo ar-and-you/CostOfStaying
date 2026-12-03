@@ -19,7 +19,7 @@ dotnet run --project prototypes/CostOfStaying.Playtest -- --self-test
 
 The report includes outcome, duration, transfer attempts, Collapse events, player state, Betrayal, Debuffs, Echo Fragments and Witness Score.
 
-## Explicit limitations
+## Trusted-host follow-up\n\nThe required authority and execution boundary is documented in [`docs/prototype/TRUSTED_MATCH_HOST_CONTRACT.md`](../../docs/prototype/TRUSTED_MATCH_HOST_CONTRACT.md). This harness intentionally bypasses that boundary and must not be exposed as a network command handler.\n\n## Explicit limitations
 
 - Preset values mirror proposed Domain test values; they are not approved balance.
 - The transfer schedule and target selection are synthetic experiment policy, not player AI or human behavior.
