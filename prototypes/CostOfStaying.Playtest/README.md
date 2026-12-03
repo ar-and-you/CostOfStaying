@@ -1,10 +1,10 @@
 # CostOfStaying Playtest Prototype
 
-An isolated, engine-independent C# console prototype for quick balance experiments. It does not replace `CostOfStaying.Domain`, does not connect to Unity or networking, and is not authoritative production gameplay.
+An engine-independent C# console harness that drives the repository's production `CostOfStaying.Domain` aggregate through `ManualClock`. Vitality decay, Collapse, transfer validation, Alive-to-Spirit transitions, Echo collection, hint cooldown, voting and endgame resolution are executed by Domain rather than reimplemented in the prototype.
 
 ## Requirements
 
-.NET 10 SDK (10.0.x). The prototype is intentionally standalone and is not currently part of the main solution.
+.NET 10 SDK (10.0.x) and the repository's Domain project targeting .NET Standard 2.1.
 
 ## Run
 
@@ -17,13 +17,13 @@ dotnet run --project prototypes/CostOfStaying.Playtest -- --preset slow-decay --
 dotnet run --project prototypes/CostOfStaying.Playtest -- --self-test
 ```
 
-The output is CSV-like and includes outcome, duration, transfers, collapses, player state, Betrayal, active Debuffs and Witness Score.
+The report includes outcome, duration, transfer attempts, Collapse events, player state, Betrayal, Debuffs, Echo Fragments and Witness Score.
 
 ## Explicit limitations
 
-- Presets mirror the current simulator's proposed values; they are not approved balance.
-- The simplified Collapse implementation is a prototype approximation, not a C# parity port of Domain.
-- The transfer policy is synthetic and deterministic by seed; it is not player AI or human playtest evidence.
-- Spirit collection is represented in the result schema but no map interaction or Echo spawning is implemented yet.
-- No Unity scene, rendering, input, transport, authentication, server authority, lag compensation or anti-cheat is included.
-- Run the existing Domain/Core test suites separately; this prototype has built-in regression checks for transfer ownership, eligibility, cooldown, capacity, betrayal accounting and deterministic replay. These checks are not a substitute for the Domain NUnit suite.
+- Preset values mirror proposed Domain test values; they are not approved balance.
+- The transfer schedule and target selection are synthetic experiment policy, not player AI or human behavior.
+- The harness calls the Domain aggregate directly; it does not provide a trusted host, server adapter, authentication, authoritative position measurement, networking, lag compensation or anti-cheat.
+- Domain's current caller-supplied delta and distance remain inputs; the harness does not establish a production trust boundary.
+- Echo placement, world interaction, Unity scene, rendering, input and multiplayer transport are not implemented.
+- Built-in regression checks exercise Domain behavior through its public API. They complement but do not replace the repository's NUnit Domain suite.
