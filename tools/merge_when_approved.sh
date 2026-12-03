@@ -92,7 +92,10 @@ check_once() {
 
   echo "All approval, thread, mergeability, and required-check gates are satisfied."
   if [[ "$APPLY" == true ]]; then
-    gh pr merge "$PR_NUMBER" --repo "$REPO" --auto --merge --delete-branch=false
+    if ! gh pr merge "$PR_NUMBER" --repo "$REPO" --auto --merge --delete-branch=false; then
+      echo "GitHub auto-merge request failed." >&2
+      return 1
+    fi
     echo "Auto-merge requested; GitHub will perform the protected merge when all rules are satisfied."
   else
     echo "Dry run: use --apply to request GitHub auto-merge."
