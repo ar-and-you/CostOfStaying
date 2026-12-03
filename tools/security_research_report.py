@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import sys
@@ -172,16 +173,72 @@ def stackoverflow(package_names: list[str]) -> list[dict]:
     return items[:30]
 
 
+def cvss_v3_base_score(vector: str) -> float | None:
+    """Calculate a CVSS v3.0/v3.1 base score from a complete base vector."""
+    prefix, *parts = vector.upper().split("/")
+    if prefix not in {"CVSS:3.0", "CVSS:3.1"}:
+        return None
+    metrics = {}
+    for part in parts:
+        if ":" in part:
+            key, value = part.split(":", 1)
+            metrics[key] = value
+    required = {"AV", "AC", "PR", "UI", "S", "C", "I", "A"}
+    if not required.issubset(metrics):
+        return None
+    av = {"N": 0.85, "A": 0.62, "L": 0.55, "P": 0.20}.get(metrics["AV"])
+    ac = {"L": 0.77, "H": 0.44}.get(metrics["AC"])
+    ui = {"N": 0.85, "R": 0.62}.get(metrics["UI"])
+    scope = metrics["S"]
+    if scope not in {"U", "C"}:
+        return None
+    pr_values = (
+        {"N": 0.85, "L": 0.62, "H": 0.27}
+        if scope == "U"
+        else {"N": 0.85, "L": 0.68, "H": 0.50}
+    )
+    pr = pr_values.get(metrics["PR"])
+    impact_values = {"H": 0.56, "L": 0.22, "N": 0.0}
+    confidentiality = impact_values.get(metrics["C"])
+    integrity = impact_values.get(metrics["I"])
+    availability = impact_values.get(metrics["A"])
+    if None in (av, ac, ui, pr, confidentiality, integrity, availability):
+        return None
+    impact_sub_score = 1 - (
+        (1 - confidentiality) * (1 - integrity) * (1 - availability)
+    )
+    if scope == "U":
+        impact = 6.42 * impact_sub_score
+    else:
+        impact = 7.52 * (impact_sub_score - 0.029) - 3.25 * (
+            impact_sub_score - 0.02
+        ) ** 15
+    if impact <= 0:
+        return 0.0
+    exploitability = 8.22 * av * ac * pr * ui
+    score = (
+        min(impact + exploitability, 10)
+        if scope == "U"
+        else min(1.08 * (impact + exploitability), 10)
+    )
+    return math.ceil(score * 10 - 1e-10) / 10
+
+
 def severity_value(value: object) -> int:
     ranks = {"critical": 4, "high": 3, "medium": 2, "low": 1}
     if isinstance(value, str):
         normalized = value.strip().lower()
         if normalized in ranks:
             return ranks[normalized]
-        try:
-            score = float(normalized)
-        except ValueError:
-            return 0
+        if normalized.startswith(("cvss:3.0/", "cvss:3.1/")):
+            score = cvss_v3_base_score(normalized)
+            if score is None:
+                return 0
+        else:
+            try:
+                score = float(normalized)
+            except ValueError:
+                return 0
         return (
             4
             if score >= 9
@@ -211,6 +268,23 @@ def advisory_severity(finding: dict) -> int:
     if not isinstance(database_specific, dict):
         database_specific = {}
     return severity_value(database_specific.get("severity") or finding.get("severity"))
+
+
+def first_reference_url(finding: dict) -> str:
+    """Return a usable advisory reference URL, tolerating absent/empty metadata."""
+    references = finding.get("references")
+    if isinstance(references, list):
+        for reference in references:
+            if isinstance(reference, dict):
+                url = reference.get("url")
+                if isinstance(url, str) and url:
+                    return url
+            elif isinstance(reference, str) and reference:
+                return reference
+    html_url = finding.get("html_url")
+    if isinstance(html_url, str) and html_url:
+        return html_url
+    return "https://osv.dev/"
 
 
 def collect_research(
@@ -306,7 +380,7 @@ def main() -> int:
                 else database_specific.get("fixed_version")
             )
             lines.append(
-                f"- **{identifier}** — `{package['name']} {package['version']}`; {summary}. Recommended action: inspect the advisory and upgrade to `{fixed}` when available. Source: {finding.get('references', [finding.get('html_url', 'https://osv.dev/')])[0]}"
+                f"- **{identifier}** — `{package['name']} {package['version']}`; {summary}. Recommended action: inspect the advisory and upgrade to `{fixed}` when available. Source: {first_reference_url(finding)}"
             )
     lines.extend(["", "## Declared dependency maintenance", ""])
     for package in packages:
