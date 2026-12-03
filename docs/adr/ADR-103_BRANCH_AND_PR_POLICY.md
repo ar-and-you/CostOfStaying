@@ -43,7 +43,7 @@
 ## التنفيذ والتحقق
 
 - **الملفات المتأثرة:** هذا السجل، و[الفهرس](README.md)، و[سجل الاستقبال](../operations/ADR_INTAKE_2026-12-03.md). لا تعديل على [فهرس الوثائق](../README.md) لأن الوصول إليه يمر عبر فهرس ADR المرتبط أصلاً به.
-- **التحقق المنفذ:** `bash tools/docs_audit.sh` محلياً. **لم** يُتحقق من سجل GitHub Actions لهذا التغيير؛ ولا يُدَّعى نجاح CI.
+- **التحقق المنفذ:** `bash tools/docs_audit.sh` محلياً: `OK: 186` (exit 0). وتشغيلات GitHub Actions على رأس الفرع `d66f2d2a33ba70975df19e25b16f2d727ca93c0b` نجحت كلها: `document-governance`، و`Build and test standalone Core`، و`Domain (.NET 10) and simulator regressions (Python)`، و`security-hardening`، و`Analyze (csharp)`، وCodeFactor، وCodacy. **لا وسم `VERIFIED`** مع ذلك: القاعدة 6 أعلاه تطلب رابط تشغيل وSHA وأسماء الفحوص وعدد الاختبارات؛ عدد الاختبارات غير مسجل، ونتيجة SHA الدمج لم تُشغَّل بعد.
 - **معايير القبول:** توقيع المالك على السجل (`ACCEPTED`) مع الإشارة إلى `GOV-02`، وتحديث `POLICY_REGISTER.md` و`OPEN_DECISION_REGISTER.md` (بند `D3`) عند الحاجة. حالة `D3` تبقى `POLICY_DECIDED / SETTINGS_UNVERIFIED` لأن أسماء الفحوص غير مقروءة.
 
 ## الترحيل والتراجع
