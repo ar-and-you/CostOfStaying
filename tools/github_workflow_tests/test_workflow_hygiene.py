@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import re
 import unittest
 
@@ -110,6 +111,23 @@ class WorkflowHygieneTests(unittest.TestCase):
                             "Every checkout step must disable persisted credentials.",
                         )
                 self.assertGreater(checkout_count, 0, "Expected an explicit checkout step.")
+
+    def test_opencode_agent_is_read_only_and_default_deny(self):
+        config = json.loads((ROOT / "opencode.json").read_text(encoding="utf-8"))
+        rules = config["agents"]["reviewer"]["permissions"]
+        self.assertEqual(rules[0], {"action": "*", "resource": "*", "effect": "deny"})
+        allowed = {(rule["action"], rule["effect"]) for rule in rules}
+        for action in ("read", "glob", "grep", "list"):
+            self.assertIn((action, "allow"), allowed)
+        self.assertIn(("external_directory", "deny"), {
+            (rule["action"], rule["effect"]) for rule in rules
+        })
+        self.assertTrue(any(
+            rule["action"] == "read" and rule["resource"] in (".env", ".env.*", "**/.env", "**/.env.*")
+            and rule["effect"] == "deny"
+            for rule in rules
+        ))
+        self.assertEqual(config["agents"]["reviewer"]["mode"], "primary")
 
     def test_opencode_review_requires_manual_public_data_approval(self):
         text = (WORKFLOW_DIR / "opencode-review.yml").read_text(encoding="utf-8")
