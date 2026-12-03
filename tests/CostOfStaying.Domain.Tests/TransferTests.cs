@@ -239,7 +239,7 @@ namespace CostOfStaying.Domain.Tests
                 DebuffDurationSeconds = 30,
                 DebuffDecayBonusPerSecond = 0.05,
                 TransferCooldownSeconds = 0,
-                MaxActiveDebuffs = 3,
+                MaxActiveDebuffs = 10,
                 MaxProcessedTransferRequestIds = 2,
                 PlayerCount = 2
             };
