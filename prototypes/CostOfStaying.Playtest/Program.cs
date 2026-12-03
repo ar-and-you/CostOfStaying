@@ -248,7 +248,7 @@ internal static class SelfTest
             }),
             ("Spirit transition is performed once by Domain Tick", () =>
             {
-                var (match, clock, playerId) = TestMatch.CreateWithSpirit();
+                var (match, clock, playerId, _) = TestMatch.CreateWithSpirit();
                 if (match.Players[playerId].State != PlayerState.Spirit)
                     throw new Exception("Expected Domain to transition player to Spirit.");
                 var deathEvents = match.Events.Count(e => e.Kind == DomainEventKind.PlayerDied && e.PlayerId == playerId);
