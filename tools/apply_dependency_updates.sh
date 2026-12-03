@@ -80,13 +80,12 @@ if [[ "$DOTNET_OUTDATED" == true ]]; then
     echo "Backup branch preserved: $BACKUP_BRANCH"
     exit 4
   fi
-  if ! command -v dotnet-outdated >/dev/null; then
-    dotnet tool install --global dotnet-outdated-tool --version 4.9.0
-    export PATH="$HOME/.dotnet/tools:$PATH"
-  else
+  if dotnet tool list --global | awk '$1 == "dotnet-outdated-tool" { found=1 } END { exit !found }'; then
     dotnet tool update --global dotnet-outdated-tool --version 4.9.0
-    export PATH="$HOME/.dotnet/tools:$PATH"
+  else
+    dotnet tool install --global dotnet-outdated-tool --version 4.9.0
   fi
+  export PATH="$HOME/.dotnet/tools:$PATH"
   dotnet-outdated --upgrade
   dotnet restore
 fi
