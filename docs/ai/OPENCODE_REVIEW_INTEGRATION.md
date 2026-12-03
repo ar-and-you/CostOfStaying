@@ -36,7 +36,8 @@ Every future workflow invocation requires the operator to select the dedicated r
 - Branch gate: only `automation/opencode-readonly-review` can run the job.
 - GitHub token: `contents: read`; checkout does not persist credentials.
 - Action and CLI versions are pinned.
-- OpenCode agent denies shell, edit, write, patch, task, web-fetch, and web-search tools. It is intended for reading and analysis only.
+- OpenCode reviewer uses a default-deny permission policy. Only repository-scoped `read`, `glob`, `grep`, and `list` actions are allowed; shell execution, edits/writes/patches, subagents, web access, plugins/MCP actions, and all other actions remain denied.
+- Reads of `.env`, `.env.*`, and matching nested paths are denied. Access outside the checked-out workspace is denied via `external_directory`.
 - No automatic commits, pushes, merges, PR edits, branch deletion, or repository settings changes.
 - Results are written to the Actions job summary and logs.
 
