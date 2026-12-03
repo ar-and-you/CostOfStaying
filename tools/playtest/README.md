@@ -21,13 +21,23 @@ python3 tools/playtest/run_sessions.py --sessions 10 --preset fast-decay --seed 
 
 ## المخرجات الفعلية
 
-ينشئ السكربت أسماء مؤرخة، ولا ينشئ أسماء ثابتة مثل `summary.csv` أو `report.md`:
+ينشئ السكربت أسماء مؤرخة بدقة ميكروثانية، ولا ينشئ أسماء ثابتة مثل `summary.csv` أو `report.md`:
 
-- `session-YYYYMMDD-HHMMSS-NN.json` — سجل لكل مباراة محاكاة.
-- `summary-YYYYMMDD-HHMMSS.csv` — ملخص CSV للمباريات التي شُغّلت.
-- `report-YYYYMMDD-HHMMSS.md` — تقرير توزيع النتائج والمتوسطات.
+- `session-YYYYMMDDTHHMMSS.ffffffZ-NN.json` — سجل لكل مباراة محاكاة.
+- `summary-YYYYMMDDTHHMMSS.ffffffZ.csv` — ملخص CSV للمباريات التي شُغّلت.
+- `report-YYYYMMDDTHHMMSS.ffffffZ.md` — تقرير توزيع النتائج والمتوسطات.
 
-يتضمن سجل الجلسة `simulator_version` و`preset` و`seed` وملاحظة صريحة بأن التشغيل محاكاة. لا تُعد هذه السجلات سجلات اختبار بشري أو دليلاً على صلاحية التوازن.
+### بنية سجل JSON
+
+كل سجل جلسة يحتوي على:
+
+- `artifact_schema_version`: إصدار غلاف الأثر (حالياً `1`).
+- `run`: بيانات تشغيل غير حتمية، تشمل `session_id` و`started_at` و`source_commit` و`github_sha` و`revision_matches_github_sha` و`working_tree_dirty` وإصدار Python والمنصة. إذا تعذر الوصول إلى بيانات Git، تكون حقول المصدر/حالة الشجرة `null` بدلاً من اختلاق إثبات.
+- `result`: نتيجة المحاكاة الحتمية، وتشمل `result_schema_version` و`simulator_version` و`preset` و`seed` ونسخة الإعدادات وهاشها ومدة المباراة والنتيجة واللاعبين والأحداث.
+- `result_sha256`: SHA-256 للـ`result` فقط، محسوب من JSON canonical بمفاتيح مرتبة وفواصل ثابتة ورفض قيم NaN/Infinity.
+- `note`: تنبيه صريح بأن السجل محاكاة وليس اختبار لعب بشرياً.
+
+لا تدخل أوقات التشغيل وبيانات المضيف في `result` أو في هاشه؛ لذلك يمكن مقارنة نتيجة البذرة نفسها مستقلاً عن وقت التشغيل والجهاز. يحتوي CSV على أعمدة الملخص مثل الجلسة والهاش والبذرة والمدة والنتيجة والفائز والتحويلات والانهيارات. ويعرض Markdown التوزيع والمتوسطات وحدود التفسير. لا تُعد هذه السجلات سجلات اختبار بشري أو دليلاً على صلاحية التوازن.
 
 ## حدود التفسير
 
