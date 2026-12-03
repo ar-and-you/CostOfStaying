@@ -26,5 +26,5 @@ The report includes outcome, duration, transfer attempts, Collapse events, playe
 - The harness calls the Domain aggregate directly; it does not provide a trusted host, server adapter, authentication, authoritative position measurement, networking, lag compensation or anti-cheat.
 - Domain's current caller-supplied delta and distance remain inputs; the harness does not establish a production trust boundary.
 - Echo placement, world interaction, Unity scene, rendering, input and multiplayer transport are not implemented.
-- Built-in regression checks exercise Domain behavior through its public API. They complement but do not replace the repository's NUnit Domain suite.
+- Built-in regression checks exercise Domain behavior through its public API: vitality decay, Collapse and debuff application, transfer rules, one-time Spirit transition, Echo/hint rules, vote opening/unanimity/timeout, endgame precedence and ties, plus deterministic replay. They complement but do not replace the repository's NUnit Domain suite.
 - The seeded batch simulation does not schedule votes, Echo collection or Spirit hints. Direct self-tests exercise Echo/hint behavior, vote opening/unanimity/timeout, and endgame precedence against the Domain API.
