@@ -282,6 +282,28 @@ internal static class SelfTest
                 if (!match.TrySendHint(spiritId, "after-cooldown"))
                     throw new Exception("Domain hint did not recover after cooldown.");
             }),
+            ("report rows remain parseable under comma-decimal cultures", () =>
+            {
+                var previousCulture = CultureInfo.CurrentCulture;
+                try
+                {
+                    CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
+                    var report = new MatchSimulation(BalancePreset.For("default"), 123)
+                        .Run()
+                        .ToReport("default", 123);
+                    var playerRows = report.Split(Environment.NewLine)
+                        .Where(line => line.StartsWith("P", StringComparison.Ordinal))
+                        .ToArray();
+                    if (playerRows.Length != 4 || playerRows.Any(row => row.Split(',').Length != 7))
+                        throw new Exception("Player report rows must retain seven invariant CSV columns.");
+                    if (!report.Contains("duration=", StringComparison.Ordinal))
+                        throw new Exception("Duration metadata is missing.");
+                }
+                finally
+                {
+                    CultureInfo.CurrentCulture = previousCulture;
+                }
+            }),
             ("Domain-backed simulation is deterministic for a fixed seed", () =>
             {
                 var a = new MatchSimulation(BalancePreset.For("default"), 123).Run();
