@@ -75,7 +75,7 @@ ruff check tools/
 
 ## 5. CI وGitHub Actions
 
-- تحتوي الشجرة الحالية على خمسة Workflows متتبعة: `.github/workflows/ci.yml` (Domain/Python)، و`.github/workflows/core-ci.yml` (Core/.NET 10)، و`.github/workflows/docs-governance.yml` (تدقيق الوثائق)، و`.github/workflows/security-hardening.yml` (Gitleaks/actionlint/zizmor)، و`.github/workflows/python-quality.yml` (Ruff). افحص الشجرة الحية وسجل التشغيلات على SHA المحدد قبل وصف الحالة.
+- تحتوي شجرة فرع التكامل على عشرة Workflows متتبعة: `ci.yml` (Domain/Python)، و`core-ci.yml` (Core/.NET 10)، و`docs-governance.yml` (تدقيق الوثائق)، و`security-hardening.yml` (Gitleaks/actionlint/zizmor)، و`python-quality.yml` (Ruff)، و`security-research.yml` (بحث أمني ومراجعة تبعيات)، و`dependency-inventory.yml` (جرد التبعيات)، و`dependency-updates.yml` (تحديثات NuGet معزولة)، و`reconcile-branches.yml` (تجميع فروع محددة عبر PR)، و`release-package.yml` (تحقق وحزمة إصدار). افحص الشجرة الحية وسجل التشغيلات على SHA المحدد قبل وصف الحالة؛ لا تفترض أن ملفات فرع التكامل مدمجة على `main`.
 - وجود ملف Workflow لا يثبت أن GitHub Actions اشتغل أو نجح. تحقق من سجل التشغيل واربط النتيجة بالـ commit SHA قبل وصف الفحوص بأنها `VERIFIED`.
 - عند تعديل Workflow، حافظ على أقل صلاحيات لازمة، وثبّت إصدارات Actions وفق سياسة المستودع، ولا تضف أسراراً أو صلاحيات كتابة دون حاجة موثقة.
 

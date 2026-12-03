@@ -16,6 +16,7 @@ on:
       - "pyproject.toml"
       - "ruff.toml"
       - ".ruff.toml"
+  workflow_dispatch:
 
 permissions:
   contents: read

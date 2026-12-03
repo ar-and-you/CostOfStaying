@@ -139,10 +139,12 @@ version_of() {
   while IFS= read -r use; do
     workflow="${use%%:*}"
     action="${use#*:}"
-    owner_repo="${action%@*}"
+    action_path="${action%@*}"
     pinned="${action#*@}"
+    IFS='/' read -r action_owner action_repository _ <<<"$action_path"
+    owner_repo="$action_owner/$action_repository"
     latest='unavailable'
-    if command -v gh >/dev/null && [[ "$owner_repo" == */* ]]; then
+    if command -v gh >/dev/null && [[ -n "$action_owner" && -n "$action_repository" ]]; then
       latest="$(gh api "repos/$owner_repo/releases/latest" --jq '.tag_name' 2>/dev/null || echo unavailable)"
     fi
     printf '| `%s` | `%s` | `%s` | `%s` |\n' "$workflow" "$owner_repo" "$pinned" "$latest"

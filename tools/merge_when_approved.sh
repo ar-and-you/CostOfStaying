@@ -103,6 +103,11 @@ check_once() {
 while true; do
   if check_once; then
     exit 0
+  else
+    status=$?
+  fi
+  if ((status == 2)); then
+    exit 2
   fi
   if [[ "$ONCE" == true ]]; then
     exit 1
