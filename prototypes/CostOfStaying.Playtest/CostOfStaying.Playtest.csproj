@@ -7,4 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/CostOfStaying.Domain/CostOfStaying.Domain.csproj" />
+  </ItemGroup>
 </Project>
