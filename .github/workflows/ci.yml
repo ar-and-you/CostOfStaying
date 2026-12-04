@@ -2,7 +2,9 @@ name: Domain and Python CI
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - 'feat/**'
   pull_request:
   schedule:
     - cron: "17 3 * * 1"
