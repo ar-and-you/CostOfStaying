@@ -53,6 +53,15 @@ class SweepStatisticsTests(unittest.TestCase):
                 "cooldown": 5.0,
                 "duration": 10.0,
                 "outcome": "A",
+                "final_vitality_mean": 80.0,
+                "final_vitality_min": 60.0,
+                "final_vitality_max": 100.0,
+                "total_betrayal": 2,
+                "max_player_betrayal": 2,
+                "transfers": 2,
+                "collapses": 3,
+                "alive_count": 3,
+                "spirit_count": 1,
             },
             {
                 "decay": 0.1,
@@ -60,6 +69,15 @@ class SweepStatisticsTests(unittest.TestCase):
                 "cooldown": 5.0,
                 "duration": 20.0,
                 "outcome": "A",
+                "final_vitality_mean": 70.0,
+                "final_vitality_min": 50.0,
+                "final_vitality_max": 90.0,
+                "total_betrayal": 1,
+                "max_player_betrayal": 1,
+                "transfers": 1,
+                "collapses": 2,
+                "alive_count": 2,
+                "spirit_count": 2,
             },
             {
                 "decay": 0.1,
@@ -67,6 +85,15 @@ class SweepStatisticsTests(unittest.TestCase):
                 "cooldown": 5.0,
                 "duration": 30.0,
                 "outcome": "B",
+                "final_vitality_mean": 50.0,
+                "final_vitality_min": 0.0,
+                "final_vitality_max": 100.0,
+                "total_betrayal": 0,
+                "max_player_betrayal": 0,
+                "transfers": 0,
+                "collapses": 4,
+                "alive_count": 1,
+                "spirit_count": 3,
             },
             {
                 "decay": 0.2,
@@ -74,6 +101,15 @@ class SweepStatisticsTests(unittest.TestCase):
                 "cooldown": 3.0,
                 "duration": 8.0,
                 "outcome": "B",
+                "final_vitality_mean": 90.0,
+                "final_vitality_min": 80.0,
+                "final_vitality_max": 100.0,
+                "total_betrayal": 3,
+                "max_player_betrayal": 2,
+                "transfers": 3,
+                "collapses": 1,
+                "alive_count": 4,
+                "spirit_count": 0,
             },
         ]
 
@@ -85,6 +121,11 @@ class SweepStatisticsTests(unittest.TestCase):
         self.assertEqual(first["duration_median"], 20.0)
         self.assertAlmostEqual(first["duration_stdev"], 10.0)
         self.assertEqual(first["outcome_counts"], {"A": 2, "B": 1})
+        self.assertAlmostEqual(first["final_vitality_mean"], 200.0 / 3.0)
+        self.assertEqual(first["total_betrayal_mean"], 1.0)
+        self.assertEqual(first["transfers_mean"], 1.0)
+        self.assertEqual(first["alive_count_mean"], 2.0)
+        self.assertEqual(first["spirit_count_mean"], 2.0)
 
         second = summaries[(0.2, 15.0, 3.0)]
         self.assertEqual(second["runs"], 1)
