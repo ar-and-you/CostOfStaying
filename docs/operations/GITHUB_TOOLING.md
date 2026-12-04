@@ -1,3 +1,29 @@
+# ملحق تحقق حي — 2026-11-30
+
+> هذا الملحق أحدث من لقطات 2026-11-27 أدناه، ولا يعيد كتابة نتائجها التاريخية.
+
+## حالة ruleset الفعلية للفرع الافتراضي
+
+- أعادت قراءة `GET /repos/ar-and-you/CostOfStaying/rulesets` قائمة تحتوي ruleset واحداً باسم `main`، ID `28387274`، `target=branch`، `source_type=Repository`، `enforcement=active`، والشرط `ref_name.include=["~DEFAULT_BRANCH"]`.
+- القواعد المقروءة: منع حذف الفرع، منع non-fast-forward، اشتراط Pull Request مع موافقة واحدة على الأقل، إبطال الموافقات القديمة عند تحديث PR، واشتراط حل review threads.
+- قائمة `required_status_checks` داخل ruleset **فارغة**؛ لذلك لا يوجد دليل أن Domain/Python وCore وDocumentation Governance مفروضة كـRequired Status Checks حتى الآن.
+- `current_user_can_bypass=never`.
+- `GET /branches/main/protection` ما زال يعيد 403 للتكامل المتاح؛ لا نستنتج منه أن branch protection التقليدي مفعّل أو معطل. قراءة organization-level rulesets لم تتوفر.
+- **القرار التشغيلي:** الحماية repository-level ليست فارغة كما في اللقطات الأقدم؛ يوجد ruleset نشط لكنه لا يفرض checks المطلوبة. تبقى D3 مفتوحة جزئياً حتى يراجع مسؤول إداري القواعد الفعالة ويضبط أسماء الفحوص الثلاثة كـRequired Status Checks.
+
+## تحقق PR #3 بعد تحديث أدلة الحماية
+
+- PR #3 head: `a7bf65dcb32fa8122c7c7011a56ec18f5800d99d`.
+- Domain/Python CI: Run `46477631381` — completed/success على SHA نفسه.
+- Core CI (.NET 10): Run `46477631199` — completed/success على SHA نفسه.
+- Documentation Governance: Run `46477631229` — completed/success على SHA نفسه.
+- CodeFactor: completed/success، بلا issues.
+- CodeQL dynamic Run `46477625961`: Python وActions completed/success؛ C# ما زال in_progress عند آخر قراءة. Check run التجميعي `142056377393` أعاد `neutral` بعنوان `1 configuration not found` ويذكر `/language:csharp`; لا تصنف CodeQL كـVERIFIED حتى يكتمل C# وتُحل/تُفسر مشكلة الإعداد.
+- Codacy Static Code Analysis: `action_required` — خمس مخالفات CodeStyle minor؛ لم تُعرض تفاصيل المخالفات الخمس كاملة، فلا يمكن إغلاقها بالتخمين.
+- هذه الأدلة تخص رأس PR #3 فقط، ولا تثبت فرض required checks أو وجود موافقة بشرية مستقلة.
+
+---
+
 # تحديث حالة الرأس — 2026-11-27
 
 - `main` HEAD عند آخر قراءة: `60d15bc8f7aafb99f31ea2d61a6fd750719e53d8`.
