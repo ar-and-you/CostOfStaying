@@ -95,7 +95,7 @@ The active Git rule is branch + PR to protected `main`. Do not push directly to 
 ### WP4 — Python simulator quality
 
 - Keep `test_parity.py` explicitly described as Python-only regression coverage.
-- [x] Add per-configuration duration summaries and Wilson outcome-rate intervals as a non-behavioral analysis enhancement, with focused tests and an existing-CI test step. Implemented on branch `feat/simulator-sweep-statistics`, PR #52. The initial implementation passed Domain/Python (including the sweep-statistics tests), Core, documentation governance, security/workflow hardening, and Ruff on head `011ae5b6404908c5403136aa73b9703f1c10e636`; a subsequent validation-hardening change is now at head `aeace1c7884ce236d2419f65a7b6320492514aba` and its fresh CI run is pending.
+- [x] Add per-configuration duration summaries and Wilson outcome-rate intervals as a non-behavioral analysis enhancement, with focused tests and an existing-CI test step. Implemented on PR #52, current head `39bfec23f9f9a8752b6a743702e2277105ff93d1`. On that exact SHA, Domain/Python (run `47239226465`), Core (run `47239226498`), Documentation Governance (`47239226464`), Security & Workflow Hardening (`47239226449`), Security and maintenance research (`47239226378`), Python Quality (`47239226576`), CodeQL, Codacy, and CodeFactor report success. The full-history Gitleaks job is skipped on PR events; the change remains open pending review/merge. The generated sweeps are synthetic exploratory evidence only.
 - Retain fixed-seed result and run-provenance separation.
 - Validate parameter grids, sample counts, empty/invalid inputs, and deterministic serialization.
 - Do not change balance values, probabilities, bot policies, or outcome rules without owner approval.
@@ -183,3 +183,37 @@ Do not mark any item `VERIFIED` based only on file presence, a proposed plan, a 
 - adr-tools — https://github.com/npryce/adr-tools — repository-local Markdown decision log workflow.
 
 No external code, gameplay rule, balance value, schema, dependency, or networking package is copied into this repository by this plan.
+
+
+## 9. Live repository re-audit and execution log — 2026-12-04 18:29 (+02:00)
+
+This section supersedes stale PR/check snapshots above only where it names a newer exact head. It does not change any owner decision or work status.
+
+### Live baseline
+
+- `main` remains at `a995151ccc4b45b50ce6897b012c436bbcf7229f` during this audit. This execution plan is still carried by open PR #51 and is not yet present on `main`.
+- The repository API reports push/admin capability for the connected account, but this audit did not write to `main`. A fresh read of branch metadata returned `protected=false` and an empty ruleset list, while the protection endpoint returned 403. This conflicts with the recorded 2026-12-01 direct-push rejection requiring 3/3 checks. Effective protection is therefore `UNKNOWN / SETTINGS_UNVERIFIED`; retain branch + PR policy and do not attempt a direct push or alter settings.
+- No local checkout, .NET command, Python command, Ruff command, or docs audit was run in this execution environment. Remote Actions evidence below is not represented as local execution.
+
+### Active PR and exact-head status
+
+| PR | Current head | State | Exact-head evidence / blockers |
+|---|---|---|---|
+| #51 — execution plan | `6e81a2de1e5cab5d5adaef8bfce16633e43ee081` | OPEN | Core, Domain/Python, Docs Governance, CodeQL, CodeFactor, PR Gitleaks, actionlint/zizmor, and dependency/security research succeeded. Codacy is `action_required` (9 minor findings). Full-history Gitleaks is skipped on PR events. |
+| #52 — simulator sweep statistics | `39bfec23f9f9a8752b6a743702e2277105ff93d1` | OPEN | Domain/Python, Core, Docs, Security, Dependency Review, Ruff, CodeQL, Codacy, and CodeFactor succeeded. This is analysis tooling only; no balance approval. |
+| #53 — proposed playtest scenarios | `e981fccf2cc7d96d0878f2b08cbfd3a4bf80b6d6` | OPEN | Domain/Python, Core, Docs, CodeQL, Codacy, CodeFactor, and PR Gitleaks succeeded; actionlint was still in progress at capture. No participant recruitment or sessions are authorized by this PR. |
+| #56 — event-accurate tick cursor | `b9c433aa119171821310855a05b8590811b10055` | DRAFT | Domain/Python, Core, Docs, Security, CodeQL, and Codacy succeeded; CodeFactor failed with one minor finding. D-06 remains `OPEN_OWNER_DECISION`; do not promote/merge until tick backlog and event-time semantics are explicitly decided and reviewed. |
+| #57 — combined Domain fixes | `2f0353c63d7d2e27949bbe49c5ae28e6b128165f` | DRAFT | Domain/Python, Core, Docs, Security, and CodeQL succeeded; Codacy is `action_required` (one high finding) and CodeFactor failed (one minor finding). Scope intersects D-03, D-04, D-06, and D-07; keep blocked pending the respective owner decisions and split/rebase review. |
+| #58 — research reference | `c3c34d8aad112aafd6408563ac0493779ad7cb7d` | OPEN | Docs, Domain/Python, Core, security, dependency review, CodeQL, Codacy, and CodeFactor succeeded; PR-only full-history Gitleaks is skipped. Research reference only. |
+| #59 — state vocabulary | `7359b3524787c4c2d7e09c0d062590c0bc194977` | OPEN | Docs, Domain/Python, Core, security, dependency review, CodeQL, Codacy, and CodeFactor succeeded; PR-only full-history Gitleaks is skipped. Definitions only; no gate status changes. |
+
+The live PR listing contains 18 open PRs. Eleven target `main` from older base snapshots: #43–#45, #47–#48, #26–#29, #35, and #39. Their base snapshots are respectively `166f9b0`, `5949e91`, or `01e992b` rather than current `main`. Do not batch-merge or assume these branches are current; reconcile ancestry, duplicate scope, and source SHA individually before any integration. The seven PRs #51–#53 and #56–#59 target the current baseline SHA.
+
+### Execution decisions
+
+1. WP4's sweep-statistics implementation is complete on PR #52 and exact-head CI is green; it remains `IMPLEMENTED / CI-VERIFIED-ON-HEAD`, not merged and not a balance decision.
+2. WP0 local verification remains `NOT RUN` because no checkout-capable local toolchain was available. Do not copy remote CI results into the local evidence column.
+3. Domain behavior changes in #56/#57 are not authorized for merge by green test jobs. D-03 (public collection/API compatibility), D-04 (retention/capacity/idempotency), D-06 (long-tick/collapse backlog policy), and D-07 (Domain/Core identity/time/event contract) remain owner-controlled gates in `OPEN_DECISION_REGISTER.md`.
+4. No Unity, Android, network transport, hosting, parity, balance, or human-playtest implementation is started by this audit. Their entry gates remain as specified above.
+5. Next unblocked execution is a read-only test/contract coverage inventory plus exact-head review of the existing PRs. Any new behavioral patch must first be shown to preserve an already approved contract and must carry a focused regression test; otherwise prepare the decision packet and wait for the owner.
+6. No PR was merged, no `main` setting was changed, no branch protection was bypassed, and no force push was used in this audit.
