@@ -16,7 +16,7 @@
 
 استخدم الصيغة `<type>/<short-description>` بأحرف صغيرة وواصفات واضحة. الأنواع المعتمدة:
 
-`feat`, `fix`, `docs`, `test`, `chore`, `ci`, `security`, `refactor`, `perf`, `build`, `automation`, `audit`, `integration`, `prep`, `governance`, `backup`.
+`feat`, `fix`, `docs`, `test`, `chore`, `ci`, `security`, `refactor`, `perf`, `build`, `automation`, `audit`, `integration`, `prep`, `governance`.
 
 تُسمح فروع Dependabot بصيغة `dependabot/*`. أي نوع جديد يتطلب تحديث هذه السياسة وWorkflow التحقق معاً.
 
