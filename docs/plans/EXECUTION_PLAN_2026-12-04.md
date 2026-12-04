@@ -95,7 +95,8 @@ The active Git rule is branch + PR to protected `main`. Do not push directly to 
 ### WP4 — Python simulator quality
 
 - Keep `test_parity.py` explicitly described as Python-only regression coverage.
-- Retain fixed-seed result and run-provenance separation; add sweep summary statistics and uncertainty reporting only as a non-behavioral analysis enhancement with tests.
+- [x] Add per-configuration duration summaries and Wilson outcome-rate intervals as a non-behavioral analysis enhancement, with focused tests and an existing-CI test step. Implemented on branch `feat/simulator-sweep-statistics`, PR #52; Domain/Python, Core, documentation governance, security/workflow hardening, and Ruff passed on head `011ae5b6404908c5403136aa73b9703f1c10e636`. The PR remains open pending remaining analysis completion and required review/merge.
+- Retain fixed-seed result and run-provenance separation.
 - Validate parameter grids, sample counts, empty/invalid inputs, and deterministic serialization.
 - Do not change balance values, probabilities, bot policies, or outcome rules without owner approval.
 - Do not call automated sessions human playtests.
