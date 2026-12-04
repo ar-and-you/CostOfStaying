@@ -10,6 +10,7 @@
 ```bash
 python3 tools/balance_simulator/simulate.py --preset default --seed 42
 python3 tools/balance_simulator/test_parity.py
+python3 tools/balance_simulator/test_sweep.py
 python3 tools/balance_simulator/sweep.py --runs 1 --output /tmp/costofstaying-sim/sweep.csv
 python3 tools/playtest/run_sessions.py --sessions 10 --output /tmp/costofstaying-sim
 ```
