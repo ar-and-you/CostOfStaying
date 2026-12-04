@@ -29,8 +29,7 @@ jobs:
           persist-credentials: false
 
       - name: Install pinned OpenCode CLI
-        # zizmor: ignore[adhoc-packages] - standalone global CLI, pinned exact version; no project dependency tree is installed.
-        run: npm install --global @opencode/cli@2.4.4
+        run: npm install --global @opencode/cli@2.4.4 # zizmor: ignore[adhoc-packages] - standalone global CLI, pinned exact version; no project dependency tree is installed.
 
       - name: Verify OpenCode installation
         run: opencode --version
