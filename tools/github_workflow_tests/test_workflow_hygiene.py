@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW_DIR = ROOT / ".github" / "workflows"
 EXPECTED_WORKFLOWS = {
     "branch-policy.yml",
+    "branch-policy.yml",
     "ci.yml",
     "core-ci.yml",
     "dependency-inventory.yml",
@@ -21,6 +22,7 @@ EXPECTED_WORKFLOWS = {
     "server-runtime-ci.yml",
 }
 SHA_PIN = re.compile(r"^[^@\s]+@([0-9a-f]{40})$")
+ACTION_FREE_WORKFLOWS = {"branch-policy.yml"}
 
 
 def workflow_files():
@@ -88,6 +90,12 @@ class WorkflowHygieneTests(unittest.TestCase):
         for path, text in self.contents.items():
             references = re.findall(r"(?m)^\s*uses:\s*([^\s#]+)", text)
             with self.subTest(workflow=path.name):
+                if path.name in ACTION_FREE_WORKFLOWS:
+                    self.assertFalse(
+                        references,
+                        "Action-free workflows must not add unnecessary actions.",
+                    )
+                    continue
                 self.assertTrue(references, "Expected at least one action reference.")
                 for reference in references:
                     self.assertRegex(
