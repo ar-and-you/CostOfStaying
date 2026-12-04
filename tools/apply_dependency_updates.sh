@@ -6,19 +6,15 @@ usage() {
   cat <<'EOF'
 Usage:
   tools/apply_dependency_updates.sh --prepare
-  tools/apply_dependency_updates.sh --publish --patch PATH --manifest PATH
+  tools/apply_dependency_updates.sh --publish
 --prepare updates NuGet dependencies and runs validation.
 --publish validates a data-only patch, applies it on a fresh branch, pushes it, and opens a PR.
 EOF
 }
 MODE=""
-PATCH_PATH=""
-MANIFEST_PATH=""
 while (($#)); do
   case "$1" in
     --prepare|--publish) [[ -z "$MODE" ]] || { echo "Choose exactly one mode." >&2; exit 2; }; MODE="-"${1#--} ;;
-    --patch) (($# >= 2)) || { usage >&2; exit 2; }; PATCH_PATH="$2"; shift ;;
-    --manifest) (($# >= 2)) || { usage >&2; exit 2; }; MANIFEST_PATH="$2"; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown argument: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -50,8 +46,6 @@ if [[ "$MODE" == "-prepare" ]]; then
   git diff --check
   exit 0
 fi
-[[ -n "$PATCH_PATH" && -n "$MANIFEST_PATH" ]] || { usage >&2; exit 2; }
-[[ -f "$PATCH_PATH" && -f "$MANIFEST_PATH" ]] || { echo "Patch or manifest is missing." >&2; exit 2; }
 [[ -n "${GH_TOKEN:-}" && -n "${GH_REPO:-}" ]] || { echo "Publisher credentials/context are missing." >&2; exit 2; }
 [[ "$GH_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || { echo "Invalid repository context." >&2; exit 2; }
 [[ "${GITHUB_RUN_ID:-}" =~ ^[0-9]+$ ]] || { echo "Invalid workflow run ID." >&2; exit 2; }
@@ -59,22 +53,21 @@ fi
 if [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
   echo "Publisher checkout must be clean before applying the artifact." >&2; exit 2
 fi
-export PATCH_PATH MANIFEST_PATH
 python3 - <<'PY'
 import os, subprocess, sys
 from pathlib import Path
 sys.path.insert(0, str(Path.cwd() / "tools"))
 from validate_dependency_patch import validate_manifest, verify_applied_files
 files, manifest = validate_manifest(
-    os.environ["MANIFEST_PATH"], os.environ["PATCH_PATH"], Path.cwd(),
     os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_WORKFLOW"],
     os.environ["GITHUB_WORKFLOW_REF"], os.environ["GITHUB_SHA"],
 )
-subprocess.run(["git", "apply", "--check", os.environ["PATCH_PATH"]], check=True)
+patch_path = Path(__import__("tempfile").gettempdir()) / "dependency-patch" / "patch.diff"
+subprocess.run(["git", "apply", "--check", str(patch_path)], check=True)
 branch = f"security/dependency-update-{os.environ['GITHUB_RUN_ID']}"
 subprocess.run(["git", "switch", "--create", branch], check=True)
-subprocess.run(["git", "apply", os.environ["PATCH_PATH"]], check=True)
-verify_applied_files(Path.cwd(), files, manifest)
+subprocess.run(["git", "apply", str(patch_path)], check=True)
+verify_applied_files(files, manifest)
 subprocess.run(["git", "add", "--", *files], check=True)
 subprocess.run(["git", "diff", "--cached", "--check"], check=True)
 subprocess.run(["git", "commit", "-m", "chore: update NuGet dependencies"], check=True)
