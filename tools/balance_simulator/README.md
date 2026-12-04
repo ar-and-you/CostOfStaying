@@ -12,6 +12,8 @@ python3 tools/balance_simulator/simulate.py --preset default --seed 42
 python3 tools/balance_simulator/test_parity.py
 python3 tools/balance_simulator/test_sweep.py
 python3 tools/balance_simulator/sweep.py --preset default --runs 10 --output /tmp/costofstaying-sim/balance-sweep.csv
+python3 tools/balance_simulator/sweep.py --preset fast-decay --runs 10 --output /tmp/costofstaying-sim/fast-decay.csv
+python3 tools/balance_simulator/sweep.py --preset slow-decay --runs 10 --output /tmp/costofstaying-sim/slow-decay.csv
 python3 tools/balance_simulator/sweep.py --runs 1 --output /tmp/costofstaying-sim/sweep.csv
 python3 tools/playtest/run_sessions.py --sessions 10 --output /tmp/costofstaying-sim
 ```
