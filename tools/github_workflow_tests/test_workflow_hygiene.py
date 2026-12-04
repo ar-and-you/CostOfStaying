@@ -258,7 +258,7 @@ class WorkflowHygieneTests(unittest.TestCase):
         )
         self.assertIn('"git", "apply", "--check"', script)
         self.assertIn("validate_manifest", script)
-        self.assertIn("gh pr create", script)
+        self.assertIn('"gh", "pr", "create"', script)
         self.assertNotIn("gh pr merge", script)
 
     def test_validator_checks_hash_and_allowlist_before_apply(self):
