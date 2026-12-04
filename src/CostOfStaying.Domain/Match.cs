@@ -27,7 +27,11 @@ namespace CostOfStaying.Domain
         public List<DomainEvent> Events { get; } = new List<DomainEvent>();
 
         /// <summary>Idempotency store for transfer request ids (SUFFERING_TRANSFER_SYSTEM).</summary>
-        public HashSet<string> ProcessedRequestIds { get; } = new HashSet<string>();
+        private readonly HashSet<string> _processedTransferRequestKeys = new HashSet<string>();
+        private readonly Queue<string> _processedTransferRequestOrder = new Queue<string>();
+
+        /// <summary>Match-local bounded snapshot of retained transfer idempotency keys.</summary>
+        public IReadOnlyCollection<string> ProcessedRequestIds => Array.AsReadOnly(_processedTransferRequestKeys.ToArray());
 
         // --- Vote state (RULE-03) ---
         public double? VoteOpenedAtSeconds { get; private set; }
@@ -38,8 +42,10 @@ namespace CostOfStaying.Domain
         // --- Time limit reference ---
         public double? StartedAtSeconds { get; private set; }
 
-        // Pending collapse reschedule flag after state changes
-        private bool _collapseRescheduleNeeded;
+        // Domain-event timestamps follow the simulation cursor while Tick is processing.
+        private double? _eventTimeOverride;
+        // Monotonic per-match sequence keeps generated domain IDs reproducible during replay.
+        private long _nextDebuffSequence;
         private bool IsGameplayActive => State == MatchState.Running || State == MatchState.VoteOpen;
 
         public Match(Guid id, MatchConfig config, IMatchClock clock)
@@ -119,69 +125,123 @@ namespace CostOfStaying.Domain
             if (deltaSeconds <= 0 || double.IsNaN(deltaSeconds) || double.IsInfinity(deltaSeconds))
                 return;
 
-            double now = Clock.NowSeconds;
+            double endTime = Clock.NowSeconds;
+            double startTime = endTime - deltaSeconds;
+            if (double.IsNaN(startTime) || double.IsInfinity(startTime))
+                return;
+            if (StartedAtSeconds.HasValue)
+                startTime = Math.Max(startTime, StartedAtSeconds.Value);
+            if (startTime > endTime)
+                return;
 
-            // 1) Vitality drain and debuff expiry for alive players.
-            // Split long ticks at debuff-expiry boundaries so a debuff only
-            // contributes decay for the time during which it is active.
-            foreach (Player player in Players.Values.Where(p => p.State == PlayerState.Alive))
+            // Treat the tick as an interval, not a single endpoint. Every state-changing
+            // simulation boundary is processed chronologically so a long frame cannot
+            // skip intermediate collapses, expiries, deaths, vote deadlines, or timeout.
+            _eventTimeOverride = startTime;
+            try
             {
-                AdvanceVitalityAndDebuffs(player, deltaSeconds);
-            }
+                double cursor = startTime;
+                const double epsilon = 1e-9;
+                int iterations = 0;
 
-            // 2) Death transitions (RULE-01: death only at zero, one transition)
-            var newlyDead = new List<Player>();
-            foreach (Player player in Players.Values.Where(p => p.State == PlayerState.Alive && p.Vitality <= 0))
-            {
-                newlyDead.Add(player);
+                while (true)
+                {
+                    if (++iterations > 100000)
+                        throw new InvalidOperationException("Tick exceeded the simulation event safety limit.");
+
+                    ProcessSimulationEventsAt(cursor);
+                    if (State == MatchState.Completed || State == MatchState.Ending || cursor >= endTime - epsilon)
+                        break;
+
+                    double next = endTime;
+                    foreach (Player player in Players.Values.Where(p => p.State == PlayerState.Alive))
+                    {
+                        if (player.NextCollapseAtSeconds > cursor + epsilon)
+                            next = Math.Min(next, player.NextCollapseAtSeconds);
+
+                        foreach (Debuff debuff in player.Debuffs)
+                        {
+                            if (debuff.RemainingSeconds > epsilon)
+                                next = Math.Min(next, cursor + debuff.RemainingSeconds);
+                        }
+
+                        double decay = player.TotalDecayPerSecond;
+                        if (decay > 0 && player.Vitality > epsilon)
+                            next = Math.Min(next, cursor + player.Vitality / decay);
+                    }
+
+                    if (State == MatchState.VoteOpen && VoteDeadlineSeconds.HasValue &&
+                        VoteDeadlineSeconds.Value > cursor + epsilon)
+                        next = Math.Min(next, VoteDeadlineSeconds.Value);
+
+                    if (StartedAtSeconds.HasValue)
+                    {
+                        double matchDeadline = StartedAtSeconds.Value + _config.MatchTimeLimitSeconds;
+                        if (matchDeadline > cursor + epsilon)
+                            next = Math.Min(next, matchDeadline);
+                    }
+
+                    if (next <= cursor + epsilon)
+                        next = endTime;
+
+                    double segment = Math.Max(0.0, next - cursor);
+                    if (segment > 0)
+                    {
+                        foreach (Player player in Players.Values.Where(p => p.State == PlayerState.Alive))
+                            AdvanceVitalityAndDebuffs(player, segment);
+                    }
+
+                    cursor = next;
+                    _eventTimeOverride = cursor;
+                }
+
+                // Ensure endpoint events are processed even when the last boundary
+                // coincides with the supplied tick endpoint.
+                if (State != MatchState.Completed && State != MatchState.Ending)
+                    ProcessSimulationEventsAt(endTime);
             }
+            finally
+            {
+                _eventTimeOverride = null;
+            }
+        }
+
+        private void ProcessSimulationEventsAt(double now)
+        {
+            var newlyDead = Players.Values
+                .Where(p => p.State == PlayerState.Alive && p.Vitality <= 1e-9)
+                .ToList();
+
             foreach (Player player in newlyDead)
-            {
                 TransitionToSpirit(player, now);
+
+            // Preserve the established same-timestamp ordering: collapses already due
+            // at this instant are applied before the surviving roster is rescheduled.
+            // Rescheduling first could move a due collapse into the future and silently
+            // skip an event that was already due under the pre-death schedule.
+            if (State == MatchState.Running || State == MatchState.VoteOpen)
+            {
+                var duePlayers = Players.Values
+                    .Where(p => p.State == PlayerState.Alive && p.NextCollapseAtSeconds <= now + 1e-9)
+                    .ToList();
+
+                foreach (Player player in duePlayers)
+                    ApplyCollapse(player, now);
             }
 
             if (newlyDead.Count > 0)
-            {
-                _collapseRescheduleNeeded = true;
-            }
-
-            // 3) Collapse events per alive player (RULE-01)
-            if (State == MatchState.Running || State == MatchState.VoteOpen)
-            {
-                // Snapshot to avoid modification during iteration
-                var aliveSnapshot = Players.Values.Where(p => p.State == PlayerState.Alive).ToList();
-                foreach (Player player in aliveSnapshot)
-                {
-                    if (now >= player.NextCollapseAtSeconds)
-                    {
-                        ApplyCollapse(player, now);
-                    }
-                }
-            }
-
-            // 4) Reschedule collapses if alive count changed
-            if (_collapseRescheduleNeeded)
-            {
                 RescheduleCollapses(now);
-                _collapseRescheduleNeeded = false;
-            }
 
-            // 5) Vote timeout check (RULE-03)
-            if (State == MatchState.VoteOpen && VoteDeadlineSeconds.HasValue && now >= VoteDeadlineSeconds.Value)
+            if (State == MatchState.VoteOpen && VoteDeadlineSeconds.HasValue && now >= VoteDeadlineSeconds.Value - 1e-9)
             {
                 CloseVote(now);
-                // CloseVote may have ended the match; if so, stop further checks
                 if (State == MatchState.Completed || State == MatchState.Ending)
                     return;
             }
 
-            // 6) Maybe open vote (RULE-03: when alive becomes three, once per match)
             if (State == MatchState.Running && !VoteHasBeenOpened && AliveCount() == 3)
-            {
                 OpenVote(now);
-            }
 
-            // 7) End conditions (RULE-05)
             EvaluateEndConditions(now);
         }
 
@@ -196,7 +256,7 @@ namespace CostOfStaying.Domain
             if (player.HasDebuffCapacity(_config))
             {
                 var debuff = new Debuff(
-                    id: $"collapse-{Guid.NewGuid():N}",
+                    id: CreateNextDebuffId(),
                     decayBonusPerSecond: _config.DebuffDecayBonusPerSecond,
                     durationSeconds: _config.DebuffDurationSeconds,
                     transferable: true);
@@ -208,6 +268,12 @@ namespace CostOfStaying.Domain
             player.LastCollapseIntervalSeconds = interval;
 
             Emit(DomainEventKind.CollapseApplied, player.Id, null, $"interval={interval:F1}s decay={player.BaseDecayPerSecond:F3}");
+        }
+
+        private string CreateNextDebuffId()
+        {
+            checked { _nextDebuffSequence++; }
+            return $"collapse-{Id:N}-{_nextDebuffSequence:D12}";
         }
 
         private double CurrentCollapseIntervalSeconds()
@@ -286,9 +352,13 @@ namespace CostOfStaying.Domain
                 return TransferResult.RejectedInvalidDistance;
             if (string.IsNullOrWhiteSpace(requestId))
                 return TransferResult.RejectedInvalidRequestId;
+            if (requestId.Length > 128)
+                return TransferResult.RejectedInvalidRequestId;
+
+            string requestKey = $"{sourceId:N}:{requestId}";
 
             // A duplicate request never repeats gameplay mutation; the rejection is recorded.
-            if (!string.IsNullOrEmpty(requestId) && ProcessedRequestIds.Contains(requestId))
+            if (_processedTransferRequestKeys.Contains(requestKey))
             {
                 Emit(DomainEventKind.TransferRejected, sourceId, targetId, $"duplicate requestId={requestId}");
                 return TransferResult.RejectedDuplicateRequest;
@@ -347,8 +417,13 @@ namespace CostOfStaying.Domain
             source.BetrayalPoints += 1;
             source.LastTransferAtSeconds = now;
 
-            if (!string.IsNullOrEmpty(requestId))
-                ProcessedRequestIds.Add(requestId);
+            _processedTransferRequestKeys.Add(requestKey);
+            _processedTransferRequestOrder.Enqueue(requestKey);
+            while (_processedTransferRequestOrder.Count > _config.MaxProcessedTransferRequestIds)
+            {
+                string expiredKey = _processedTransferRequestOrder.Dequeue();
+                _processedTransferRequestKeys.Remove(expiredKey);
+            }
 
             Emit(DomainEventKind.DebuffTransferred, sourceId, targetId, $"debuff={candidate.Id}");
             Emit(DomainEventKind.BetrayalIncreased, sourceId, null, $"betrayal={source.BetrayalPoints}");
@@ -593,7 +668,7 @@ namespace CostOfStaying.Domain
 
         private void Emit(DomainEventKind kind, Guid? playerId, Guid? targetId, string? detail)
         {
-            Events.Add(new DomainEvent(kind, Clock.NowSeconds, playerId, targetId, detail));
+            Events.Add(new DomainEvent(kind, _eventTimeOverride ?? Clock.NowSeconds, playerId, targetId, detail));
         }
     }
 }

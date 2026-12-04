@@ -56,6 +56,9 @@ namespace CostOfStaying.Domain
         /// <summary>Maximum active debuffs per player. Proposed initial value (COLLAPSE_SYSTEM).</summary>
         public int MaxActiveDebuffs { get; set; } = 3;
 
+        /// <summary>Maximum successful transfer request IDs retained for match-local idempotency.</summary>
+        public int MaxProcessedTransferRequestIds { get; set; } = 4096;
+
         /// <summary>Spirit hint cooldown. TBD (RULE-04 leaves frequency to testing).</summary>
         public double HintCooldownSeconds { get; set; } = 15.0;
 
@@ -79,6 +82,8 @@ namespace CostOfStaying.Domain
 
             if (MaxActiveDebuffs < 0)
                 throw new ArgumentOutOfRangeException(nameof(MaxActiveDebuffs), MaxActiveDebuffs, "Must be non-negative.");
+            if (MaxProcessedTransferRequestIds <= 0)
+                throw new ArgumentOutOfRangeException(nameof(MaxProcessedTransferRequestIds), MaxProcessedTransferRequestIds, "Must be positive.");
             if (PlayerCount <= 0)
                 throw new ArgumentOutOfRangeException(nameof(PlayerCount), PlayerCount, "Must be positive.");
 
@@ -96,6 +101,7 @@ namespace CostOfStaying.Domain
                 DebuffDecayBonusPerSecond = DebuffDecayBonusPerSecond,
                 TransferCooldownSeconds = TransferCooldownSeconds,
                 MaxActiveDebuffs = MaxActiveDebuffs,
+                MaxProcessedTransferRequestIds = MaxProcessedTransferRequestIds,
                 HintCooldownSeconds = HintCooldownSeconds,
                 PlayerCount = PlayerCount
             };
