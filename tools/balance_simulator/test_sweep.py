@@ -14,25 +14,32 @@ class SweepStatisticsTests(unittest.TestCase):
         self.assertGreaterEqual(high, 0.7)
 
     def test_wilson_interval_rejects_invalid_counts(self):
-        for successes, total in ((0, 0), (4, 3), (-1, 3)):
-            with self.subTest(successes=successes, total=total), self.assertRaises(
-                ValueError
-            ):
-                wilson_interval(successes, total)
-
-        for successes, total in ((1.5, 3), (True, 3), (1, True)):
-            with self.subTest(successes=successes, total=total), self.assertRaises(
-                TypeError
+        invalid_values = (
+            (0, 0, ValueError),
+            (4, 3, ValueError),
+            (-1, 3, ValueError),
+            (1.5, 3, TypeError),
+            (True, 3, TypeError),
+            (1, True, TypeError),
+        )
+        for successes, total, error_type in invalid_values:
+            with (
+                self.subTest(successes=successes, total=total),
+                self.assertRaises(error_type),
             ):
                 wilson_interval(successes, total)
 
     def test_wilson_interval_rejects_invalid_z_values(self):
-        for z in (-1, float("nan"), float("inf"), float("-inf")):
-            with self.subTest(z=z), self.assertRaises(ValueError):
-                wilson_interval(1, 3, z=z)
-
-        for z in (True, "1.96"):
-            with self.subTest(z=z), self.assertRaises(TypeError):
+        invalid_values = (
+            (-1, ValueError),
+            (float("nan"), ValueError),
+            (float("inf"), ValueError),
+            (float("-inf"), ValueError),
+            (True, TypeError),
+            ("1.96", TypeError),
+        )
+        for z, error_type in invalid_values:
+            with self.subTest(z=z), self.assertRaises(error_type):
                 wilson_interval(1, 3, z=z)
 
     def test_zero_z_returns_observed_proportion(self):
