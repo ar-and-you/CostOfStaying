@@ -43,12 +43,12 @@ A local clone was attempted but the execution environment could not resolve `git
 
 | Gate | Current state | Work allowed before decision | Blocked until owner decision |
 |---|---|---|---|
-| D1 — ADR/archive reconciliation | Reconciliation rules documented; no ADR accepted | Source inventory, provenance matrix, conflict report | Importing/accepting candidate ADRs |
+| D1 — ADR catalogue reconciliation | CLOSED_RECONCILED | Preserve owner-approved archive reconciliation rules and provenance | Importing any candidate ADR still requires an individual owner decision |
 | D2 — Domain/Core contract | Open / proposed | Read-only API mapping, compatibility analysis, contract test design | Project merge/migration, Vitality conversion, lifecycle remapping |
 | D3 — Git policy | Active branch + PR policy | Short-lived branch and PR workflow | Changing protection, required checks, or merge policy |
 | D-R1..D-R7 — product rules | Open | Characterize existing code and tests | Changing win condition, lifecycle, reconnect, voting, balance, Spirit economy, camera rules |
 | Python/C# parity owner gate | Pre-flight NO-GO; owner choice pending | Maintain accurate non-parity labels; document drift | Golden vectors, exporter, cross-language CI, Python contract changes specifically for parity |
-| D7/D8 — privacy and human playtest | D7 limited approval; D8 proposed | Improve test documentation and prepare non-sensitive tooling | Collecting human participant data or starting sessions before all consent/deletion checks and approvals |
+| D7/D8 — privacy and human playtest | D7 APPROVED (LIMITED SCOPE); D8 READY_FOR_DRAFTING | Draft and review the human-playtest protocol; prepare non-sensitive tooling | Collecting participant data or starting sessions before consent/withdrawal/deletion controls and remaining privacy/legal/operational reviews are complete |
 | D5a/D5b/D6 — Unity, transport, hosting | Not selected | Requirements and evaluation criteria | Selecting final engine/version, transport, hosting, or implementing Unity runtime |
 
 The active Git rule is branch + PR to protected `main`. Do not push directly to `main`, bypass checks, or merge a PR without the separate required review/approval.
@@ -75,7 +75,7 @@ The active Git rule is branch + PR to protected `main`. Do not push directly to 
 
 - Produce a source-by-source ADR candidate inventory: archive/path, source commit or timestamp, blob hash, title, candidate status, conflicts, implementation references, and owner decision.
 - Preserve both ADR-005 candidates and the reserved ADR-024 gap exactly as the current reconciliation record requires.
-- Prepare a decision packet for D1/D2 and the open product decisions. Import only individually reconciled and explicitly accepted decisions.
+- D1 is already CLOSED_RECONCILED; prepare a decision packet for D2 and any individually selected ADR candidates. Import only individually reconciled and explicitly accepted decisions.
 - Update `docs/adr/README.md`, `docs/README.md`, `POLICY_REGISTER.md`, and `ROADMAP.md` only when a real decision/status change occurs.
 
 ### WP2 — Domain/Core contract and compatibility (D2-gated)
@@ -152,7 +152,7 @@ Do not mark any item `VERIFIED` based only on file presence, a proposed plan, a 
 
 1. Finish local baseline verification on `a995151ccc4b45b50ce6897b012c436bbcf7229f` in an environment with repository checkout and required SDKs/tools.
 2. Complete read-only contract/ADR/archive inventories; prepare owner decision packet.
-3. Close D1/D2 and product-rule gates through explicit owner decisions; keep current code boundaries stable meanwhile.
+3. Preserve D1's CLOSED_RECONCILED result; resolve D2 and product-rule gates through explicit owner decisions, keeping current code boundaries stable meanwhile.
 4. Land narrowly scoped test/governance improvements through PRs, each with exact-SHA checks.
 5. If and only if selected by the owner, implement the cross-language parity contract using C# as oracle.
 6. Conduct Unity/network spikes only in their later, separately approved scope.
