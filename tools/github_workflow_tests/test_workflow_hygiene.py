@@ -256,7 +256,7 @@ class WorkflowHygieneTests(unittest.TestCase):
         script = (ROOT / "tools" / "apply_dependency_updates.sh").read_text(
             encoding="utf-8"
         )
-        self.assertIn("git apply --check", script)
+        self.assertIn('"git", "apply", "--check"', script)
         self.assertIn("validate_manifest", script)
         self.assertIn("gh pr create", script)
         self.assertNotIn("gh pr merge", script)
@@ -271,7 +271,10 @@ class WorkflowHygieneTests(unittest.TestCase):
         self.assertIn("verify_patch_hash", validator)
         self.assertIn("reject_out_of_allowlist", validator)
         self.assertIn("build_allowlist", validator)
-        self.assertLess(script.index("validate_manifest"), script.index("git apply"))
+        self.assertLess(
+            script.index("validate_manifest"),
+            script.index('"git", "apply", "--check"'),
+        )
 
 
 if __name__ == "__main__":
