@@ -202,7 +202,7 @@ This section supersedes stale PR/check snapshots above only where it names a new
 | #51 — execution plan | `6e81a2de1e5cab5d5adaef8bfce16633e43ee081` | OPEN | Core, Domain/Python, Docs Governance, CodeQL, CodeFactor, PR Gitleaks, actionlint/zizmor, and dependency/security research succeeded. Codacy is `action_required` (9 minor findings). Full-history Gitleaks is skipped on PR events. |
 | #52 — simulator sweep statistics | `39bfec23f9f9a8752b6a743702e2277105ff93d1` | OPEN | Domain/Python, Core, Docs, Security, Dependency Review, Ruff, CodeQL, Codacy, and CodeFactor succeeded. This is analysis tooling only; no balance approval. |
 | #53 — proposed playtest scenarios | `e981fccf2cc7d96d0878f2b08cbfd3a4bf80b6d6` | OPEN | Domain/Python, Core, Docs, CodeQL, Codacy, CodeFactor, and PR Gitleaks succeeded; actionlint was still in progress at capture. No participant recruitment or sessions are authorized by this PR. |
-| #56 — event-accurate tick cursor | `b9c433aa119171821310855a05b8590811b10055` | DRAFT | Domain/Python, Core, Docs, Security, CodeQL, and Codacy succeeded; CodeFactor failed with one minor finding. D-06 remains `OPEN_OWNER_DECISION`; do not promote/merge until tick backlog and event-time semantics are explicitly decided and reviewed. |
+| #56 — event-accurate tick cursor | `b9c433aa119171821310855a05b8590811b10055` | DRAFT | Domain/Python, Core, Docs, Security, CodeQL, and Codacy succeeded; CodeFactor failed with one minor finding. D-06 and D-07 remain `OPEN_OWNER_DECISION`; the PR changes both long-tick/backlog behavior and the time cursor contract. Do not promote/merge until tick backlog and Domain/Core time semantics are explicitly decided and reviewed. |
 | #57 — combined Domain fixes | `2f0353c63d7d2e27949bbe49c5ae28e6b128165f` | DRAFT | Domain/Python, Core, Docs, Security, and CodeQL succeeded; Codacy is `action_required` (one high finding) and CodeFactor failed (one minor finding). Scope intersects D-03, D-04, D-06, and D-07; keep blocked pending the respective owner decisions and split/rebase review. |
 | #58 — research reference | `c3c34d8aad112aafd6408563ac0493779ad7cb7d` | OPEN | Docs, Domain/Python, Core, security, dependency review, CodeQL, Codacy, and CodeFactor succeeded; PR-only full-history Gitleaks is skipped. Research reference only. |
 | #59 — state vocabulary | `7359b3524787c4c2d7e09c0d062590c0bc194977` | OPEN | Docs, Domain/Python, Core, security, dependency review, CodeQL, Codacy, and CodeFactor succeeded; PR-only full-history Gitleaks is skipped. Definitions only; no gate status changes. |
@@ -217,3 +217,24 @@ The live PR listing contains 18 open PRs. Eleven target `main` from older base s
 4. No Unity, Android, network transport, hosting, parity, balance, or human-playtest implementation is started by this audit. Their entry gates remain as specified above.
 5. Next unblocked execution is a read-only test/contract coverage inventory plus exact-head review of the existing PRs. Any new behavioral patch must first be shown to preserve an already approved contract and must carry a focused regression test; otherwise prepare the decision packet and wait for the owner.
 6. No PR was merged, no `main` setting was changed, no branch protection was bypassed, and no force push was used in this audit.
+
+### Read-only source/test coverage inventory (main SHA `a995151ccc4b45b50ce6897b012c436bbcf7229f`)
+
+The recursive Git tree was read directly from that SHA (375 tracked tree entries; not a local checkout). A source/test path inventory found:
+
+| Area | Production source files | Test files | Test attributes found in source | Observed coverage |
+|---|---:|---:|---:|---|
+| Domain | 8 | 9 | 71 | Clock validation, collapse, debuff validation, identity, input/security guards, Spirit, transfer/idempotency, vitality/debuff timing, voting and endgame. |
+| Core | 42 | 23 | 277 | Typed identifiers/time values, lifecycle, session/connection registries, command envelopes/sequences/admission, authorization, payload validation, cleanup, match roster/composition, and Betrayal ledger. |
+
+The attribute counts are source-level NUnit attribute markers (including parameterized attributes); they are **not** executed test-case counts or coverage percentages. Exact CI run conclusions are recorded above; no local tests were run.
+
+Specific coverage observations from test names and implementations:
+
+- Domain already tests debuff expiry inside a long tick and confirms the current `Tick(deltaSeconds)` caller-delta contract. The current `main` suite does not yet expose dedicated tests for a sequence of multiple intermediate collapse events, vote deadlines crossed inside a long tick, or a persistent simulation cursor. PRs #56/#57 add/alter this area, but it is not safe to accept their changed time semantics while D-06/D-07 remain open.
+- Core has focused fail-closed authorization/payload tests and ingress-pipeline revalidation tests. The proposed concrete gameplay command catalog remains `PENDING_OWNER_APPROVAL`; there are no completed concrete gameplay handlers, so these tests do not establish a full production gameplay ingress path.
+- Betrayal ledger tests cover exact replay, increasing sequence, and conflicting sequence reuse. They do not establish persistence/recovery or bounded retention; F-003/D-04 remains open and no pruning/capacity behavior should be invented.
+- Domain exposes mutable public collections including `Match.Players`, `Match.Events`, `Match.ProcessedRequestIds`, `Match.Votes`, `Player.Debuffs`, and `Player.CollectedEchoIds`. This is a documented compatibility/API decision (D-03), not an unapproved cleanup task.
+- The tree contains no Unity test project, Android build tests, live transport integration tests, persistence/restart integration suite, or C#↔Python parity suite. Python `test_parity.py` remains Python-only. Automated playtest tools are not human evidence.
+
+This inventory is characterization only. It creates no new product/architecture contract and does not authorize API, time, retention, gameplay, or cross-language behavior changes.
