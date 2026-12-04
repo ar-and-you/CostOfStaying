@@ -188,6 +188,42 @@ namespace CostOfStaying.Domain.Tests
         }
 
         [Test]
+        public void Long_Tick_Crosses_Debuff_Expiry_And_Drops_Decay_At_The_Boundary()
+        {
+            var config = new MatchConfig
+            {
+                StartingVitality = 100,
+                BaseDecayPerSecond = 0.1,
+                CollapseDecayIncreasePerSecond = 0.02,
+                CollapseIntervalSeconds = 1000, // isolate the tick from collapse events
+                CollapseIntervalThreeAliveSeconds = 1000,
+                DebuffDurationSeconds = 30,
+                DebuffDecayBonusPerSecond = 0.05,
+                MaxActiveDebuffs = 3,
+                PlayerCount = 1
+            };
+            var clock = new ManualClock(0);
+            var match = new Match(Guid.NewGuid(), config, clock);
+            var playerId = Guid.NewGuid();
+            match.AddPlayer(playerId);
+            match.Start();
+
+            Player player = match.Players[playerId];
+            player.Debuffs.Add(new Debuff("expiring", 0.05, 30, true));
+
+            // A single tick spanning the whole 30s debuff plus 10s without it.
+            clock.Advance(40);
+            match.Tick(40);
+
+            // 30s at 0.15/s + 10s at 0.10/s = 5.5 total decay.
+            // A tick that ignored the expiry would land on 94.0 (bonus held for the
+            // whole tick) or 96.0 (no bonus at all), so this pins the boundary.
+            Assert.That(player.Debuffs, Is.Empty);
+            Assert.That(player.Vitality, Is.EqualTo(94.5).Within(1e-9));
+            Assert.That(player.State, Is.EqualTo(PlayerState.Alive));
+        }
+
+        [Test]
         public void Simultaneous_Death_And_Collapse_Processes_Survivor_Collapse_At_That_Time()
         {
             var config = new MatchConfig
