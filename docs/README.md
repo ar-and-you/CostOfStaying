@@ -28,6 +28,7 @@
 - [دليل تشغيل الذكاء الاصطناعي والمهارات والأدوار](ai/README.md)
 - [نموذج تشغيل الوكلاء](ai/AI_AGENT_OPERATING_MODEL.md)
 - [سياسة حوكمة الوكلاء والسلامة](ai/AI_AGENT_GOVERNANCE_POLICY.md)
+- [سجل تكامل OpenCode وحدود مشاركة البيانات](ai/OPENCODE_REVIEW_INTEGRATION.md) — مراجعة يدوية للمستودع العام مع موافقة مشاركة صريحة لكل تشغيل.
 - [بروتوكول تقييم النماذج والوكلاء](ai/AI_MODEL_EVALUATION_PROTOCOL.md)
 - [سلسلة الأدوات والحزم](ai/AI_TOOLCHAIN_RECOMMENDATIONS.md)
 

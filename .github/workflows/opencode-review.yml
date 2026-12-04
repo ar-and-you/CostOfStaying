@@ -1,0 +1,54 @@
+name: OpenCode Read-only Review
+
+on:
+  workflow_dispatch:
+    inputs:
+      approve_public_source_sharing:
+        description: "I approve sending this public repository's source and documentation to the configured free OpenCode model provider for this run."
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opencode-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: github.ref == 'refs/heads/automation/opencode-readonly-review' && inputs.approve_public_source_sharing == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out trusted review branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: automation/opencode-readonly-review
+          persist-credentials: false
+
+      - name: Install pinned OpenCode CLI
+        run: npm install --global @opencode/cli@2.4.4
+
+      - name: Verify OpenCode installation
+        run: opencode --version
+
+      - name: Run read-only repository review
+        env:
+          OPENCODE_DISABLE_FREE_MODELS: "0"
+        run: |
+          set -o pipefail
+          opencode run \
+            --model opencode/deepseek-v4.1-flash-free \
+            --agent reviewer \
+            "Review the trusted checked-out CostOfStaying repository in read-only mode. Inspect the repository structure and source files. Report actionable, non-duplicate findings with severity, exact file and line, evidence, impact, and remediation. Do not execute tests or claim tests were run. Do not edit files or perform git write operations." \
+            | tee /tmp/opencode-review.md
+          {
+            echo "## OpenCode read-only review"
+            echo
+            echo "Model: opencode/deepseek-v4.1-flash-free"
+            echo "CLI: @opencode/cli@2.4.4"
+            echo
+            cat /tmp/opencode-review.md
+          } >> "$GITHUB_STEP_SUMMARY"
