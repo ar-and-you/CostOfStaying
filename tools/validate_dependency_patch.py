@@ -101,7 +101,10 @@ def reject_binary_files(patch_path: str | Path) -> None:
     if b"\x00" in data:
         fail("Binary patch content is forbidden.")
     text = data.decode("utf-8", errors="replace")
-    if any(marker in text for marker in ("GIT binary patch", "Binary files ", "literal ", "delta ")):
+    if any(
+        line.startswith(("GIT binary patch", "Binary files ", "literal ", "delta "))
+        for line in text.splitlines()
+    ):
         fail("Binary files are not allowed in dependency patches.")
 
 
