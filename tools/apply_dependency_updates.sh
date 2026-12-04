@@ -54,7 +54,7 @@ if [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
   echo "Publisher checkout must be clean before applying the artifact." >&2; exit 2
 fi
 python3 - <<'PY'
-import os, subprocess, sys
+import os, subprocess, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, str(Path.cwd() / "tools"))
 from validate_dependency_patch import validate_manifest, verify_applied_files
@@ -62,7 +62,7 @@ files, manifest = validate_manifest(
     os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_WORKFLOW"],
     os.environ["GITHUB_WORKFLOW_REF"], os.environ["GITHUB_SHA"],
 )
-patch_path = Path(__import__("tempfile").gettempdir()) / "dependency-patch" / "patch.diff"
+patch_path = Path(tempfile.gettempdir()) / "dependency-patch" / "patch.diff"
 subprocess.run(["git", "apply", "--check", str(patch_path)], check=True)
 branch = f"security/dependency-update-{os.environ['GITHUB_RUN_ID']}"
 subprocess.run(["git", "switch", "--create", branch], check=True)
