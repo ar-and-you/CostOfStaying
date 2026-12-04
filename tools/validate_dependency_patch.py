@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Validate dependency-only unified patches without executing patch content."""
+
 from __future__ import annotations
 
 import argparse
@@ -15,8 +16,14 @@ MAX_FILES = 50
 MAX_PATCH_BYTES = 1024 * 1024
 HEADER = re.compile(r"^diff --git a/(\S+) b/(\S+)$")
 SENSITIVE_PARTS = {".git", ".github", ".agents", "docs", "tools", "tests"}
-SENSITIVE_NAMES = {"nuget.config", "nuget.config.user", "nuget.config.local",
-                   "global.json", "packages.config", "project.assets.json"}
+SENSITIVE_NAMES = {
+    "nuget.config",
+    "nuget.config.user",
+    "nuget.config.local",
+    "global.json",
+    "packages.config",
+    "project.assets.json",
+}
 
 
 class PatchValidationError(ValueError):
@@ -28,7 +35,12 @@ def fail(message: str) -> None:
 
 
 def safe_path(value: str) -> str:
-    if not value or "\x00" in value or "\\" in value or any(ch.isspace() for ch in value):
+    if (
+        not value
+        or "\x00" in value
+        or "\\" in value
+        or any(ch.isspace() for ch in value)
+    ):
         fail(f"Invalid or ambiguous patch path: {value!r}")
     if value.startswith("/") or re.match(r"^[A-Za-z]:", value):
         fail(f"Absolute patch path is forbidden: {value!r}")
@@ -73,9 +85,13 @@ def extract_patch_files(patch_path: str | Path) -> list[str]:
             fail(f"Rename or path change is forbidden: {old_path} -> {new_path}")
         if old_path in files:
             fail(f"Duplicate path in patch: {old_path}")
-        block = lines[start + 1:end]
-        old_headers = [line[4:].split("\t", 1)[0] for line in block if line.startswith("--- ")]
-        new_headers = [line[4:].split("\t", 1)[0] for line in block if line.startswith("+++ ")]
+        block = lines[start + 1 : end]
+        old_headers = [
+            line[4:].split("\t", 1)[0] for line in block if line.startswith("--- ")
+        ]
+        new_headers = [
+            line[4:].split("\t", 1)[0] for line in block if line.startswith("+++ ")
+        ]
         if len(old_headers) != 1 or len(new_headers) != 1:
             fail(f"Missing or duplicate file path headers for {old_path}.")
         expected_old = "a/" + old_path
@@ -110,7 +126,15 @@ def reject_binary_files(patch_path: str | Path) -> None:
 
 def reject_deletes_and_renames(patch_path: str | Path) -> None:
     for line in Path(patch_path).read_text(encoding="utf-8").splitlines():
-        if line.startswith(("rename from ", "rename to ", "deleted file mode ", "old mode ", "new mode ")):
+        if line.startswith(
+            (
+                "rename from ",
+                "rename to ",
+                "deleted file mode ",
+                "old mode ",
+                "new mode ",
+            )
+        ):
             if not line.startswith("new file mode 100644"):
                 fail("Patch deletions, renames, and mode changes are forbidden.")
         if line == "+++ /dev/null":
@@ -125,14 +149,25 @@ def reject_sensitive_paths(files: list[str]) -> None:
             fail(f"Sensitive or non-dependency path is forbidden: {value}")
         if path.name.lower() in SENSITIVE_NAMES:
             fail(f"Sensitive configuration or generated file is forbidden: {value}")
-        if path.suffix.lower() in {".sh", ".py", ".yml", ".yaml", ".dll", ".exe", ".so", ".dylib"}:
+        if path.suffix.lower() in {
+            ".sh",
+            ".py",
+            ".yml",
+            ".yaml",
+            ".dll",
+            ".exe",
+            ".so",
+            ".dylib",
+        }:
             fail(f"Executable, workflow, or script path is forbidden: {value}")
         if path.suffix.lower() == ".json" and path.name != "packages.lock.json":
             fail(f"Unrelated JSON file is forbidden: {value}")
 
 
 def run_git(root: Path, *args: str) -> str:
-    result = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+    result = subprocess.run(
+        ["git", "-C", str(root), *args], capture_output=True, text=True
+    )
     if result.returncode:
         fail(f"git {' '.join(args)} failed: {result.stderr.strip()}")
     return result.stdout
@@ -147,7 +182,11 @@ def tracked_files(root: Path) -> set[str]:
 
 def lock_enabled(project: Path) -> bool:
     candidates = [project]
-    for name in ("Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props"):
+    for name in (
+        "Directory.Build.props",
+        "Directory.Build.targets",
+        "Directory.Packages.props",
+    ):
         for parent in (project.parent, *project.parent.parents):
             candidate = parent / name
             if candidate.is_file():
@@ -162,7 +201,10 @@ def lock_enabled(project: Path) -> bool:
             if group.get("Condition") is not None:
                 continue
             for prop in group.findall("RestorePackagesWithLockFile"):
-                if prop.get("Condition") is None and (prop.text or "").strip().lower() == "true":
+                if (
+                    prop.get("Condition") is None
+                    and (prop.text or "").strip().lower() == "true"
+                ):
                     return True
     return False
 
@@ -178,11 +220,15 @@ def build_allowlist(repo_root: str | Path) -> set[str]:
             continue
         if path.suffix.lower() == ".csproj" or path.name == "Directory.Packages.props":
             allowed.add(name)
-    for project_name in sorted(name for name in tracked if name.lower().endswith(".csproj")):
+    for project_name in sorted(
+        name for name in tracked if name.lower().endswith(".csproj")
+    ):
         project = root / project_name
         if not project.is_file() or not lock_enabled(project):
             continue
-        expected = (PurePosixPath(project_name).parent / "packages.lock.json").as_posix()
+        expected = (
+            PurePosixPath(project_name).parent / "packages.lock.json"
+        ).as_posix()
         expected_path = root / expected
         # Only the project-adjacent expected path is admitted. The prepare job starts
         # from a clean checkout, so an untracked file here can only be the lock file
@@ -209,15 +255,35 @@ def sha256_file(path: Path) -> str:
 
 def changed_paths(root: Path) -> list[str]:
     tracked = run_git(root, "diff", "--name-only", "-z", "HEAD").split("\0")
-    untracked = subprocess.run(
-        ["git", "-C", str(root), "ls-files", "--others", "--exclude-standard", "-z"],
-        check=True, capture_output=True,
-    ).stdout.decode("utf-8").split("\0")
+    untracked = (
+        subprocess.run(
+            [
+                "git",
+                "-C",
+                str(root),
+                "ls-files",
+                "--others",
+                "--exclude-standard",
+                "-z",
+            ],
+            check=True,
+            capture_output=True,
+        )
+        .stdout.decode("utf-8")
+        .split("\0")
+    )
     return sorted({item for item in tracked + untracked if item})
 
 
-def create_artifact(repo_root: str | Path, patch_out: str | Path, manifest_out: str | Path,
-                    run_id: str, workflow: str, workflow_ref: str, source_commit: str) -> dict:
+def create_artifact(
+    repo_root: str | Path,
+    patch_out: str | Path,
+    manifest_out: str | Path,
+    run_id: str,
+    workflow: str,
+    workflow_ref: str,
+    source_commit: str,
+) -> dict:
     root = Path(repo_root).resolve()
     changed = changed_paths(root)
     if not changed:
@@ -228,7 +294,8 @@ def create_artifact(repo_root: str | Path, patch_out: str | Path, manifest_out: 
     subprocess.run(["git", "-C", str(root), "add", "--", *changed], check=True)
     patch = subprocess.run(
         ["git", "-C", str(root), "diff", "--cached", "--binary", "--no-renames"],
-        check=True, capture_output=True,
+        check=True,
+        capture_output=True,
     ).stdout
     Path(patch_out).write_bytes(patch)
     reject_binary_files(patch_out)
@@ -248,25 +315,42 @@ def create_artifact(repo_root: str | Path, patch_out: str | Path, manifest_out: 
     if total > MAX_PATCH_BYTES:
         fail(f"Updated files exceed the {MAX_PATCH_BYTES}-byte total size limit.")
     manifest = {
-        "run_id": str(run_id), "workflow": workflow, "workflow_ref": workflow_ref,
-        "source_commit": source_commit, "artifact_name": f"dependency-patch-{run_id}",
-        "files": entries, "patch_sha256": hashlib.sha256(patch).hexdigest(),
+        "run_id": str(run_id),
+        "workflow": workflow,
+        "workflow_ref": workflow_ref,
+        "source_commit": source_commit,
+        "artifact_name": f"dependency-patch-{run_id}",
+        "files": entries,
+        "patch_sha256": hashlib.sha256(patch).hexdigest(),
         "patch_size": len(patch),
     }
-    Path(manifest_out).write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    Path(manifest_out).write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
     return manifest
 
 
-def validate_manifest(manifest_path: str | Path, patch_path: str | Path,
-                      repo_root: str | Path, run_id: str, workflow: str,
-                      workflow_ref: str, source_commit: str) -> tuple[list[str], dict]:
+def validate_manifest(
+    manifest_path: str | Path,
+    patch_path: str | Path,
+    repo_root: str | Path,
+    run_id: str,
+    workflow: str,
+    workflow_ref: str,
+    source_commit: str,
+) -> tuple[list[str], dict]:
     try:
         manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        raise PatchValidationError(f"Manifest is missing or invalid JSON: {exc}") from exc
+        raise PatchValidationError(
+            f"Manifest is missing or invalid JSON: {exc}"
+        ) from exc
     expected = {
-        "run_id": str(run_id), "workflow": workflow, "workflow_ref": workflow_ref,
-        "source_commit": source_commit, "artifact_name": f"dependency-patch-{run_id}",
+        "run_id": str(run_id),
+        "workflow": workflow,
+        "workflow_ref": workflow_ref,
+        "source_commit": source_commit,
+        "artifact_name": f"dependency-patch-{run_id}",
     }
     for key, value in expected.items():
         if manifest.get(key) != value:
@@ -281,7 +365,9 @@ def validate_manifest(manifest_path: str | Path, patch_path: str | Path,
     reject_sensitive_paths(files)
     reject_out_of_allowlist(files, build_allowlist(repo_root))
     declared = manifest.get("files")
-    if not isinstance(declared, list) or any(not isinstance(item, dict) for item in declared):
+    if not isinstance(declared, list) or any(
+        not isinstance(item, dict) for item in declared
+    ):
         fail("Manifest files must be a list of file records.")
     paths = [item.get("path") for item in declared]
     if len(paths) != len(files) or sorted(paths) != sorted(files):
@@ -296,7 +382,9 @@ def validate_manifest(manifest_path: str | Path, patch_path: str | Path,
     return files, manifest
 
 
-def verify_applied_files(repo_root: str | Path, files: list[str], manifest: dict) -> None:
+def verify_applied_files(
+    repo_root: str | Path, files: list[str], manifest: dict
+) -> None:
     root = Path(repo_root).resolve()
     entries = {item["path"]: item for item in manifest["files"]}
     for name in files:
@@ -313,14 +401,26 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     create = sub.add_parser("create-artifact")
-    for arg in ("repo-root", "patch-out", "manifest-out", "run-id", "workflow",
-                "workflow-ref", "source-commit"):
+    for arg in (
+        "repo-root",
+        "patch-out",
+        "manifest-out",
+        "run-id",
+        "workflow",
+        "workflow-ref",
+        "source-commit",
+    ):
         create.add_argument("--" + arg, required=True)
     args = parser.parse_args()
     try:
         manifest = create_artifact(
-            args.repo_root, args.patch_out, args.manifest_out, args.run_id,
-            args.workflow, args.workflow_ref, args.source_commit,
+            args.repo_root,
+            args.patch_out,
+            args.manifest_out,
+            args.run_id,
+            args.workflow,
+            args.workflow_ref,
+            args.source_commit,
         )
         print(f"Created data-only patch manifest for {len(manifest['files'])} files.")
     except (PatchValidationError, OSError) as exc:
