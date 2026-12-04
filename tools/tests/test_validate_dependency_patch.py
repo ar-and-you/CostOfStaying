@@ -1,0 +1,161 @@
+import subprocess
+import tempfile
+import unittest
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from validate_dependency_patch import (
+    MAX_FILES, MAX_PATCH_BYTES, PatchValidationError, build_allowlist,
+    extract_patch_files, reject_binary_files, reject_deletes_and_renames,
+    reject_out_of_allowlist, verify_patch_hash,
+)
+
+
+class DependencyPatchValidatorTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        subprocess.run(["git", "-C", str(self.root), "config", "user.email", "test@example.invalid"], check=True)
+        subprocess.run(["git", "-C", str(self.root), "config", "user.name", "Test"], check=True)
+        (self.root / "src/App").mkdir(parents=True)
+        (self.root / "src/App/App.csproj").write_text(
+            "<Project><PropertyGroup><RestorePackagesWithLockFile>true</RestorePackagesWithLockFile></PropertyGroup></Project>",
+            encoding="utf-8",
+        )
+        (self.root / "Directory.Packages.props").write_text("<Project />", encoding="utf-8")
+        subprocess.run(["git", "-C", str(self.root), "add", "."], check=True)
+        subprocess.run(["git", "-C", str(self.root), "commit", "-qm", "base"], check=True)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def write_patch(self, text):
+        path = self.root / "patch.diff"
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def valid_patch(self, name="src/App/App.csproj"):
+        return self.write_patch(
+            f"diff --git a/{name} b/{name}\nindex 1111111..2222222 100644\n"
+            f"--- a/{name}\n+++ b/{name}\n@@ -1 +1 @@\n-old\n+new\n"
+        )
+
+    def test_accepts_csproj_and_directory_packages_props(self):
+        allow = build_allowlist(self.root)
+        self.assertIn("src/App/App.csproj", allow)
+        self.assertIn("Directory.Packages.props", allow)
+
+    def test_lock_file_requires_enabled_setting_and_tracked_file(self):
+        lock = self.root / "src/App/packages.lock.json"
+        lock.write_text("{}", encoding="utf-8")
+        subprocess.run(["git", "-C", str(self.root), "add", str(lock)], check=True)
+        self.assertIn("src/App/packages.lock.json", build_allowlist(self.root))
+
+    def test_untracked_existing_lock_file_is_rejected(self):
+        (self.root / "src/App/packages.lock.json").write_text("{}", encoding="utf-8")
+        self.assertNotIn("src/App/packages.lock.json", build_allowlist(self.root))
+
+    def test_lock_file_is_rejected_when_disabled(self):
+        (self.root / "src/App/App.csproj").write_text("<Project />", encoding="utf-8")
+        lock = self.root / "src/App/packages.lock.json"
+        lock.write_text("{}", encoding="utf-8")
+        subprocess.run(["git", "-C", str(self.root), "add", "src/App/App.csproj", str(lock)], check=True)
+        self.assertNotIn("src/App/packages.lock.json", build_allowlist(self.root))
+
+    def test_lock_file_in_unexpected_directory_is_rejected(self):
+        (self.root / "src/Other").mkdir()
+        lock = self.root / "src/Other/packages.lock.json"
+        lock.write_text("{}", encoding="utf-8")
+        subprocess.run(["git", "-C", str(self.root), "add", str(lock)], check=True)
+        self.assertNotIn("src/Other/packages.lock.json", build_allowlist(self.root))
+
+    def test_missing_expected_lock_file_is_allowed_when_enabled(self):
+        self.assertIn("src/App/packages.lock.json", build_allowlist(self.root))
+
+    def test_conditional_lock_setting_is_not_trusted(self):
+        (self.root / "src/App/App.csproj").write_text(
+            '<Project><PropertyGroup Condition="Release">'
+            "<RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>"
+            "</PropertyGroup></Project>", encoding="utf-8",
+        )
+        subprocess.run(["git", "-C", str(self.root), "add", "src/App/App.csproj"], check=True)
+        self.assertNotIn("src/App/packages.lock.json", build_allowlist(self.root))
+
+    def test_rejects_binary_patch(self):
+        path = self.write_patch("diff --git a/src/App/App.csproj b/src/App/App.csproj\nGIT binary patch\n")
+        with self.assertRaises(PatchValidationError):
+            reject_binary_files(path)
+
+    def test_rejects_deletion(self):
+        path = self.write_patch(
+            "diff --git a/src/App/App.csproj b/src/App/App.csproj\n"
+            "deleted file mode 100644\n--- a/src/App/App.csproj\n+++ /dev/null\n"
+        )
+        with self.assertRaises(PatchValidationError):
+            reject_deletes_and_renames(path)
+
+    def test_rejects_rename(self):
+        path = self.write_patch(
+            "diff --git a/src/App/App.csproj b/src/App/Other.csproj\n"
+            "rename from src/App/App.csproj\nrename to src/App/Other.csproj\n"
+        )
+        with self.assertRaises(PatchValidationError):
+            extract_patch_files(path)
+
+    def test_rejects_path_traversal(self):
+        path = self.write_patch(
+            "diff --git a/../escape.csproj b/../escape.csproj\n"
+            "--- a/../escape.csproj\n+++ b/../escape.csproj\n"
+        )
+        with self.assertRaises(PatchValidationError):
+            extract_patch_files(path)
+
+    def test_rejects_absolute_ambiguous_and_whitespace_paths(self):
+        for name in ("/tmp/escape.csproj", "src//App.csproj", "src/./App.csproj", "src/App File.csproj"):
+            with self.subTest(name=name):
+                path = self.write_patch(f"diff --git a/{name} b/{name}\n")
+                with self.assertRaises(PatchValidationError):
+                    extract_patch_files(path)
+
+    def test_rejects_duplicate_paths(self):
+        patch = self.valid_patch()
+        text = patch.read_text(encoding="utf-8")
+        with self.assertRaises(PatchValidationError):
+            extract_patch_files(self.write_patch(text + text))
+
+    def test_rejects_malformed_or_mismatched_file_headers(self):
+        path = self.write_patch(
+            "diff --git a/src/App/App.csproj b/src/App/App.csproj\n"
+            "--- a/src/Other.csproj\n+++ b/src/App/App.csproj\n"
+        )
+        with self.assertRaises(PatchValidationError):
+            extract_patch_files(path)
+
+    def test_rejects_out_of_allowlist_and_sensitive_paths(self):
+        with self.assertRaises(PatchValidationError):
+            reject_out_of_allowlist([".github/workflows/unsafe.yml"], build_allowlist(self.root))
+
+    def test_rejects_hash_mismatch(self):
+        with self.assertRaises(PatchValidationError):
+            verify_patch_hash(self.valid_patch(), "0" * 64)
+
+    def test_rejects_patch_over_one_mib(self):
+        with self.assertRaises(PatchValidationError):
+            extract_patch_files(self.write_patch("x" * (MAX_PATCH_BYTES + 1)))
+
+    def test_rejects_more_than_fifty_files(self):
+        lines = []
+        for index in range(MAX_FILES + 1):
+            name = f"src/App/File{index}.csproj"
+            lines.extend([
+                f"diff --git a/{name} b/{name}",
+                f"--- a/{name}", f"+++ b/{name}",
+            ])
+        with self.assertRaises(PatchValidationError):
+            extract_patch_files(self.write_patch("\n".join(lines) + "\n"))
+
+
+if __name__ == "__main__":
+    unittest.main()
