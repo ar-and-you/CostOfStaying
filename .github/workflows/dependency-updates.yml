@@ -1,35 +1,30 @@
 name: Tested dependency updates
-
 on:
   workflow_dispatch:
     inputs:
       open_pr:
-        description: Push the isolated branch and open a pull request
+        description: Publish the tested patch as a pull request
         required: true
         default: false
         type: boolean
-
 permissions:
   contents: read
-
 concurrency:
   group: dependency-updates-${{ github.ref }}
   cancel-in-progress: false
-
 jobs:
-  update:
-    name: Apply and test isolated dependency updates
+  update-and-test:
+    name: Prepare and test dependency patch
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
     steps:
-      - name: Check out repository
+      - name: Check out source commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
-          fetch-depth: 0
+          ref: ${{ github.sha }}
+          fetch-depth: 1
           persist-credentials: false
       - name: Set up .NET SDK from root global.json
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -41,15 +36,62 @@ jobs:
           python-version: "3.12"
       - name: Install pinned Ruff
         run: python -m pip install ruff==0.17.6
-      - name: Apply updates, run tests, and optionally open PR
+      - name: Apply dependency updates and run validation
+        run: bash tools/apply_dependency_updates.sh --prepare
+      - name: Build data-only patch and manifest
+        env:
+          SOURCE_COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python3 tools/validate_dependency_patch.py create-artifact \
+            --repo-root . \
+            --patch-out "$RUNNER_TEMP/patch.diff" \
+            --manifest-out "$RUNNER_TEMP/manifest.json" \
+            --run-id "$GITHUB_RUN_ID" \
+            --workflow "$GITHUB_WORKFLOW" \
+            --workflow-ref "$GITHUB_WORKFLOW_REF" \
+            --source-commit "$SOURCE_COMMIT"
+      - name: Upload the single short-lived patch artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dependency-patch-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/patch.diff
+            ${{ runner.temp }}/manifest.json
+          if-no-files-found: error
+          retention-days: 1
+  publish:
+    name: Verify and publish dependency patch
+    needs: update-and-test
+    if: inputs.open_pr == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out trusted source commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Download the exact artifact from this run
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: dependency-patch-${{ github.run_id }}
+          path: ${{ runner.temp }}/dependency-patch
+      - name: Verify patch and open pull request
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_WORKFLOW: ${{ github.workflow }}
+          GITHUB_WORKFLOW_REF: ${{ github.workflow_ref }}
+          GITHUB_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          if [[ "${{ inputs.open_pr }}" == "true" ]]; then
-            bash tools/apply_dependency_updates.sh --apply --dotnet --open-pr
-          else
-            bash tools/apply_dependency_updates.sh --apply --dotnet
-          fi
+          bash tools/apply_dependency_updates.sh \
+            --publish \
+            --patch "$RUNNER_TEMP/dependency-patch/patch.diff" \
+            --manifest "$RUNNER_TEMP/dependency-patch/manifest.json"
