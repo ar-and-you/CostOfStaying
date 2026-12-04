@@ -18,10 +18,12 @@ from simulate import PRESETS, run_match
 
 def wilson_interval(successes, total, z=1.959963984540054):
     """Return a two-sided Wilson score interval for a binomial proportion."""
-    if isinstance(total, bool) or not isinstance(total, int) or total <= 0:
+    if isinstance(total, bool) or not isinstance(total, int):
+        raise TypeError("total must be an integer")
+    if total <= 0:
         raise ValueError("total must be a positive integer")
     if isinstance(successes, bool) or not isinstance(successes, int):
-        raise ValueError("successes must be an integer")
+        raise TypeError("successes must be an integer")
     if successes < 0 or successes > total:
         raise ValueError("successes must be between zero and total")
     if isinstance(z, bool) or not isinstance(z, (int, float)):
