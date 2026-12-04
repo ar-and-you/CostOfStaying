@@ -15,7 +15,7 @@
 
 ## ما يغطيه الكود الآن
 
-Domain يطبق منطقاً خادمياً داخل عملية واحدة ويقبل distance كمدخل caller؛ Core يوفر خدمات/عقوداً للأوامر والجلسات والتحقق. لا يوجد transport أو authentication integration أو rate limiter شبكي أو server deployment. اختبارات الوحدة لا تثبت بروتوكولاً متصلاً.
+Domain يطبق منطقاً خادمياً داخل عملية واحدة ويقبل distance كمدخل caller؛ Core يوفر خدمات/عقوداً للأوامر والجلسات والتحقق. فرع Server Runtime يضيف primitives process-local للـbounded mailbox وresource budgets وframe/decoded-payload guards وtoken-bucket rate limiting وcommand-ingress outcomes وlow-cardinality metrics، لكنه لا يربطها بعد بـtransport أو authentication provider أو match simulation host. لا يوجد protocol adapter أو server deployment. اختبارات الوحدة لا تثبت بروتوكولاً متصلاً.
 
 ## اختبارات مطلوبة قبل Alpha
 

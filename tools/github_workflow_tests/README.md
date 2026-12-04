@@ -6,7 +6,7 @@ Run from the repository root:
 python3 -m unittest discover -s tools/github_workflow_tests -v
 ```
 
-The tests use only the Python standard library. They cover the three tracked workflows and check:
+The tests use only the Python standard library. They cover the four tracked workflows (`ci.yml`, `core-ci.yml`, `docs-governance.yml`, and `server-runtime-ci.yml`) and check:
 
 - explicit top-level `contents: read` permissions;
 - full 40-character commit SHA pins for referenced external Actions;
