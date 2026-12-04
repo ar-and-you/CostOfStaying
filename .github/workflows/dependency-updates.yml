@@ -49,9 +49,6 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/validate_dependency_patch.py create-artifact \
-            --repo-root . \
-            --patch-out "$RUNNER_TEMP/patch.diff" \
-            --manifest-out "$RUNNER_TEMP/manifest.json" \
             --run-id "$GITHUB_RUN_ID" \
             --workflow "$GITHUB_WORKFLOW" \
             --workflow-ref "$GITHUB_WORKFLOW_REF" \
