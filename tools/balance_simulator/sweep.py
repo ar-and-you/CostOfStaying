@@ -7,11 +7,76 @@ This is a DESIGN TOOL — not VERIFIED performance data.
 import argparse
 import csv
 import itertools
+import math
 import pathlib
+import statistics
 import tempfile
 import time
 
+from collections import Counter, defaultdict
+
 from simulate import PRESETS, run_match
+
+
+def wilson_interval(successes, total, z=1.959963984540054):
+    """Return a two-sided Wilson score interval for a binomial proportion."""
+    if total <= 0:
+        raise ValueError("total must be positive")
+    if successes < 0 or successes > total:
+        raise ValueError("successes must be between zero and total")
+
+    proportion = successes / total
+    z_squared = z * z
+    denominator = 1.0 + z_squared / total
+    center = (proportion + z_squared / (2.0 * total)) / denominator
+    margin = (
+        z
+        * math.sqrt(
+            proportion * (1.0 - proportion) / total
+            + z_squared / (4.0 * total * total)
+        )
+        / denominator
+    )
+    return center - margin, center + margin
+
+
+def summarize_rows(rows):
+    """Group sweep observations and calculate descriptive, non-inferential summaries."""
+    grouped = defaultdict(list)
+    for row in rows:
+        key = (row["decay"], row["interval"], row["cooldown"])
+        grouped[key].append(row)
+
+    summaries = {}
+    for key, group in sorted(grouped.items()):
+        durations = [row["duration"] for row in group]
+        summaries[key] = {
+            "runs": len(group),
+            "duration_mean": statistics.fmean(durations),
+            "duration_median": statistics.median(durations),
+            "duration_stdev": statistics.stdev(durations) if len(durations) > 1 else 0.0,
+            "outcome_counts": dict(sorted(Counter(row["outcome"] for row in group).items())),
+        }
+    return summaries
+
+
+def print_summary(summaries):
+    """Print per-configuration duration summaries and outcome-rate intervals."""
+    print("Per-configuration summary (descriptive; 95% Wilson intervals):")
+    for (decay, interval, cooldown), summary in summaries.items():
+        print(
+            f"decay={decay:.2f} interval={interval:.1f} cooldown={cooldown:.1f} "
+            f"n={summary['runs']} duration_mean={summary['duration_mean']:.2f} "
+            f"duration_median={summary['duration_median']:.2f} "
+            f"duration_sample_sd={summary['duration_stdev']:.2f}"
+        )
+        for outcome, count in summary["outcome_counts"].items():
+            low, high = wilson_interval(count, summary["runs"])
+            rate = count / summary["runs"]
+            print(
+                f"  outcome={outcome} count={count} rate={rate:.1%} "
+                f"wilson95=[{low:.1%}, {high:.1%}]"
+            )
 
 
 def main():
@@ -63,12 +128,10 @@ def main():
         w.writeheader()
         w.writerows(rows)
 
-    # Print distribution
-    from collections import Counter
-
     cnt = Counter(r["outcome"] for r in rows)
     print(f"Wrote {len(rows)} rows to {out}")
     print("Outcome distribution:", dict(cnt))
+    print_summary(summarize_rows(rows))
     print("Note: PROPOSED TEST VALUES only — not approved balance.")
 
 
