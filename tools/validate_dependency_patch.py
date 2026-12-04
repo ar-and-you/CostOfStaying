@@ -1,0 +1,329 @@
+#!/usr/bin/env python3
+"""Validate dependency-only unified patches without executing patch content."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path, PurePosixPath
+
+MAX_FILES = 50
+MAX_PATCH_BYTES = 1024 * 1024
+HEADER = re.compile(r"^diff --git a/(\S+) b/(\S+)$")
+SENSITIVE_PARTS = {".git", ".github", ".agents", "docs", "tools", "tests"}
+SENSITIVE_NAMES = {"nuget.config", "nuget.config.user", "nuget.config.local",
+                   "global.json", "packages.config", "project.assets.json"}
+
+
+class PatchValidationError(ValueError):
+    """A patch violated the dependency publication contract."""
+
+
+def fail(message: str) -> None:
+    raise PatchValidationError(message)
+
+
+def safe_path(value: str) -> str:
+    if not value or "\x00" in value or "\\" in value or any(ch.isspace() for ch in value):
+        fail(f"Invalid or ambiguous patch path: {value!r}")
+    if value.startswith("/") or re.match(r"^[A-Za-z]:", value):
+        fail(f"Absolute patch path is forbidden: {value!r}")
+    parts = value.split("/")
+    if any(part in {"", ".", ".."} for part in parts):
+        fail(f"Path traversal or non-canonical path is forbidden: {value!r}")
+    path = PurePosixPath(value)
+    if path.is_absolute() or path.as_posix() != value:
+        fail(f"Non-canonical patch path is forbidden: {value!r}")
+    return value
+
+
+def verify_patch_hash(patch_path: str | Path, expected_sha256: str) -> str:
+    if not re.fullmatch(r"[0-9a-f]{64}", expected_sha256 or ""):
+        fail("Expected patch SHA-256 must be 64 lowercase hexadecimal characters.")
+    data = Path(patch_path).read_bytes()
+    if len(data) > MAX_PATCH_BYTES:
+        fail(f"Patch exceeds the {MAX_PATCH_BYTES}-byte limit.")
+    actual = hashlib.sha256(data).hexdigest()
+    if actual != expected_sha256:
+        fail("Patch SHA-256 does not match the expected value.")
+    return actual
+
+
+def extract_patch_files(patch_path: str | Path) -> list[str]:
+    data = Path(patch_path).read_bytes()
+    if len(data) > MAX_PATCH_BYTES:
+        fail(f"Patch exceeds the {MAX_PATCH_BYTES}-byte limit.")
+    try:
+        lines = data.decode("utf-8").splitlines()
+    except UnicodeDecodeError as exc:
+        raise PatchValidationError("Patch must be valid UTF-8 text.") from exc
+    starts = [i for i, line in enumerate(lines) if line.startswith("diff --git ")]
+    files: list[str] = []
+    for index, start in enumerate(starts):
+        end = starts[index + 1] if index + 1 < len(starts) else len(lines)
+        match = HEADER.fullmatch(lines[start])
+        if not match:
+            fail(f"Malformed or ambiguous diff header: {lines[start]!r}")
+        old_path, new_path = map(safe_path, match.groups())
+        if old_path != new_path:
+            fail(f"Rename or path change is forbidden: {old_path} -> {new_path}")
+        if old_path in files:
+            fail(f"Duplicate path in patch: {old_path}")
+        block = lines[start + 1:end]
+        old_headers = [line[4:].split("\t", 1)[0] for line in block if line.startswith("--- ")]
+        new_headers = [line[4:].split("\t", 1)[0] for line in block if line.startswith("+++ ")]
+        if len(old_headers) != 1 or len(new_headers) != 1:
+            fail(f"Missing or duplicate file path headers for {old_path}.")
+        expected_old = "a/" + old_path
+        expected_new = "b/" + new_path
+        if old_headers[0] not in {expected_old, "/dev/null"}:
+            fail(f"Patch source path does not match diff header for {old_path}.")
+        if new_headers[0] != expected_new:
+            fail(f"Patch destination path does not match diff header for {new_path}.")
+        if old_headers[0] == "/dev/null" and not any(
+            line == "new file mode 100644" for line in block
+        ):
+            fail("New files must be regular 100644 text files.")
+        files.append(old_path)
+    if not files:
+        fail("Patch contains no recognized file changes.")
+    if len(files) > MAX_FILES:
+        fail(f"Patch changes {len(files)} files; maximum is {MAX_FILES}.")
+    return files
+
+
+def reject_binary_files(patch_path: str | Path) -> None:
+    data = Path(patch_path).read_bytes()
+    if b"\x00" in data:
+        fail("Binary patch content is forbidden.")
+    text = data.decode("utf-8", errors="replace")
+    if any(marker in text for marker in ("GIT binary patch", "Binary files ", "literal ", "delta ")):
+        fail("Binary files are not allowed in dependency patches.")
+
+
+def reject_deletes_and_renames(patch_path: str | Path) -> None:
+    for line in Path(patch_path).read_text(encoding="utf-8").splitlines():
+        if line.startswith(("rename from ", "rename to ", "deleted file mode ", "old mode ", "new mode ")):
+            if not line.startswith("new file mode 100644"):
+                fail("Patch deletions, renames, and mode changes are forbidden.")
+        if line == "+++ /dev/null":
+            fail("Patch deletions are forbidden.")
+
+
+def reject_sensitive_paths(files: list[str]) -> None:
+    for value in files:
+        path = PurePosixPath(safe_path(value))
+        parts = {part.lower() for part in path.parts}
+        if parts & SENSITIVE_PARTS:
+            fail(f"Sensitive or non-dependency path is forbidden: {value}")
+        if path.name.lower() in SENSITIVE_NAMES:
+            fail(f"Sensitive configuration or generated file is forbidden: {value}")
+        if path.suffix.lower() in {".sh", ".py", ".yml", ".yaml", ".dll", ".exe", ".so", ".dylib"}:
+            fail(f"Executable, workflow, or script path is forbidden: {value}")
+        if path.suffix.lower() == ".json" and path.name != "packages.lock.json":
+            fail(f"Unrelated JSON file is forbidden: {value}")
+
+
+def run_git(root: Path, *args: str) -> str:
+    result = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+    if result.returncode:
+        fail(f"git {' '.join(args)} failed: {result.stderr.strip()}")
+    return result.stdout
+
+
+def tracked_files(root: Path) -> set[str]:
+    raw = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "-z"], check=True, capture_output=True
+    ).stdout
+    return {item.decode("utf-8") for item in raw.split(b"\0") if item}
+
+
+def lock_enabled(project: Path) -> bool:
+    candidates = [project]
+    for name in ("Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props"):
+        for parent in (project.parent, *project.parent.parents):
+            candidate = parent / name
+            if candidate.is_file():
+                candidates.append(candidate)
+                break
+    for candidate in dict.fromkeys(candidates):
+        try:
+            xml_root = ET.parse(candidate).getroot()
+        except (ET.ParseError, OSError) as exc:
+            fail(f"Cannot safely inspect MSBuild file {candidate}: {exc}")
+        for group in xml_root.findall(".//PropertyGroup"):
+            if group.get("Condition") is not None:
+                continue
+            for prop in group.findall("RestorePackagesWithLockFile"):
+                if prop.get("Condition") is None and (prop.text or "").strip().lower() == "true":
+                    return True
+    return False
+
+
+def build_allowlist(repo_root: str | Path) -> set[str]:
+    root = Path(repo_root).resolve()
+    tracked = tracked_files(root)
+    allowed = set()
+    for name in tracked:
+        path = PurePosixPath(name)
+        parts = {part.lower() for part in path.parts}
+        if parts & SENSITIVE_PARTS:
+            continue
+        if path.suffix.lower() == ".csproj" or path.name == "Directory.Packages.props":
+            allowed.add(name)
+    for project_name in sorted(name for name in tracked if name.lower().endswith(".csproj")):
+        project = root / project_name
+        if not project.is_file() or not lock_enabled(project):
+            continue
+        expected = (PurePosixPath(project_name).parent / "packages.lock.json").as_posix()
+        expected_path = root / expected
+        # Existing lock files must already be tracked. A missing expected lock file
+        # may be created, but an untracked existing file is never admitted.
+        if expected in tracked or not expected_path.exists():
+            allowed.add(expected)
+    return allowed
+
+
+def reject_out_of_allowlist(files: list[str], allowlist: set[str]) -> None:
+    for value in files:
+        path = safe_path(value)
+        if path not in allowlist:
+            fail(f"Path is outside the trusted dependency allowlist: {path}")
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def changed_paths(root: Path) -> list[str]:
+    tracked = run_git(root, "diff", "--name-only", "-z", "HEAD").split("\0")
+    untracked = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "--others", "--exclude-standard", "-z"],
+        check=True, capture_output=True,
+    ).stdout.decode("utf-8").split("\0")
+    return sorted({item for item in tracked + untracked if item})
+
+
+def create_artifact(repo_root: str | Path, patch_out: str | Path, manifest_out: str | Path,
+                    run_id: str, workflow: str, workflow_ref: str, source_commit: str) -> dict:
+    root = Path(repo_root).resolve()
+    changed = changed_paths(root)
+    if not changed:
+        fail("No dependency changes were produced.")
+    allowlist = build_allowlist(root)
+    reject_sensitive_paths(changed)
+    reject_out_of_allowlist(changed, allowlist)
+    subprocess.run(["git", "-C", str(root), "add", "--", *changed], check=True)
+    patch = subprocess.run(
+        ["git", "-C", str(root), "diff", "--cached", "--binary", "--no-renames"],
+        check=True, capture_output=True,
+    ).stdout
+    Path(patch_out).write_bytes(patch)
+    reject_binary_files(patch_out)
+    reject_deletes_and_renames(patch_out)
+    files = extract_patch_files(patch_out)
+    reject_sensitive_paths(files)
+    reject_out_of_allowlist(files, allowlist)
+    entries = []
+    total = 0
+    for name in files:
+        target = root / name
+        if not target.is_file() or target.is_symlink():
+            fail(f"Changed file is missing or not a regular file: {name}")
+        size = target.stat().st_size
+        total += size
+        entries.append({"path": name, "size": size, "sha256": sha256_file(target)})
+    if total > MAX_PATCH_BYTES:
+        fail(f"Updated files exceed the {MAX_PATCH_BYTES}-byte total size limit.")
+    manifest = {
+        "run_id": str(run_id), "workflow": workflow, "workflow_ref": workflow_ref,
+        "source_commit": source_commit, "artifact_name": f"dependency-patch-{run_id}",
+        "files": entries, "patch_sha256": hashlib.sha256(patch).hexdigest(),
+        "patch_size": len(patch),
+    }
+    Path(manifest_out).write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return manifest
+
+
+def validate_manifest(manifest_path: str | Path, patch_path: str | Path,
+                      repo_root: str | Path, run_id: str, workflow: str,
+                      workflow_ref: str, source_commit: str) -> tuple[list[str], dict]:
+    try:
+        manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise PatchValidationError(f"Manifest is missing or invalid JSON: {exc}") from exc
+    expected = {
+        "run_id": str(run_id), "workflow": workflow, "workflow_ref": workflow_ref,
+        "source_commit": source_commit, "artifact_name": f"dependency-patch-{run_id}",
+    }
+    for key, value in expected.items():
+        if manifest.get(key) != value:
+            fail(f"Manifest {key} does not match trusted GitHub run context.")
+    verify_patch_hash(patch_path, manifest.get("patch_sha256", ""))
+    patch_size = Path(patch_path).stat().st_size
+    if manifest.get("patch_size") != patch_size:
+        fail("Manifest patch size does not match the downloaded patch.")
+    reject_binary_files(patch_path)
+    reject_deletes_and_renames(patch_path)
+    files = extract_patch_files(patch_path)
+    reject_sensitive_paths(files)
+    reject_out_of_allowlist(files, build_allowlist(repo_root))
+    declared = manifest.get("files")
+    if not isinstance(declared, list) or any(not isinstance(item, dict) for item in declared):
+        fail("Manifest files must be a list of file records.")
+    paths = [item.get("path") for item in declared]
+    if len(paths) != len(files) or sorted(paths) != sorted(files):
+        fail("Manifest file list does not exactly match patch paths.")
+    for item in declared:
+        if not isinstance(item.get("size"), int) or item["size"] < 0:
+            fail("Manifest contains an invalid file size.")
+        if not re.fullmatch(r"[0-9a-f]{64}", item.get("sha256", "")):
+            fail("Manifest contains an invalid file SHA-256.")
+    if sum(item["size"] for item in declared) > MAX_PATCH_BYTES:
+        fail("Manifest file sizes exceed the total size limit.")
+    return files, manifest
+
+
+def verify_applied_files(repo_root: str | Path, files: list[str], manifest: dict) -> None:
+    root = Path(repo_root).resolve()
+    entries = {item["path"]: item for item in manifest["files"]}
+    for name in files:
+        target = root / name
+        if not target.is_file() or target.is_symlink():
+            fail(f"Applied file is missing or not regular: {name}")
+        if target.stat().st_size != entries[name]["size"]:
+            fail(f"Applied file size does not match manifest: {name}")
+        if sha256_file(target) != entries[name]["sha256"]:
+            fail(f"Applied file SHA-256 does not match manifest: {name}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    create = sub.add_parser("create-artifact")
+    for arg in ("repo-root", "patch-out", "manifest-out", "run-id", "workflow",
+                "workflow-ref", "source-commit"):
+        create.add_argument("--" + arg, required=True)
+    args = parser.parse_args()
+    try:
+        manifest = create_artifact(
+            args.repo_root, args.patch_out, args.manifest_out, args.run_id,
+            args.workflow, args.workflow_ref, args.source_commit,
+        )
+        print(f"Created data-only patch manifest for {len(manifest['files'])} files.")
+    except (PatchValidationError, OSError) as exc:
+        print(f"Dependency patch validation failed: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
