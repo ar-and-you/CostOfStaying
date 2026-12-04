@@ -6,9 +6,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from validate_dependency_patch import (
-    MAX_FILES, MAX_PATCH_BYTES, PatchValidationError, build_allowlist,
-    extract_patch_files, reject_binary_files, reject_deletes_and_renames,
-    reject_out_of_allowlist, verify_patch_hash,
+    MAX_FILES,
+    MAX_PATCH_BYTES,
+    PatchValidationError,
+    build_allowlist,
+    extract_patch_files,
+    reject_binary_files,
+    reject_deletes_and_renames,
+    reject_out_of_allowlist,
+    verify_patch_hash,
 )
 
 
@@ -17,16 +23,32 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)
-        subprocess.run(["git", "-C", str(self.root), "config", "user.email", "test@example.invalid"], check=True)
-        subprocess.run(["git", "-C", str(self.root), "config", "user.name", "Test"], check=True)
+        subprocess.run(
+            [
+                "git",
+                "-C",
+                str(self.root),
+                "config",
+                "user.email",
+                "test@example.invalid",
+            ],
+            check=True,
+        )
+        subprocess.run(
+            ["git", "-C", str(self.root), "config", "user.name", "Test"], check=True
+        )
         (self.root / "src/App").mkdir(parents=True)
         (self.root / "src/App/App.csproj").write_text(
             "<Project><PropertyGroup><RestorePackagesWithLockFile>true</RestorePackagesWithLockFile></PropertyGroup></Project>",
             encoding="utf-8",
         )
-        (self.root / "Directory.Packages.props").write_text("<Project />", encoding="utf-8")
+        (self.root / "Directory.Packages.props").write_text(
+            "<Project />", encoding="utf-8"
+        )
         subprocess.run(["git", "-C", str(self.root), "add", "."], check=True)
-        subprocess.run(["git", "-C", str(self.root), "commit", "-qm", "base"], check=True)
+        subprocess.run(
+            ["git", "-C", str(self.root), "commit", "-qm", "base"], check=True
+        )
 
     def tearDown(self):
         self.temp.cleanup()
@@ -57,13 +79,18 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         nested = self.root / "src/App/nested"
         nested.mkdir()
         (nested / "packages.lock.json").write_text("{}", encoding="utf-8")
-        self.assertNotIn("src/App/nested/packages.lock.json", build_allowlist(self.root))
+        self.assertNotIn(
+            "src/App/nested/packages.lock.json", build_allowlist(self.root)
+        )
 
     def test_lock_file_is_rejected_when_disabled(self):
         (self.root / "src/App/App.csproj").write_text("<Project />", encoding="utf-8")
         lock = self.root / "src/App/packages.lock.json"
         lock.write_text("{}", encoding="utf-8")
-        subprocess.run(["git", "-C", str(self.root), "add", "src/App/App.csproj", str(lock)], check=True)
+        subprocess.run(
+            ["git", "-C", str(self.root), "add", "src/App/App.csproj", str(lock)],
+            check=True,
+        )
         self.assertNotIn("src/App/packages.lock.json", build_allowlist(self.root))
 
     def test_lock_file_in_unexpected_directory_is_rejected(self):
@@ -85,13 +112,18 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         (self.root / "src/App/App.csproj").write_text(
             '<Project><PropertyGroup Condition="Release">'
             "<RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>"
-            "</PropertyGroup></Project>", encoding="utf-8",
+            "</PropertyGroup></Project>",
+            encoding="utf-8",
         )
-        subprocess.run(["git", "-C", str(self.root), "add", "src/App/App.csproj"], check=True)
+        subprocess.run(
+            ["git", "-C", str(self.root), "add", "src/App/App.csproj"], check=True
+        )
         self.assertNotIn("src/App/packages.lock.json", build_allowlist(self.root))
 
     def test_rejects_binary_patch(self):
-        path = self.write_patch("diff --git a/src/App/App.csproj b/src/App/App.csproj\nGIT binary patch\n")
+        path = self.write_patch(
+            "diff --git a/src/App/App.csproj b/src/App/App.csproj\nGIT binary patch\n"
+        )
         with self.assertRaises(PatchValidationError):
             reject_binary_files(path)
 
@@ -120,7 +152,12 @@ class DependencyPatchValidatorTests(unittest.TestCase):
             extract_patch_files(path)
 
     def test_rejects_absolute_ambiguous_and_whitespace_paths(self):
-        for name in ("/tmp/escape.csproj", "src//App.csproj", "src/./App.csproj", "src/App File.csproj"):
+        for name in (
+            "/tmp/escape.csproj",
+            "src//App.csproj",
+            "src/./App.csproj",
+            "src/App File.csproj",
+        ): 
             with self.subTest(name=name):
                 path = self.write_patch(f"diff --git a/{name} b/{name}\n")
                 with self.assertRaises(PatchValidationError):
@@ -142,7 +179,9 @@ class DependencyPatchValidatorTests(unittest.TestCase):
 
     def test_rejects_out_of_allowlist_and_sensitive_paths(self):
         with self.assertRaises(PatchValidationError):
-            reject_out_of_allowlist([".github/workflows/unsafe.yml"], build_allowlist(self.root))
+            reject_out_of_allowlist(
+                [".github/workflows/unsafe.yml"], build_allowlist(self.root)
+            )
 
     def test_rejects_hash_mismatch(self):
         with self.assertRaises(PatchValidationError):
@@ -156,10 +195,13 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         lines = []
         for index in range(MAX_FILES + 1):
             name = f"src/App/File{index}.csproj"
-            lines.extend([
-                f"diff --git a/{name} b/{name}",
-                f"--- a/{name}", f"+++ b/{name}",
-            ])
+            lines.extend(
+                [
+                    f"diff --git a/{name} b/{name}",
+                    f"--- a/{name}",
+                    f"+++ b/{name}",
+                ]
+            )
         with self.assertRaises(PatchValidationError):
             extract_patch_files(self.write_patch("\n".join(lines) + "\n"))
 
