@@ -52,6 +52,7 @@
 - [حدود Domain وCore والحالة الفعلية](architecture/DOMAIN_CORE.md)
 - [معمارية البيانات](architecture/DATA_ARCHITECTURE.md)
 - [معمارية الشبكة المقترحة](architecture/NETWORK_ARCHITECTURE.md)
+- [عقد حد تشغيل الخادم — مواصفة مقترحة](architecture/HOST_RUNTIME_BOUNDARY.md) — Host/Transport/Match mailbox وingress وcleanup وresource budgets وبوابات التحقق؛ لا يعتمد مزوداً أو سياسة reconnect.
 - [الخلفية والاستضافة](architecture/BACKEND_AND_HOSTING.md)
 - [معمارية النشر](architecture/DEPLOYMENT_ARCHITECTURE.md)
 - [تخطيط المستودع — مسودة غير ملزمة](architecture/REPO_LAYOUT.md)
