@@ -32,8 +32,7 @@ def wilson_interval(successes, total, z=1.959963984540054):
     margin = (
         z
         * math.sqrt(
-            proportion * (1.0 - proportion) / total
-            + z_squared / (4.0 * total * total)
+            proportion * (1.0 - proportion) / total + z_squared / (4.0 * total * total)
         )
         / denominator
     )
