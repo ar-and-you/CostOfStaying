@@ -2,7 +2,7 @@ name: Security & Workflow Hardening
 
 on:
   push:
-    branches: [main]
+    branches: [main, security/history-scan-validation]
   pull_request:
   schedule:
     - cron: "13 4 * * 1"
