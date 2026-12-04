@@ -238,3 +238,14 @@ Specific coverage observations from test names and implementations:
 - The tree contains no Unity test project, Android build tests, live transport integration tests, persistence/restart integration suite, or C#↔Python parity suite. Python `test_parity.py` remains Python-only. Automated playtest tools are not human evidence.
 
 This inventory is characterization only. It creates no new product/architecture contract and does not authorize API, time, retention, gameplay, or cross-language behavior changes.
+### Domain integration overlap — explicit review note
+
+PRs #56 and #57 are competing integration candidates, not independent changes to merge in sequence. Both modify `Match.cs` and overlapping Domain tests. PR #56 states that it carries deterministic collapse IDs and event-accurate simulation forward from earlier proposals #50/#55, and adds a persistent simulation cursor driven by the monotonic clock. PR #57 explicitly integrates the earlier #43/#44/#45 work (deterministic IDs, event-boundary tick processing, and bounded transfer idempotency) into one fresh-main branch. PR #57 therefore overlaps #56 on event-time/tick behavior and deterministic IDs, while adding the D-04 retention-window semantics. Do not merge both; choose/rework one integration path only after D-03/D-04/D-06/D-07 owner decisions and a combined review.
+
+### Plan-PR maintenance and fresh CI
+
+- Plan refresh commit: `1583e4a34607f37df76f386fda66550669cf0696`.
+- Source/test inventory commit: `aae5cb2a716aa4746fba1c2be53bc7a046448fc1`.
+- PR #51 now points to head `aae5cb2a716aa4746fba1c2be53bc7a046448fc1`, base `a995151ccc4b45b50ce6897b012c436bbcf7229f`; GitHub reports `mergeable=true`, still OPEN and non-Draft.
+- On this new head, Documentation Governance run `47377403922` completed successfully. Domain/Python `47377403864`, Core `47377403861`, Security and maintenance research `47377403817`, and Security & Workflow Hardening `47377403937` were still in progress at the last read. No all-green claim is made for this updated head.
+
