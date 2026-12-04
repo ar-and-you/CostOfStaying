@@ -167,7 +167,7 @@ namespace CostOfStaying.Domain
 
                         double decay = player.TotalDecayPerSecond;
                         if (decay > 0 && player.Vitality > epsilon)
-                            next = Math.Min(next, cursor + player.Vitality / decay);
+                            next = Math.Min(next, cursor + (player.Vitality / decay));
                     }
 
                     if (State == MatchState.VoteOpen && VoteDeadlineSeconds.HasValue &&

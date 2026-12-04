@@ -258,8 +258,9 @@ namespace CostOfStaying.Domain.Tests
             }
 
             Assert.That(match.ProcessedRequestIds.Count, Is.EqualTo(2));
-            var exposedKeys = (System.Collections.Generic.ICollection<string>)match.ProcessedRequestIds;
-            Assert.Throws<NotSupportedException>(() => exposedKeys.Add("forged-key"));
+            ICollection<string>? exposedKeys = match.ProcessedRequestIds as ICollection<string>;
+            Assert.That(exposedKeys, Is.Not.Null);
+            Assert.Throws<NotSupportedException>(() => exposedKeys!.Add("forged-key"));
             Assert.That(match.ProcessedRequestIds.Count, Is.EqualTo(2));
 
             match.Players[a].Debuffs.Add(new Debuff("replayed", 0.01, 30, true));
