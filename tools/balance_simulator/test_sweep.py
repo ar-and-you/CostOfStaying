@@ -14,7 +14,14 @@ class SweepStatisticsTests(unittest.TestCase):
         self.assertGreaterEqual(high, 0.7)
 
     def test_wilson_interval_rejects_invalid_counts(self):
-        for successes, total in ((0, 0), (4, 3), (-1, 3), (1.5, 3), (True, 3), (1, True)):
+        for successes, total in (
+            (0, 0),
+            (4, 3),
+            (-1, 3),
+            (1.5, 3),
+            (True, 3),
+            (1, True),
+        ):
             with self.subTest(successes=successes, total=total):
                 with self.assertRaises(ValueError):
                     wilson_interval(successes, total)
