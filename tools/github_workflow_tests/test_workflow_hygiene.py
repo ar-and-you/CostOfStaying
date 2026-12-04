@@ -180,7 +180,6 @@ class WorkflowHygieneTests(unittest.TestCase):
         self.assertIn("GITLEAKS_SHA256", history)
         self.assertIn('GITLEAKS_VERSION: "8.30.1"', history)
 
-
     def test_dependency_update_workflow_jobs_declare_permissions_explicitly(self):
         workflow = next(
             path for path in self.files if path.name == "dependency-updates.yml"
@@ -254,7 +253,9 @@ class WorkflowHygieneTests(unittest.TestCase):
         self.assertNotIn("bash $RUNNER_TEMP", section)
         self.assertNotIn("git merge", section)
         self.assertNotIn("gh pr merge", section)
-        script = (ROOT / "tools" / "apply_dependency_updates.sh").read_text(encoding="utf-8")
+        script = (ROOT / "tools" / "apply_dependency_updates.sh").read_text(
+            encoding="utf-8"
+        )
         self.assertIn("git apply --check", script)
         self.assertIn("validate_manifest", script)
         self.assertIn("gh pr create", script)
