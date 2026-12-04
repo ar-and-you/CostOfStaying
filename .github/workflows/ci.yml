@@ -51,13 +51,16 @@ jobs:
       - name: Run balance sweep statistics tests
         run: python3 tools/balance_simulator/test_sweep.py
 
-      - name: Generate exploratory balance sweep
+      - name: Generate exploratory balance sweeps for all presets
         run: |
+          set -euo pipefail
           mkdir -p artifacts/balance-sweep
-          python3 tools/balance_simulator/sweep.py \
-            --preset default \
-            --runs 10 \
-            --output artifacts/balance-sweep/default.csv
+          for preset in default fast-decay slow-decay; do
+            python3 tools/balance_simulator/sweep.py \
+              --preset "$preset" \
+              --runs 10 \
+              --output "artifacts/balance-sweep/$preset.csv"
+          done
 
       - name: Upload exploratory balance sweep
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
