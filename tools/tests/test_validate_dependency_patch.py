@@ -1,3 +1,4 @@
+import os
 import subprocess
 import sys
 import tempfile
@@ -22,6 +23,8 @@ class DependencyPatchValidatorTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
+        self.previous_cwd = Path.cwd()
+        os.chdir(self.root)
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)
         subprocess.run(
             [
@@ -51,6 +54,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         )
 
     def tearDown(self):
+        os.chdir(self.previous_cwd)
         self.temp.cleanup()
 
     def write_patch(self, text):
@@ -72,7 +76,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
             ["git", "-C", str(self.root), "add", "tests/App.Tests/App.Tests.csproj"],
             check=True,
         )
-        allow = build_allowlist(self.root)
+        allow = build_allowlist()
         self.assertIn("src/App/App.csproj", allow)
         self.assertIn("Directory.Packages.props", allow)
         self.assertIn("tests/App.Tests/App.Tests.csproj", allow)
@@ -81,14 +85,14 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         lock = self.root / "src/App/packages.lock.json"
         lock.write_text("{}", encoding="utf-8")
         subprocess.run(["git", "-C", str(self.root), "add", str(lock)], check=True)
-        self.assertIn("src/App/packages.lock.json", build_allowlist(self.root))
+        self.assertIn("src/App/packages.lock.json", build_allowlist())
 
     def test_untracked_lock_file_outside_expected_project_path_is_rejected(self):
         nested = self.root / "src/App/nested"
         nested.mkdir()
         (nested / "packages.lock.json").write_text("{}", encoding="utf-8")
         self.assertNotIn(
-            "src/App/nested/packages.lock.json", build_allowlist(self.root)
+            "src/App/nested/packages.lock.json", build_allowlist()
         )
 
     def test_lock_file_is_rejected_when_disabled(self):
@@ -99,22 +103,22 @@ class DependencyPatchValidatorTests(unittest.TestCase):
             ["git", "-C", str(self.root), "add", "src/App/App.csproj", str(lock)],
             check=True,
         )
-        self.assertNotIn("src/App/packages.lock.json", build_allowlist(self.root))
+        self.assertNotIn("src/App/packages.lock.json", build_allowlist())
 
     def test_lock_file_in_unexpected_directory_is_rejected(self):
         (self.root / "src/Other").mkdir()
         lock = self.root / "src/Other/packages.lock.json"
         lock.write_text("{}", encoding="utf-8")
         subprocess.run(["git", "-C", str(self.root), "add", str(lock)], check=True)
-        self.assertNotIn("src/Other/packages.lock.json", build_allowlist(self.root))
+        self.assertNotIn("src/Other/packages.lock.json", build_allowlist())
 
     def test_missing_expected_lock_file_is_allowed_when_enabled(self):
-        self.assertIn("src/App/packages.lock.json", build_allowlist(self.root))
+        self.assertIn("src/App/packages.lock.json", build_allowlist())
 
     def test_generated_expected_lock_file_is_allowed_before_staging(self):
         lock = self.root / "src/App/packages.lock.json"
         lock.write_text('{"version":1}', encoding="utf-8")
-        self.assertIn("src/App/packages.lock.json", build_allowlist(self.root))
+        self.assertIn("src/App/packages.lock.json", build_allowlist())
 
     def test_directory_build_props_can_enable_expected_lock_file(self):
         props = self.root / "Directory.Build.props"
@@ -127,7 +131,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         subprocess.run(
             ["git", "-C", str(self.root), "add", "Directory.Build.props"], check=True
         )
-        self.assertIn("src/App/packages.lock.json", build_allowlist(self.root))
+        self.assertIn("src/App/packages.lock.json", build_allowlist())
 
     def test_conditional_lock_setting_is_not_trusted(self):
         (self.root / "src/App/App.csproj").write_text(
@@ -139,7 +143,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         subprocess.run(
             ["git", "-C", str(self.root), "add", "src/App/App.csproj"], check=True
         )
-        self.assertNotIn("src/App/packages.lock.json", build_allowlist(self.root))
+        self.assertNotIn("src/App/packages.lock.json", build_allowlist())
 
     def test_rejects_binary_patch(self):
         path = self.write_patch(
@@ -201,7 +205,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
     def test_rejects_out_of_allowlist_and_sensitive_paths(self):
         with self.assertRaises(PatchValidationError):
             reject_out_of_allowlist(
-                [".github/workflows/unsafe.yml"], build_allowlist(self.root)
+                [".github/workflows/unsafe.yml"], build_allowlist()
             )
 
     def test_rejects_hash_mismatch(self):
