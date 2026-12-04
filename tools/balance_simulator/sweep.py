@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Parametric sweep over decay rates / intervals. Outputs CSV for analysis.
 This is a DESIGN TOOL — not VERIFIED performance data.
