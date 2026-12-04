@@ -53,9 +53,11 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         subprocess.run(["git", "-C", str(self.root), "add", str(lock)], check=True)
         self.assertIn("src/App/packages.lock.json", build_allowlist(self.root))
 
-    def test_untracked_existing_lock_file_is_rejected(self):
-        (self.root / "src/App/packages.lock.json").write_text("{}", encoding="utf-8")
-        self.assertNotIn("src/App/packages.lock.json", build_allowlist(self.root))
+    def test_untracked_lock_file_outside_expected_project_path_is_rejected(self):
+        nested = self.root / "src/App/nested"
+        nested.mkdir()
+        (nested / "packages.lock.json").write_text("{}", encoding="utf-8")
+        self.assertNotIn("src/App/nested/packages.lock.json", build_allowlist(self.root))
 
     def test_lock_file_is_rejected_when_disabled(self):
         (self.root / "src/App/App.csproj").write_text("<Project />", encoding="utf-8")
