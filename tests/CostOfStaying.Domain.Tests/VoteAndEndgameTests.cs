@@ -236,5 +236,59 @@ namespace CostOfStaying.Domain.Tests
             Assert.That(match.Outcome, Is.EqualTo(MatchOutcome.Draw));
             Assert.That(match.WinnerId, Is.Null);
         }
+
+        [Test]
+        public void Long_Tick_Closes_Vote_At_Exact_Deadline_And_Continues()
+        {
+            var (match, clock, ids) = CreateFourPlayerMatch();
+            match.Players[ids[3]].Vitality = 0;
+            clock.Advance(1);
+            match.Tick(1);
+
+            Assert.That(match.State, Is.EqualTo(MatchState.VoteOpen));
+            Assert.That(match.VoteOpenedAtSeconds, Is.EqualTo(0).Within(1e-9));
+            match.CastVote(ids[0], VoteChoice.Yes);
+            match.CastVote(ids[1], VoteChoice.No);
+
+            clock.Advance(30);
+            match.Tick(30);
+
+            Assert.That(match.State, Is.EqualTo(MatchState.Running));
+            var voteClosed = match.Events.Find(e => e.Kind == DomainEventKind.VoteClosed);
+            Assert.That(voteClosed, Is.Not.Null);
+            Assert.That(voteClosed!.AtSeconds, Is.EqualTo(20).Within(1e-9));
+        }
+
+        [Test]
+        public void Long_Tick_Stops_At_Match_Time_Limit_Without_Later_Collapses()
+        {
+            var clock = new ManualClock(0);
+            var config = new MatchConfig
+            {
+                PlayerCount = 1,
+                StartingVitality = 100,
+                BaseDecayPerSecond = 0.01,
+                CollapseDecayIncreasePerSecond = 0.01,
+                CollapseIntervalSeconds = 2,
+                CollapseIntervalThreeAliveSeconds = 2,
+                DebuffDurationSeconds = 30,
+                DebuffDecayBonusPerSecond = 0.01,
+                MatchTimeLimitSeconds = 5
+            };
+            var match = new Match(Guid.NewGuid(), config, clock);
+            var playerId = Guid.NewGuid();
+            match.AddPlayer(playerId);
+            match.Start();
+
+            clock.Advance(10);
+            match.Tick(10);
+
+            Assert.That(match.Outcome, Is.EqualTo(MatchOutcome.TimeLimit));
+            var ended = match.Events.Find(e => e.Kind == DomainEventKind.MatchEnded);
+            Assert.That(ended, Is.Not.Null);
+            Assert.That(ended!.AtSeconds, Is.EqualTo(5).Within(1e-9));
+            var collapses = match.Events.FindAll(e => e.Kind == DomainEventKind.CollapseApplied);
+            Assert.That(collapses.ConvertAll(e => e.AtSeconds), Is.EqualTo(new[] { 2.0, 4.0 }));
+        }
     }
 }
