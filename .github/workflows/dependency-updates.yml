@@ -20,6 +20,11 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Require main branch dispatch
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Dependency updates must be dispatched from main."
+          exit 1
       - name: Check out source commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
