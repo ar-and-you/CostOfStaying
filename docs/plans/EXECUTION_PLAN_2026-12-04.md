@@ -192,7 +192,7 @@ This section supersedes stale PR/check snapshots above only where it names a new
 ### Live baseline
 
 - `main` remains at `a995151ccc4b45b50ce6897b012c436bbcf7229f` during this audit. This execution plan is still carried by open PR #51 and is not yet present on `main`.
-- The repository API reports push/admin capability for the connected account, but this audit did not write to `main`. A fresh read of branch metadata returned `protected=false` and an empty ruleset list, while the protection endpoint returned 403. This conflicts with the recorded 2026-12-01 direct-push rejection requiring 3/3 checks. Effective protection is therefore `UNKNOWN / SETTINGS_UNVERIFIED`; retain branch + PR policy and do not attempt a direct push or alter settings.
+- The current repository metadata read reports `permissions.push=true` and `permissions.admin=true`, while an earlier repository note records `admin=false`; the branch metadata read returned `protected=false` and an empty ruleset list, but the branch-protection endpoint returned 403. This permission/settings evidence is internally inconsistent and cannot establish effective branch protection. It also conflicts with the recorded 2026-12-01 direct-push rejection requiring 3/3 checks. Treat enforcement as `UNKNOWN / SETTINGS_UNVERIFIED`; retain branch + PR policy, do not attempt a direct push, and do not alter settings. Branch writes on a work branch are confirmed by the commits in this PR; repository-settings authority is not confirmed.
 - No local checkout, .NET command, Python command, Ruff command, or docs audit was run in this execution environment. Remote Actions evidence below is not represented as local execution.
 
 ### Active PR and exact-head status
@@ -249,3 +249,8 @@ PRs #56 and #57 are competing integration candidates, not independent changes to
 - PR #51 now points to head `aae5cb2a716aa4746fba1c2be53bc7a046448fc1`, base `a995151ccc4b45b50ce6897b012c436bbcf7229f`; GitHub reports `mergeable=true`, still OPEN and non-Draft.
 - On this new head, Documentation Governance run `47377403922` completed successfully. Domain/Python `47377403864`, Core `47377403861`, Security and maintenance research `47377403817`, and Security & Workflow Hardening `47377403937` were still in progress at the last read. No all-green claim is made for this updated head.
 
+
+
+### Permission-scope clarification
+
+The repository metadata response and older readiness note disagree about the connected identity's `admin` flag. The successful branch/file commits in PR #51 prove write access to a work branch, not permission to change branch protection, secrets, security settings, or other administrative controls. The protection endpoint remains unreadable (403), so no such setting was changed and the active PR-only policy remains in force.
