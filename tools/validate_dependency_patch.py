@@ -57,9 +57,7 @@ def safe_repo_path(root: Path, relative: str) -> Path:
     safe_path(relative)
     resolved_root = root.resolve()
     candidate = (resolved_root / PurePosixPath(relative)).resolve()
-    try:
-        candidate.relative_to(resolved_root)
-    except ValueError:
+    if not candidate.is_relative_to(resolved_root):
         fail(f"Path escapes the trusted repository root: {relative}")
     return candidate
 
@@ -306,7 +304,7 @@ def create_artifact(
     changed = changed_paths()
     if not changed:
         fail("No dependency changes were produced.")
-    allowlist = build_allowlist(root)
+    allowlist = build_allowlist()
     reject_sensitive_paths(changed)
     reject_out_of_allowlist(changed, allowlist)
     subprocess.run(["git", "add", "--", *changed], check=True)
@@ -357,7 +355,6 @@ def validate_manifest(
     temp_dir = Path(tempfile.gettempdir()).resolve() / "dependency-patch"
     manifest_path = temp_dir / "manifest.json"
     patch_path = temp_dir / "patch.diff"
-    root = Path.cwd().resolve()
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
