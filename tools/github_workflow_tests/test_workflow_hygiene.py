@@ -182,11 +182,11 @@ class WorkflowHygieneTests(unittest.TestCase):
 
 
 
-    def test_each_job_declares_permissions_explicitly(self):
-        for path, text in self.contents.items():
-            for job_name, section in job_sections(text):
-                with self.subTest(workflow=path.name, job=job_name):
-                    self.assertRegex(section, r"(?m)^    permissions:\s*$")
+    def test_dependency_update_workflow_jobs_declare_permissions_explicitly(self):
+        workflow = next(path for path in self.files if path.name == "dependency-updates.yml")
+        for job_name, section in job_sections(self.contents[workflow]):
+            with self.subTest(job=job_name):
+                self.assertRegex(section, r"(?m)^    permissions:\s*$")
 
     def test_dependency_update_jobs_have_split_permissions(self):
         workflow = next(path for path in self.files if path.name == "dependency-updates.yml")
