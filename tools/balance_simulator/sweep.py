@@ -12,7 +12,6 @@ import pathlib
 import statistics
 import tempfile
 import time
-
 from collections import Counter, defaultdict
 
 from simulate import PRESETS, run_match
