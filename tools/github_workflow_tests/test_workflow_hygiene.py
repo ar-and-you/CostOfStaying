@@ -5,6 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW_DIR = ROOT / ".github" / "workflows"
 EXPECTED_WORKFLOWS = {
+    "branch-policy.yml",
     "ci.yml",
     "core-ci.yml",
     "dependency-inventory.yml",
@@ -129,9 +130,12 @@ class WorkflowHygieneTests(unittest.TestCase):
                             r"(?m)^\s+persist-credentials:\s*false\s*$",
                             "Every checkout step must disable persisted credentials.",
                         )
-                self.assertGreater(
-                    checkout_count, 0, "Expected an explicit checkout step."
-                )
+                if path.name in ACTION_FREE_WORKFLOWS:
+                    self.assertEqual(checkout_count, 0, "Action-free workflows must not add an unnecessary checkout.")
+                else:
+                    self.assertGreater(
+                        checkout_count, 0, "Expected an explicit checkout step."
+                    )
 
     def test_untrusted_privileged_triggers_are_not_introduced_silently(self):
         for path, text in self.contents.items():
