@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Parametric sweep over decay rates / intervals. Outputs CSV for analysis.
 This is a DESIGN TOOL — not VERIFIED performance data.
@@ -7,11 +6,116 @@ This is a DESIGN TOOL — not VERIFIED performance data.
 import argparse
 import csv
 import itertools
+import math
 import pathlib
+import statistics
 import tempfile
 import time
+from collections import Counter, defaultdict
 
 from simulate import PRESETS, run_match
+
+
+def wilson_interval(successes, total, z=1.959963984540054):
+    """Return a two-sided Wilson score interval for a binomial proportion."""
+    if isinstance(total, bool) or not isinstance(total, int):
+        raise TypeError("total must be an integer")
+    if total <= 0:
+        raise ValueError("total must be a positive integer")
+    if isinstance(successes, bool) or not isinstance(successes, int):
+        raise TypeError("successes must be an integer")
+    if successes < 0 or successes > total:
+        raise ValueError("successes must be between zero and total")
+    if isinstance(z, bool) or not isinstance(z, (int, float)):
+        raise TypeError("z must be numeric")
+    if not math.isfinite(z) or z < 0:
+        raise ValueError("z must be a finite non-negative number")
+
+    proportion = successes / total
+    z_squared = z * z
+    denominator = 1.0 + z_squared / total
+    center = (proportion + z_squared / (2.0 * total)) / denominator
+    margin = (
+        z
+        * math.sqrt(
+            proportion * (1.0 - proportion) / total + z_squared / (4.0 * total * total)
+        )
+        / denominator
+    )
+    return center - margin, center + margin
+
+
+def summarize_rows(rows):
+    """Group sweep observations and calculate descriptive, non-inferential summaries."""
+    grouped = defaultdict(list)
+    for row in rows:
+        key = (row["decay"], row["interval"], row["cooldown"])
+        grouped[key].append(row)
+
+    summaries = {}
+    for key, group in sorted(grouped.items()):
+        durations = [row["duration"] for row in group]
+        summaries[key] = {
+            "runs": len(group),
+            "duration_mean": statistics.fmean(durations),
+            "duration_median": statistics.median(durations),
+            "duration_stdev": (
+                statistics.stdev(durations) if len(durations) > 1 else 0.0
+            ),
+            "outcome_counts": dict(
+                sorted(Counter(row["outcome"] for row in group).items())
+            ),
+            "final_vitality_mean": statistics.fmean(
+                row["final_vitality_mean"] for row in group
+            ),
+            "final_vitality_median": statistics.median(
+                row["final_vitality_mean"] for row in group
+            ),
+            "final_vitality_min_mean": statistics.fmean(
+                row["final_vitality_min"] for row in group
+            ),
+            "final_vitality_max_mean": statistics.fmean(
+                row["final_vitality_max"] for row in group
+            ),
+            "total_betrayal_mean": statistics.fmean(
+                row["total_betrayal"] for row in group
+            ),
+            "total_betrayal_median": statistics.median(
+                row["total_betrayal"] for row in group
+            ),
+            "max_player_betrayal_mean": statistics.fmean(
+                row["max_player_betrayal"] for row in group
+            ),
+            "transfers_mean": statistics.fmean(row["transfers"] for row in group),
+            "collapses_mean": statistics.fmean(row["collapses"] for row in group),
+            "alive_count_mean": statistics.fmean(row["alive_count"] for row in group),
+            "spirit_count_mean": statistics.fmean(row["spirit_count"] for row in group),
+        }
+    return summaries
+
+
+def print_summary(summaries):
+    """Print per-configuration duration summaries and outcome-rate intervals."""
+    print("Per-configuration summary (descriptive; 95% Wilson intervals):")
+    for (decay, interval, cooldown), summary in summaries.items():
+        print(
+            f"decay={decay:.2f} interval={interval:.1f} cooldown={cooldown:.1f} "
+            f"n={summary['runs']} duration_mean={summary['duration_mean']:.2f} "
+            f"duration_median={summary['duration_median']:.2f} "
+            f"duration_sample_sd={summary['duration_stdev']:.2f} "
+            f"vitality_mean={summary['final_vitality_mean']:.2f} "
+            f"betrayal_mean={summary['total_betrayal_mean']:.2f} "
+            f"transfers_mean={summary['transfers_mean']:.2f} "
+            f"alive_mean={summary['alive_count_mean']:.2f} "
+            f"spirit_mean={summary['spirit_count_mean']:.2f}"
+        )
+        for outcome, count in summary["outcome_counts"].items():
+            low, high = wilson_interval(count, summary["runs"])
+            rate = count / summary["runs"]
+            print(
+                f"  outcome={outcome} count={count} rate={rate:.1%} "
+                f"wilson95=[{low:.1%}, {high:.1%}]"
+            )
 
 
 def main():
@@ -48,6 +152,25 @@ def main():
                     "winner": m.winner or "",
                     "transfers": sum(1 for _, k, _ in m.events if k == "transfer"),
                     "collapses": sum(1 for _, k, _ in m.events if k == "collapse"),
+                    "alive_count": m.alive_count(),
+                    "spirit_count": sum(
+                        1 for player in m.players.values() if player.state == "Spirit"
+                    ),
+                    "final_vitality_mean": statistics.fmean(
+                        player.vitality for player in m.players.values()
+                    ),
+                    "final_vitality_min": min(
+                        player.vitality for player in m.players.values()
+                    ),
+                    "final_vitality_max": max(
+                        player.vitality for player in m.players.values()
+                    ),
+                    "total_betrayal": sum(
+                        player.betrayal for player in m.players.values()
+                    ),
+                    "max_player_betrayal": max(
+                        player.betrayal for player in m.players.values()
+                    ),
                 }
             )
 
@@ -63,12 +186,10 @@ def main():
         w.writeheader()
         w.writerows(rows)
 
-    # Print distribution
-    from collections import Counter
-
     cnt = Counter(r["outcome"] for r in rows)
     print(f"Wrote {len(rows)} rows to {out}")
     print("Outcome distribution:", dict(cnt))
+    print_summary(summarize_rows(rows))
     print("Note: PROPOSED TEST VALUES only — not approved balance.")
 
 
