@@ -1,0 +1,84 @@
+# Trusted Match Host Contract
+
+**Status: REQUIRED DESIGN CONTRACT / NOT IMPLEMENTED.** This document defines the minimum adapter responsibilities before the Domain aggregate may be called from an untrusted multiplayer client. It does not claim that a host, transport, authentication provider, or production deployment exists.
+
+## 1. Authority model
+
+The client submits intents only. The trusted host owns the authenticated identity, match membership, player positions, monotonic time, command ordering, and all gameplay outcomes. Never accept client-supplied values as authoritative for:
+
+- `ActorId`, `PlayerId`, `MatchId`, or session state;
+- elapsed time, `deltaSeconds`, server tick, or event timestamps;
+- player position, transfer distance, movement speed, or range checks;
+- vitality, debuff ownership, Betrayal, Spirit state, vote result, or match outcome.
+
+Resolve the authenticated session to a server-owned ActorId, then resolve that ActorId to exactly one PlayerId in the active match. Reject absent, stale, cross-match, or ambiguous bindings before calling Domain.
+
+## 2. Domain call serialization
+
+The current `Match` aggregate and its mutable collections are not thread-safe. The host must serialize all operations for a match through one actor, event loop, or equivalent exclusive execution context:
+
+1. Advance the trusted monotonic clock.
+2. Call `Match.Tick` using the elapsed interval measured by that same clock.
+3. Process admitted player intents in a deterministic order.
+4. Publish resulting Domain events only after the aggregate operation completes.
+
+Do not concurrently call `Tick`, `TryTransfer`, `CastVote`, `CollectEcho`, or `TrySendHint` on the same Match instance. Do not expose the aggregate or its mutable collections to client-facing code.
+
+## 3. Time contract
+
+`Match.Tick(deltaSeconds)` uses both the caller-provided delta and `Clock.NowSeconds`. The host must advance the injected clock consistently before calling Tick, using a monotonic source rather than wall-clock time. Reject non-finite, negative, implausibly large, or stale time advances at the host boundary; record clock anomalies.
+
+Tick cadence matters. The current Collapse implementation applies at most one overdue Collapse per alive player per Tick and schedules the next event relative to the current clock time. A host that pauses for a long interval and then submits one large Tick can therefore skip intermediate Collapse occurrences. Until catch-up semantics are explicitly designed and tested, the host must tick regularly and enforce a bounded maximum delta; do not assume one large Tick is equivalent to many smaller Ticks.
+
+## 4. Transfer command contract
+
+For each transfer intent, the host must:
+
+- derive source PlayerId from the authenticated session, never from an untrusted source field;
+- resolve the target PlayerId against the same active match roster;
+- obtain authoritative server-side positions and calculate distance itself;
+- enforce ingress payload size, command rate, per-session sequence, and request-id length/format before Domain;
+- provide a unique idempotency key scoped to the authenticated session and match;
+- call `TryTransfer` only on the serialized match executor;
+- treat the returned `TransferResult` as authoritative and never trust a client claim of success.
+
+Domain validates the supplied distance but does not measure positions or authenticate either participant. A client-provided distance is never acceptable.
+
+## 5. Resource and retention controls
+
+The current aggregate exposes collections whose growth is not bounded by an adapter policy:
+
+- `Match.Events`;
+- `Match.ProcessedRequestIds`;
+- `Match.Votes`;
+- `Player.Debuffs` and `Player.CollectedEchoIds`.
+
+The host must apply bounded ingress, request-id limits, active-match limits, match lifetime limits, and an explicit event/idempotency retention policy. Do not clear or evict idempotency/event state while a request can still be replayed. Define persistence/recovery semantics before enabling process restart or reconnect. The mutable collection exposure is separately tracked by D-03; read-only wrappers alone are insufficient if callers can recover the backing collection by casting.
+
+## 6. Command-specific authorization
+
+| Intent | Required host checks before Domain |
+|---|---|
+| Transfer | Authenticated alive source; target in same match and alive; server-measured range; rate/sequence/idempotency |
+| Vote | Authenticated actor is in the current electorate and still alive; vote window open; valid enum value |
+| Collect Echo | Authenticated actor is Spirit; Echo exists, is visible/available, and belongs to the same match/world instance |
+| Send hint | Authenticated actor is Spirit; hint payload is bounded and permitted; rate/cooldown enforced by Domain and host ingress |
+| Tick | Host-only operation; no client route or client-controlled delta |
+
+The host must not let a client call Domain APIs directly or choose arbitrary PlayerIds.
+
+## 7. Required verification before network playtests
+
+- Actor/session/player binding and cross-match rejection.
+- Concurrent transfer/tick/vote attempts serialized without duplicate mutation.
+- Forged source identity, target identity, distance, and timestamps rejected.
+- Replay and duplicate request behavior under reconnect and retry.
+- Oversized payloads, request IDs, event volume, and command floods bounded.
+- Clock rollback, pause/resume, large delta, and tick jitter behavior tested.
+- Collapse behavior verified under delayed ticks; decide and test catch-up policy.
+- Event publication ordered and not emitted as a success before Domain confirms it.
+- Match teardown clears or persists state according to an approved retention policy.
+
+## 8. Explicit non-claims
+
+This contract is not an implementation of transport, authentication, authorization provider, server-side movement, rate limiting, persistence, anti-cheat, or reconnect. The console playtest prototype bypasses these boundaries and is suitable only for deterministic local experiments against Domain.
