@@ -178,7 +178,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
             "src//App.csproj",
             "src/./App.csproj",
             "src/App File.csproj",
-        ): 
+        ):
             with self.subTest(name=name):
                 path = self.write_patch(f"diff --git a/{name} b/{name}\n")
                 with self.assertRaises(PatchValidationError):
