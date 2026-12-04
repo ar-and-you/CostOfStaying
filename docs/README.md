@@ -77,6 +77,14 @@
 
 ## البحث والتخطيط التنفيذي
 
+- [مقارنة معمارية اللعب الجماعي](research/MULTIPLAYER_ARCHITECTURE_BENCHMARK_2026-12-01.md)
+- [خطة الشريحة التجريبية](prototype/VERTICAL_SLICE_PLAN.md)
+- [عقد مضيف المباراة الموثوق](prototype/TRUSTED_MATCH_HOST_CONTRACT.md)
+- [تكامل تشغيل الخادم](architecture/SERVER_RUNTIME_INTEGRATION.md)
+- [ملكية الحالة والاستعادة](architecture/STATE_OWNERSHIP_AND_RECOVERY.md)
+- [كتالوج سياسات الأوامر الحساسة](security/SENSITIVE_COMMAND_POLICY_CATALOG.md)
+- [جرد الاحتفاظ بالحالة](security/STATE_RETENTION_INVENTORY.md)
+
 - [خطة التنفيذ والتكامل الحالية — 2026-12-03](research/CURRENT_EXECUTION_AND_PR_INTEGRATION_PLAN_2026-12-03.md) — لقطة فروع وPRs على SHA محدد، ترتيب دمج إصلاحات Domain المتداخلة، وخطوات إعادة تأسيس Server Runtime وPlaytest والبحث؛ لا تعتمد قرارات منتج أو مزود.
 
 ## أدلة F-001 وقرارات التفويض

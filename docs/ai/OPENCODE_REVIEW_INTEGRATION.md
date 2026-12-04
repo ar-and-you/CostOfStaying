@@ -26,6 +26,8 @@ Retention, provider-side logging, model-training use, and serving region were **
 
 ## Owner authorization and execution gate
 
+The workflow does not run from `main`. Removing its dedicated review branch makes it unavailable; branch consolidation does not change this gate or authorize sending source to the provider.
+
 The owner approved integrating OpenCode and using a free model in the conversation on 2026-12-03. That approval is bounded to reviewing this public repository; it is not evidence of provider retention/training terms or approval to send private repositories, secrets, or personal data.
 
 Every future workflow invocation requires the operator to select the dedicated review branch and set `approve_public_source_sharing=true`. The confirmation explicitly acknowledges that public source and documentation will be sent to the configured external model route and that provider retention/training details have not been verified. No automatic pull-request trigger is enabled.

@@ -21,7 +21,7 @@ namespace CostOfStaying.Core.Domain
             ulong maximumSequenceJump,
             int maximumTrackedSessions,
             int capacity)
-            : this(default, maximumSequenceJump, maximumTrackedSessions, capacity)
+            : this(null, maximumSequenceJump, maximumTrackedSessions, capacity)
         {
         }
 
@@ -30,11 +30,22 @@ namespace CostOfStaying.Core.Domain
             ulong maximumSequenceJump,
             int maximumTrackedSessions,
             int capacity)
+            : this((MatchId?)matchId, maximumSequenceJump, maximumTrackedSessions, capacity)
         {
+        }
+
+        private CommandAdmissionQueue(
+            MatchId? matchId,
+            ulong maximumSequenceJump,
+            int maximumTrackedSessions,
+            int capacity)
+        {
+            if (matchId.HasValue && !matchId.Value.IsValid)
+                throw new System.ArgumentException("Match identity must be non-zero.", nameof(matchId));
             if (capacity <= 0)
                 throw new System.ArgumentOutOfRangeException(nameof(capacity), "Queue capacity must be positive.");
 
-            MatchId = matchId;
+            MatchId = matchId.GetValueOrDefault();
             _sequenceTracker = new CommandSequenceTracker(maximumSequenceJump, maximumTrackedSessions);
             _pending = new Queue<CommandEnvelope<TCommand>>(capacity);
             Capacity = capacity;

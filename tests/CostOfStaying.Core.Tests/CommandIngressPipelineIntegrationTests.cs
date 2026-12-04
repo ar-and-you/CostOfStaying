@@ -135,12 +135,12 @@ namespace CostOfStaying.Core.Tests
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(9));
             var sessions = composition.CreateSessionRegistry(4);
-            match = (MatchLifecycle)composition.CreateMatchLifecycle();
+            match = (MatchLifecycle)composition.CreateMatchLifecycle(composition.MatchId);
             Assert.That(match.TryTransition(MatchPhase.Waiting).IsSuccess, Is.True);
             Assert.That(match.TryTransition(MatchPhase.Starting).IsSuccess, Is.True);
             Assert.That(match.TryTransition(MatchPhase.Running).IsSuccess, Is.True);
 
-            IMatchPlayerRegistry players = composition.CreateMatchPlayerRegistry(4);
+            IMatchPlayerRegistry players = composition.CreateMatchPlayerRegistry(composition.MatchId, 4);
             var actorId = new ActorId(77);
             Assert.That(players.Register(new VitalityAccount(new MatchId(9), actorId)).IsSuccess, Is.True);
 

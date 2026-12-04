@@ -46,7 +46,7 @@ python3 tools/playtest/run_sessions.py --sessions 10 --preset default
 ## Git وCI
 
 - `main` هو الفرع الدائم المحمي. تُنفذ التغييرات عبر فروع عمل قصيرة العمر وPull Requests إلى `main`؛ لا تدفع مباشرة إلى `main` ولا تتجاوز الفحوص أو المراجعة المطلوبة.
-- تحتوي الشجرة على عشرة Workflows: `ci.yml` لـDomain/Python، و`core-ci.yml` لـCore/.NET 10، و`docs-governance.yml` لتدقيق الوثائق، و`security-hardening.yml` لفحوص Gitleaks/actionlint/zizmor، و`python-quality.yml` لفحوص Ruff، و`security-research.yml` للبحث الأمني ومراجعة التبعيات، و`dependency-inventory.yml` لجرد التبعيات، و`dependency-updates.yml` لتحديثها المعزول، و`reconcile-branches.yml` لتجميع فروع محددة عبر PR، و`release-package.yml` للتحقق وتجهيز حزمة إصدار.
+- يوضح [جدول فحوص CI](docs/quality/CI_MATRIX.md) نطاق الاختبارات والأتمتة؛ وجود ملف Workflow لا يعني نجاح آخر تشغيل.
 - يفحص Gitleaks نطاق PR/push، وتوجد مهمة CLI منفصلة لمسح كل تاريخ Git المتاح عبر `git log --all` على main والجدولة والتشغيل اليدوي؛ لا يُعلن اكتمال المسح التاريخي قبل أول تشغيل ناجح وفرز نتائجه. ويفحص actionlint تعريفات Workflows، ويفحص zizmor مخاطر GitHub Actions. مراجع Actions مثبتة على SHAs كاملة، وzizmor مثبت على 1.33.1.
 - يثبت خط Python أداة Ruff على 0.17.6 ويفحص التنسيق والمخالفات في `tools/`. للتشغيل المحلي بعد تثبيت Ruff:
   ```bash

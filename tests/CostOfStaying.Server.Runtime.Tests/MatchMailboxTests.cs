@@ -109,7 +109,7 @@ namespace CostOfStaying.Server.Runtime.Tests
             Assert.That(budget.PendingCommands, Is.EqualTo(1));
 
             cancellation.Cancel();
-            Assert.ThrowsAsync<TaskCanceledException>(async () => await runner);
+            await Assert.ThrowsAsync<TaskCanceledException>(async () => await runner);
             await mailbox.ConsumerStopped.WaitAsync(TimeSpan.FromSeconds(5));
 
             Assert.That(mailbox.PendingCount, Is.Zero);
@@ -167,7 +167,7 @@ namespace CostOfStaying.Server.Runtime.Tests
             Assert.That(budget.PendingCommands, Is.EqualTo(1));
 
             fail.TrySetResult(true);
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await runner);
+            await Assert.ThrowsAsync<InvalidOperationException>(async () => await runner);
             Assert.That(budget.PendingCommands, Is.Zero);
             Assert.That(mailbox.PendingCount, Is.Zero);
         }

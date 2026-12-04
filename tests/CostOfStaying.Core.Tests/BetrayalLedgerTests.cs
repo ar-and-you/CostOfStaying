@@ -98,13 +98,10 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
-        public void Constructor_AllowsEqualNumericValuesAcrossDistinctIdentityDomains()
+        public void Constructor_RejectsSamePlayerAsActorAndVictim()
         {
-            BetrayalEvent entry = CreateEvent(1, 10, 10, 1);
-
-            Assert.That(entry.IsValid, Is.True);
-            Assert.That(entry.ActorId, Is.EqualTo(new ActorId(10)));
-            Assert.That(entry.VictimId, Is.EqualTo(new VictimId(10)));
+            var error = Assert.Throws<ArgumentException>(() => CreateEvent(1, 10, 10, 1));
+            Assert.That(error!.ParamName, Is.EqualTo("victimId"));
         }
 
         [Test]

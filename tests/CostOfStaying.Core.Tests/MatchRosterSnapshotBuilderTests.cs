@@ -103,7 +103,7 @@ namespace CostOfStaying.Core.Tests
             CoreComposition composition = CoreComposition.Create(new MatchId(8));
             var match = composition.CreateMatchLifecycle(new MatchId(8));
             var roster = composition.CreateMatchPlayerRegistry(new MatchId(8), 2);
-            roster.Register(new InvalidVitalityAccount(new ActorId(9)));
+            Assert.That(roster.Register(new InvalidVitalityAccount(match.MatchId, new ActorId(9))).IsSuccess, Is.True);
             IMatchRosterSnapshotBuilder builder = composition.CreateMatchRosterSnapshotBuilder(match, roster);
 
             Result<MatchRosterSnapshot> result = builder.Build(new ServerTick(1), new StateRevision(1));
@@ -125,7 +125,13 @@ namespace CostOfStaying.Core.Tests
 
         private sealed class InvalidVitalityAccount : IVitalityAccount
         {
-            public InvalidVitalityAccount(ActorId playerId) => PlayerId = playerId;
+            public InvalidVitalityAccount(MatchId matchId, ActorId playerId)
+            {
+                MatchId = matchId;
+                PlayerId = playerId;
+            }
+
+            public MatchId MatchId { get; }
             public ActorId PlayerId { get; }
             public PlayerLifecycleState State => PlayerLifecycleState.Alive;
             public uint Current => 0;

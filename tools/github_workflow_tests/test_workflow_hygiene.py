@@ -16,6 +16,8 @@ EXPECTED_WORKFLOWS = {
     "python-quality.yml",
     "security-research.yml",
     "playtest-prototype.yml",
+    "opencode-review.yml",
+    "server-runtime-ci.yml",
 }
 SHA_PIN = re.compile(r"^[^@\s]+@([0-9a-f]{40})$")
 
