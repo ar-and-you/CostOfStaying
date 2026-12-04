@@ -14,23 +14,26 @@ class SweepStatisticsTests(unittest.TestCase):
         self.assertGreaterEqual(high, 0.7)
 
     def test_wilson_interval_rejects_invalid_counts(self):
-        for successes, total in (
-            (0, 0),
-            (4, 3),
-            (-1, 3),
-            (1.5, 3),
-            (True, 3),
-            (1, True),
-        ):
-            with self.subTest(successes=successes, total=total):
-                with self.assertRaises(ValueError):
-                    wilson_interval(successes, total)
+        for successes, total in ((0, 0), (4, 3), (-1, 3)):
+            with self.subTest(successes=successes, total=total), self.assertRaises(
+                ValueError
+            ):
+                wilson_interval(successes, total)
+
+        for successes, total in ((1.5, 3), (True, 3), (1, True)):
+            with self.subTest(successes=successes, total=total), self.assertRaises(
+                TypeError
+            ):
+                wilson_interval(successes, total)
 
     def test_wilson_interval_rejects_invalid_z_values(self):
-        for z in (-1, float("nan"), float("inf"), float("-inf"), True, "1.96"):
-            with self.subTest(z=z):
-                with self.assertRaises(ValueError):
-                    wilson_interval(1, 3, z=z)
+        for z in (-1, float("nan"), float("inf"), float("-inf")):
+            with self.subTest(z=z), self.assertRaises(ValueError):
+                wilson_interval(1, 3, z=z)
+
+        for z in (True, "1.96"):
+            with self.subTest(z=z), self.assertRaises(TypeError):
+                wilson_interval(1, 3, z=z)
 
     def test_zero_z_returns_observed_proportion(self):
         self.assertEqual(wilson_interval(1, 4, z=0), (0.25, 0.25))
