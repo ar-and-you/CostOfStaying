@@ -37,9 +37,9 @@ jobs:
             exit 1
           fi
 
-          if [[ "$HEAD_REF" =~ ^(feat|fix|docs|test|chore|ci|security|refactor|perf|build|automation|audit|integration|prep|governance|backup)/[a-z0-9][a-z0-9._-]*$ ]] || [[ "$HEAD_REF" =~ ^dependabot/.+ ]]; then
+          if [[ "$HEAD_REF" =~ ^(feat|fix|docs|test|chore|ci|security|refactor|perf|build|automation|audit|integration|prep|governance)/[a-z0-9][a-z0-9._-]*$ ]] || [[ "$HEAD_REF" =~ ^dependabot/.+ ]]; then
             echo "Branch name is valid: $HEAD_REF"
           else
-            echo "::error::Use <type>/<short-description>, for example feat/add-match-replay or fix/clock-overflow. Allowed types: feat, fix, docs, test, chore, ci, security, refactor, perf, build, automation, audit, integration, prep, governance, backup; dependabot/* is also allowed."
+            echo "::error::Use <type>/<short-description>, for example feat/add-match-replay or fix/clock-overflow. Allowed types: feat, fix, docs, test, chore, ci, security, refactor, perf, build, automation, audit, integration, prep, governance; dependabot/* is also allowed."
             exit 1
           fi
