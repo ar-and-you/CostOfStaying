@@ -24,9 +24,9 @@ def wilson_interval(successes, total, z=1.959963984540054):
         raise ValueError("successes must be an integer")
     if successes < 0 or successes > total:
         raise ValueError("successes must be between zero and total")
-    if isinstance(z, bool) or not isinstance(z, (int, float)) or not math.isfinite(z):
-        raise ValueError("z must be a finite non-negative number")
-    if z < 0:
+    if isinstance(z, bool) or not isinstance(z, (int, float)):
+        raise TypeError("z must be numeric")
+    if not math.isfinite(z) or z < 0:
         raise ValueError("z must be a finite non-negative number")
 
     proportion = successes / total
