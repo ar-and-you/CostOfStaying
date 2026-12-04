@@ -42,6 +42,8 @@ namespace CostOfStaying.Domain
         private double? _eventTimeOverride;
         // Monotonic per-match sequence keeps generated domain IDs reproducible during replay.
         private long _nextDebuffSequence;
+        // Last committed simulation time; prevents replaying or skipping intervals when frame delta is clamped.
+        private double? _simulationTimeSeconds;
         private bool IsGameplayActive => State == MatchState.Running || State == MatchState.VoteOpen;
 
         public Match(Guid id, MatchConfig config, IMatchClock clock)
@@ -89,6 +91,7 @@ namespace CostOfStaying.Domain
             State = MatchState.Running;
             double startTime = Clock.NowSeconds;
             StartedAtSeconds = startTime;
+            _simulationTimeSeconds = startTime;
             foreach (Player player in Players.Values)
                 player.State = PlayerState.Alive;
 
@@ -108,9 +111,11 @@ namespace CostOfStaying.Domain
         // -----------------------------------------------------------------
 
         /// <summary>
-        /// Advance the simulation by the caller-provided deltaSeconds. A production
-        /// host should derive this from a monotonic clock; this aggregate does not
-        /// read wall time, authenticate the caller, or verify the delta's source.
+        /// Advance simulation toward the injected monotonic clock's current time.
+        /// deltaSeconds is a positive-frame signal only; elapsed simulation time is
+        /// derived from the clock and the aggregate's last committed simulation cursor.
+        /// A production host must inject a monotonic clock; this aggregate does not
+        /// authenticate the caller or verify the clock's source.
         /// </summary>
         public void Tick(double deltaSeconds)
         {
@@ -122,12 +127,14 @@ namespace CostOfStaying.Domain
                 return;
 
             double endTime = Clock.NowSeconds;
-            double startTime = endTime - deltaSeconds;
-            if (double.IsNaN(startTime) || double.IsInfinity(startTime))
+            if (double.IsNaN(endTime) || double.IsInfinity(endTime))
                 return;
+            double startTime = _simulationTimeSeconds ?? StartedAtSeconds ?? endTime;
             if (StartedAtSeconds.HasValue)
                 startTime = Math.Max(startTime, StartedAtSeconds.Value);
-            if (startTime > endTime)
+            if (endTime < startTime - 1e-9)
+                return;
+            if (endTime <= startTime + 1e-9)
                 return;
 
             // Treat the tick as an interval, not a single endpoint. Every state-changing
@@ -143,9 +150,16 @@ namespace CostOfStaying.Domain
                 while (true)
                 {
                     if (++iterations > 100000)
-                        throw new InvalidOperationException("Tick exceeded the simulation event safety limit.");
+                    {
+                        // Commit only the processed prefix. A later Tick resumes from this
+                        // cursor instead of replaying the already-applied portion or throwing
+                        // after partially mutating the aggregate.
+                        _simulationTimeSeconds = cursor;
+                        return;
+                    }
 
                     ProcessSimulationEventsAt(cursor);
+                    _simulationTimeSeconds = cursor;
                     if (State == MatchState.Completed || State == MatchState.Ending || cursor >= endTime - epsilon)
                         break;
 
@@ -195,6 +209,7 @@ namespace CostOfStaying.Domain
                 // coincides with the supplied tick endpoint.
                 if (State != MatchState.Completed && State != MatchState.Ending)
                     ProcessSimulationEventsAt(endTime);
+                _simulationTimeSeconds = endTime;
             }
             finally
             {
