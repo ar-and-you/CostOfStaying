@@ -65,9 +65,17 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         )
 
     def test_accepts_csproj_and_directory_packages_props(self):
+        test_project = self.root / "tests/App.Tests/App.Tests.csproj"
+        test_project.parent.mkdir(parents=True)
+        test_project.write_text("<Project />", encoding="utf-8")
+        subprocess.run(
+            ["git", "-C", str(self.root), "add", "tests/App.Tests/App.Tests.csproj"],
+            check=True,
+        )
         allow = build_allowlist(self.root)
         self.assertIn("src/App/App.csproj", allow)
         self.assertIn("Directory.Packages.props", allow)
+        self.assertIn("tests/App.Tests/App.Tests.csproj", allow)
 
     def test_lock_file_requires_enabled_setting_and_tracked_file(self):
         lock = self.root / "src/App/packages.lock.json"
@@ -106,6 +114,19 @@ class DependencyPatchValidatorTests(unittest.TestCase):
     def test_generated_expected_lock_file_is_allowed_before_staging(self):
         lock = self.root / "src/App/packages.lock.json"
         lock.write_text('{"version":1}', encoding="utf-8")
+        self.assertIn("src/App/packages.lock.json", build_allowlist(self.root))
+
+    def test_directory_build_props_can_enable_expected_lock_file(self):
+        props = self.root / "Directory.Build.props"
+        props.write_text(
+            "<Project><PropertyGroup>"
+            "<RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>"
+            "</PropertyGroup></Project>",
+            encoding="utf-8",
+        )
+        subprocess.run(
+            ["git", "-C", str(self.root), "add", "Directory.Build.props"], check=True
+        )
         self.assertIn("src/App/packages.lock.json", build_allowlist(self.root))
 
     def test_conditional_lock_setting_is_not_trusted(self):
