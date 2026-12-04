@@ -76,6 +76,11 @@ class DependencyPatchValidatorTests(unittest.TestCase):
     def test_missing_expected_lock_file_is_allowed_when_enabled(self):
         self.assertIn("src/App/packages.lock.json", build_allowlist(self.root))
 
+    def test_generated_expected_lock_file_is_allowed_before_staging(self):
+        lock = self.root / "src/App/packages.lock.json"
+        lock.write_text('{"version":1}', encoding="utf-8")
+        self.assertIn("src/App/packages.lock.json", build_allowlist(self.root))
+
     def test_conditional_lock_setting_is_not_trusted(self):
         (self.root / "src/App/App.csproj").write_text(
             '<Project><PropertyGroup Condition="Release">'
