@@ -325,6 +325,5 @@ namespace CostOfStaying.Domain.Tests
             var collapses = match.Events.FindAll(e => e.Kind == DomainEventKind.CollapseApplied);
             Assert.That(collapses.ConvertAll(e => e.AtSeconds), Is.EqualTo(new[] { 2.0, 4.0, 6.0, 8.0, 10.0 }));
         }
-
     }
 }
