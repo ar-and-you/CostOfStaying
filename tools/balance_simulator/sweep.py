@@ -54,8 +54,12 @@ def summarize_rows(rows):
             "runs": len(group),
             "duration_mean": statistics.fmean(durations),
             "duration_median": statistics.median(durations),
-            "duration_stdev": statistics.stdev(durations) if len(durations) > 1 else 0.0,
-            "outcome_counts": dict(sorted(Counter(row["outcome"] for row in group).items())),
+            "duration_stdev": (
+                statistics.stdev(durations) if len(durations) > 1 else 0.0
+            ),
+            "outcome_counts": dict(
+                sorted(Counter(row["outcome"] for row in group).items())
+            ),
         }
     return summaries
 
