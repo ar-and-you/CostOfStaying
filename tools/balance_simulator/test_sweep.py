@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Unit tests for descriptive balance-sweep statistics."""
 
 import unittest
