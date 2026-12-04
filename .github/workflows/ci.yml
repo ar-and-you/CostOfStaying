@@ -51,6 +51,22 @@ jobs:
       - name: Run balance sweep statistics tests
         run: python3 tools/balance_simulator/test_sweep.py
 
+      - name: Generate exploratory balance sweep
+        run: |
+          mkdir -p artifacts/balance-sweep
+          python3 tools/balance_simulator/sweep.py \
+            --preset default \
+            --runs 10 \
+            --output artifacts/balance-sweep/default.csv
+
+      - name: Upload exploratory balance sweep
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: balance-sweep-${{ github.run_id }}
+          path: artifacts/balance-sweep/default.csv
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Run simulated-playtest CLI regression tests
         run: python3 tools/playtest/test_cli.py
 
