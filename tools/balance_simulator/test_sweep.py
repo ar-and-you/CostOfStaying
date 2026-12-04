@@ -24,10 +24,34 @@ class SweepStatisticsTests(unittest.TestCase):
 
     def test_summary_groups_configurations_and_reports_descriptive_statistics(self):
         rows = [
-            {"decay": 0.1, "interval": 20.0, "cooldown": 5.0, "duration": 10.0, "outcome": "A"},
-            {"decay": 0.1, "interval": 20.0, "cooldown": 5.0, "duration": 20.0, "outcome": "A"},
-            {"decay": 0.1, "interval": 20.0, "cooldown": 5.0, "duration": 30.0, "outcome": "B"},
-            {"decay": 0.2, "interval": 15.0, "cooldown": 3.0, "duration": 8.0, "outcome": "B"},
+            {
+                "decay": 0.1,
+                "interval": 20.0,
+                "cooldown": 5.0,
+                "duration": 10.0,
+                "outcome": "A",
+            },
+            {
+                "decay": 0.1,
+                "interval": 20.0,
+                "cooldown": 5.0,
+                "duration": 20.0,
+                "outcome": "A",
+            },
+            {
+                "decay": 0.1,
+                "interval": 20.0,
+                "cooldown": 5.0,
+                "duration": 30.0,
+                "outcome": "B",
+            },
+            {
+                "decay": 0.2,
+                "interval": 15.0,
+                "cooldown": 3.0,
+                "duration": 8.0,
+                "outcome": "B",
+            },
         ]
 
         summaries = summarize_rows(rows)
