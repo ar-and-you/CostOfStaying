@@ -71,10 +71,10 @@ The active Git rule is branch + PR to protected `main`. Do not push directly to 
 - [x] Capture baseline SHA and exact-SHA CI run IDs.
 - [ ] Run the local command matrix in a checkout-capable environment and append exact outputs, SDK/runtime versions, and SHA. Do not backfill local results from Actions.
 
-### WP1 — ADR and archive closure (owner-gated)
+### WP1 — ADR candidate governance and selective import (owner-gated)
 
-- Produce a source-by-source ADR candidate inventory: archive/path, source commit or timestamp, blob hash, title, candidate status, conflicts, implementation references, and owner decision.
-- Preserve both ADR-005 candidates and the reserved ADR-024 gap exactly as the current reconciliation record requires.
+- Reuse the existing normalized candidate catalogue in `docs/operations/ARCHIVE_RECONCILIATION_STAGE71_ADR_CATALOGUE_NORMALIZATION_2026-11-27.md` and provenance triage in stage 22; do not create a duplicate inventory. Refresh source fingerprints only if new archive inputs or corrected provenance arrive.
+- Preserve both ADR-005 candidates and the reserved ADR-024 gap exactly as the current reconciliation record requires; do not bulk-import archive-only ADRs.
 - D1 is already CLOSED_RECONCILED; prepare a decision packet for D2 and any individually selected ADR candidates. Import only individually reconciled and explicitly accepted decisions.
 - Update `docs/adr/README.md`, `docs/README.md`, `POLICY_REGISTER.md`, and `ROADMAP.md` only when a real decision/status change occurs.
 
