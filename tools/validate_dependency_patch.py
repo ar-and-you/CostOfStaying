@@ -15,7 +15,7 @@ from pathlib import Path, PurePosixPath
 MAX_FILES = 50
 MAX_PATCH_BYTES = 1024 * 1024
 HEADER = re.compile(r"^diff --git a/(\S+) b/(\S+)$")
-SENSITIVE_PARTS = {".git", ".github", ".agents", "docs", "tools", "tests"}
+SENSITIVE_PARTS = {".git", ".github", ".agents", "docs", "tools"}
 SENSITIVE_NAMES = {
     "nuget.config",
     "nuget.config.user",
@@ -147,6 +147,13 @@ def reject_sensitive_paths(files: list[str]) -> None:
         parts = {part.lower() for part in path.parts}
         if parts & SENSITIVE_PARTS:
             fail(f"Sensitive or non-dependency path is forbidden: {value}")
+        if (
+            "tests" in parts
+            and path.suffix.lower() != ".csproj"
+            and path.name != "Directory.Packages.props"
+            and path.name != "packages.lock.json"
+        ):
+            fail(f"Unexpected test path is forbidden: {value}")
         if path.name.lower() in SENSITIVE_NAMES:
             fail(f"Sensitive configuration or generated file is forbidden: {value}")
         if path.suffix.lower() in {
