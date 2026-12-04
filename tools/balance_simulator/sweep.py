@@ -65,6 +65,31 @@ def summarize_rows(rows):
             "outcome_counts": dict(
                 sorted(Counter(row["outcome"] for row in group).items())
             ),
+            "final_vitality_mean": statistics.fmean(
+                row["final_vitality_mean"] for row in group
+            ),
+            "final_vitality_median": statistics.median(
+                row["final_vitality_mean"] for row in group
+            ),
+            "final_vitality_min_mean": statistics.fmean(
+                row["final_vitality_min"] for row in group
+            ),
+            "final_vitality_max_mean": statistics.fmean(
+                row["final_vitality_max"] for row in group
+            ),
+            "total_betrayal_mean": statistics.fmean(
+                row["total_betrayal"] for row in group
+            ),
+            "total_betrayal_median": statistics.median(
+                row["total_betrayal"] for row in group
+            ),
+            "max_player_betrayal_mean": statistics.fmean(
+                row["max_player_betrayal"] for row in group
+            ),
+            "transfers_mean": statistics.fmean(row["transfers"] for row in group),
+            "collapses_mean": statistics.fmean(row["collapses"] for row in group),
+            "alive_count_mean": statistics.fmean(row["alive_count"] for row in group),
+            "spirit_count_mean": statistics.fmean(row["spirit_count"] for row in group),
         }
     return summaries
 
@@ -77,7 +102,12 @@ def print_summary(summaries):
             f"decay={decay:.2f} interval={interval:.1f} cooldown={cooldown:.1f} "
             f"n={summary['runs']} duration_mean={summary['duration_mean']:.2f} "
             f"duration_median={summary['duration_median']:.2f} "
-            f"duration_sample_sd={summary['duration_stdev']:.2f}"
+            f"duration_sample_sd={summary['duration_stdev']:.2f} "
+            f"vitality_mean={summary['final_vitality_mean']:.2f} "
+            f"betrayal_mean={summary['total_betrayal_mean']:.2f} "
+            f"transfers_mean={summary['transfers_mean']:.2f} "
+            f"alive_mean={summary['alive_count_mean']:.2f} "
+            f"spirit_mean={summary['spirit_count_mean']:.2f}"
         )
         for outcome, count in summary["outcome_counts"].items():
             low, high = wilson_interval(count, summary["runs"])
@@ -122,6 +152,25 @@ def main():
                     "winner": m.winner or "",
                     "transfers": sum(1 for _, k, _ in m.events if k == "transfer"),
                     "collapses": sum(1 for _, k, _ in m.events if k == "collapse"),
+                    "alive_count": m.alive_count(),
+                    "spirit_count": sum(
+                        1 for player in m.players.values() if player.state == "Spirit"
+                    ),
+                    "final_vitality_mean": statistics.fmean(
+                        player.vitality for player in m.players.values()
+                    ),
+                    "final_vitality_min": min(
+                        player.vitality for player in m.players.values()
+                    ),
+                    "final_vitality_max": max(
+                        player.vitality for player in m.players.values()
+                    ),
+                    "total_betrayal": sum(
+                        player.betrayal for player in m.players.values()
+                    ),
+                    "max_player_betrayal": max(
+                        player.betrayal for player in m.players.values()
+                    ),
                 }
             )
 
