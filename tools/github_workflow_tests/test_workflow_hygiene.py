@@ -181,38 +181,62 @@ class WorkflowHygieneTests(unittest.TestCase):
         self.assertIn('GITLEAKS_VERSION: "8.30.1"', history)
 
 
-
     def test_dependency_update_workflow_jobs_declare_permissions_explicitly(self):
-        workflow = next(path for path in self.files if path.name == "dependency-updates.yml")
+        workflow = next(
+            path for path in self.files if path.name == "dependency-updates.yml"
+        )
         for job_name, section in job_sections(self.contents[workflow]):
             with self.subTest(job=job_name):
                 self.assertRegex(section, r"(?m)^    permissions:\s*$")
 
     def test_dependency_update_jobs_have_split_permissions(self):
-        workflow = next(path for path in self.files if path.name == "dependency-updates.yml")
+        workflow = next(
+            path for path in self.files if path.name == "dependency-updates.yml"
+        )
         sections = dict(job_sections(self.contents[workflow]))
-        self.assertRegex(sections["update-and-test"], r"(?m)^    permissions:\s*\n      contents: read\s*$")
-        self.assertNotRegex(sections["update-and-test"], r"(?m)^\s+(contents|pull-requests):\s*write")
-        self.assertRegex(sections["publish"], r"(?m)^    permissions:\s*\n      contents: write\s*\n      pull-requests: write\s*$")
+        self.assertRegex(
+            sections["update-and-test"],
+            r"(?m)^    permissions:\s*\n      contents: read\s*$",
+        )
+        self.assertNotRegex(
+            sections["update-and-test"], r"(?m)^\s+(contents|pull-requests):\s*write"
+        )
+        self.assertRegex(
+            sections["publish"],
+            r"(?m)^    permissions:\s*\n      contents: write\s*\n      pull-requests: write\s*$",
+        )
 
     def test_update_job_has_no_write_token_or_remote_credential(self):
-        workflow = next(path for path in self.files if path.name == "dependency-updates.yml")
+        workflow = next(
+            path for path in self.files if path.name == "dependency-updates.yml"
+        )
         section = dict(job_sections(self.contents[workflow]))["update-and-test"]
         self.assertNotRegex(section, r"(?i)\b(GH_TOKEN|GITHUB_TOKEN)\b")
         self.assertNotIn("git remote set-url", section)
-        script = (ROOT / "tools" / "apply_dependency_updates.sh").read_text(encoding="utf-8")
+        script = (ROOT / "tools" / "apply_dependency_updates.sh").read_text(
+            encoding="utf-8"
+        )
         self.assertNotIn("x-access-token:", script)
         self.assertNotIn("git remote set-url", script)
 
     def test_publisher_does_not_run_updater_or_project_tests(self):
-        workflow = next(path for path in self.files if path.name == "dependency-updates.yml")
+        workflow = next(
+            path for path in self.files if path.name == "dependency-updates.yml"
+        )
         section = dict(job_sections(self.contents[workflow]))["publish"]
-        for forbidden in ("dotnet-outdated", "--prepare", "dotnet test", "unittest discover"):
+        for forbidden in (
+            "dotnet-outdated",
+            "--prepare",
+            "dotnet test",
+            "unittest discover",
+        ):
             self.assertNotIn(forbidden, section)
         self.assertIn("--publish", section)
 
     def test_publisher_uses_same_run_artifact_and_trusted_context(self):
-        workflow = next(path for path in self.files if path.name == "dependency-updates.yml")
+        workflow = next(
+            path for path in self.files if path.name == "dependency-updates.yml"
+        )
         text = self.contents[workflow]
         self.assertIn("dependency-patch-${{ github.run_id }}", text)
         self.assertIn("GITHUB_WORKFLOW_REF: ${{ github.workflow_ref }}", text)
@@ -222,7 +246,9 @@ class WorkflowHygieneTests(unittest.TestCase):
         self.assertIn("if: inputs.open_pr == true", text)
 
     def test_publisher_does_not_execute_artifact_scripts_or_merge(self):
-        workflow = next(path for path in self.files if path.name == "dependency-updates.yml")
+        workflow = next(
+            path for path in self.files if path.name == "dependency-updates.yml"
+        )
         section = dict(job_sections(self.contents[workflow]))["publish"]
         self.assertIn("bash tools/apply_dependency_updates.sh", section)
         self.assertNotIn("bash $RUNNER_TEMP", section)
@@ -235,8 +261,12 @@ class WorkflowHygieneTests(unittest.TestCase):
         self.assertNotIn("gh pr merge", script)
 
     def test_validator_checks_hash_and_allowlist_before_apply(self):
-        validator = (ROOT / "tools" / "validate_dependency_patch.py").read_text(encoding="utf-8")
-        script = (ROOT / "tools" / "apply_dependency_updates.sh").read_text(encoding="utf-8")
+        validator = (ROOT / "tools" / "validate_dependency_patch.py").read_text(
+            encoding="utf-8"
+        )
+        script = (ROOT / "tools" / "apply_dependency_updates.sh").read_text(
+            encoding="utf-8"
+        )
         self.assertIn("verify_patch_hash", validator)
         self.assertIn("reject_out_of_allowlist", validator)
         self.assertIn("build_allowlist", validator)
