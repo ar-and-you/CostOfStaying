@@ -20,12 +20,36 @@ from tools.validate_dependency_patch import (
     safe_repo_path,
     validate_manifest,
     validate_msbuild_dependency_only,
+    is_literal_nuget_version,
     verify_applied_files,
     verify_patch_hash,
 )
 
 
 class DependencyPatchValidatorTests(unittest.TestCase):
+    def test_literal_nuget_version_accepts_numeric_versions_and_metadata(self):
+        for version in (
+            "2.0",
+            "2.0.0",
+            "2.0.0.1",
+            "2.0.0-preview.1",
+            "2.0.0+build.5",
+            "2.0.0-preview.1+build.5",
+        ):
+            with self.subTest(version=version):
+                self.assertTrue(is_literal_nuget_version(version))
+
+    def test_literal_nuget_version_rejects_msbuild_expressions_and_invalid_values(self):
+        for version in (
+            "$(PackageVersion)",
+            "$([System.IO.File]::WriteAllText('/tmp/pwned','x'))",
+            "2x0x0",
+            "2.0.0;Exec",
+            "",
+        ):
+            with self.subTest(version=version):
+                self.assertFalse(is_literal_nuget_version(version))
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
