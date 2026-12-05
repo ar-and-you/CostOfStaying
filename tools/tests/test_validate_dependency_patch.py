@@ -227,8 +227,11 @@ class DependencyPatchValidatorTests(unittest.TestCase):
 
     def test_validate_manifest_rejects_context_mismatch(self):
         project = self.root / "src/App/App.csproj"
-        project.write_text(project.read_text(encoding="utf-8") + "\n", encoding="utf-8")
-        manifest = create_artifact(
+        project.write_text(
+            project.read_text(encoding="utf-8") + "\n",
+            encoding="utf-8",
+        )
+        create_artifact(
             "12345",
             "Tested dependency updates",
             "ar-and-you/CostOfStaying/.github/workflows/dependency-updates.yml@refs/heads/main",
@@ -236,10 +239,16 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         )
         artifact_dir = self.runner_temp / "dependency-patch"
         artifact_dir.mkdir()
-        shutil.copyfile(self.runner_temp / "patch.diff", artifact_dir / "patch.diff")
-        data = json.loads((self.runner_temp / "manifest.json").read_text(encoding="utf-8"))
+        shutil.copyfile(
+            self.runner_temp / "patch.diff", artifact_dir / "patch.diff"
+        )
+        data = json.loads(
+            (self.runner_temp / "manifest.json").read_text(encoding="utf-8")
+        )
         data["workflow_ref"] = "attacker/changed-workflow"
-        (artifact_dir / "manifest.json").write_text(json.dumps(data), encoding="utf-8")
+        (artifact_dir / "manifest.json").write_text(
+            json.dumps(data), encoding="utf-8"
+        )
         with self.assertRaises(PatchValidationError):
             validate_manifest(
                 "12345",
