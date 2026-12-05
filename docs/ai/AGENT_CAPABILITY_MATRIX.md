@@ -27,7 +27,7 @@
 
 ## Skills added in this pull request
 
-These four skill packages were created in this branch after the stated `main` baseline. They are documentation-only procedures and add no dependencies or runtime permissions.
+These six skill packages were created in this branch after the stated `main` baseline. They are documentation-only procedures and add no dependencies or runtime permissions.
 
 | State | Skill | Primary use | Roles served |
 |---|---|---|---|
