@@ -59,7 +59,7 @@ namespace CostOfStaying.Core.Services
         /// </summary>
         public Result TryExecute<TCommand>(
             AuthenticatedCommand<TCommand> command,
-            Action<AuthenticatedCommand<TCommand>> handler)
+            Func<AuthenticatedCommand<TCommand>, Result> handler)
         {
             if (!command.ActorId.IsValid || !command.Envelope.IsValid)
                 return Result.Failure(CoreErrorCode.InvalidArgument);
@@ -76,7 +76,7 @@ namespace CostOfStaying.Core.Services
         /// </summary>
         public Result TryTakeNextAndExecute<TCommand>(
             IMatchCommandAdmissionService<TCommand> admission,
-            Action<AuthenticatedCommand<TCommand>> handler)
+            Func<AuthenticatedCommand<TCommand>, Result> handler)
         {
             if (admission is null)
                 throw new ArgumentNullException(nameof(admission));
@@ -90,7 +90,7 @@ namespace CostOfStaying.Core.Services
         /// </summary>
         public Result TryTakeNextAndExecute<TCommand>(
             IMatchCommandAuthorizationService<TCommand> authorization,
-            Action<AuthenticatedCommand<TCommand>> handler)
+            Func<AuthenticatedCommand<TCommand>, Result> handler)
         {
             if (authorization is null)
                 throw new ArgumentNullException(nameof(authorization));
@@ -101,7 +101,7 @@ namespace CostOfStaying.Core.Services
         private Result TryTakeNextAndExecute<TCommand>(
             MatchId sourceMatchId,
             Func<Result<AuthenticatedCommand<TCommand>>> takeNext,
-            Action<AuthenticatedCommand<TCommand>> handler)
+            Func<AuthenticatedCommand<TCommand>, Result> handler)
         {
             if (sourceMatchId != MatchId)
                 return Result.Failure(CoreErrorCode.InvalidArgument);
@@ -118,8 +118,7 @@ namespace CostOfStaying.Core.Services
                     return;
                 }
 
-                handler(next.Value);
-                handlerResult = Result.Success();
+                handlerResult = handler(next.Value);
             });
 
             return execution.IsFailure ? execution : handlerResult;
