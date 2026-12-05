@@ -48,12 +48,8 @@ def scalar_value(raw_value):
 class SkillHygieneTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.skill_dirs = sorted(
-            path for path in SKILLS_DIR.iterdir() if path.is_dir()
-        )
-        cls.skill_files = [
-            path / "SKILL.md" for path in cls.skill_dirs
-        ]
+        cls.skill_dirs = sorted(path for path in SKILLS_DIR.iterdir() if path.is_dir())
+        cls.skill_files = [path / "SKILL.md" for path in cls.skill_dirs]
 
     def test_skill_inventory_is_nonempty_and_each_directory_has_a_manifest(self):
         self.assertTrue(self.skill_dirs, "Expected at least one skill directory.")
