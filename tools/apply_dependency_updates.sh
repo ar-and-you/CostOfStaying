@@ -70,6 +70,15 @@ subprocess.run(["git", "apply", str(patch_path)], check=True)
 verify_applied_files(files, manifest)
 subprocess.run(["git", "add", "--", *files], check=True)
 subprocess.run(["git", "diff", "--cached", "--check"], check=True)
+bot_id = subprocess.run(
+    ["gh", "api", f"/users/{os.environ['GITHUB_APP_SLUG']}[bot]", "--jq", ".id"],
+    check=True, capture_output=True, text=True,
+).stdout.strip()
+subprocess.run(["git", "config", "user.name", f"{os.environ['GITHUB_APP_SLUG']}[bot]"], check=True)
+subprocess.run([
+    "git", "config", "user.email",
+    f"{bot_id}+{os.environ['GITHUB_APP_SLUG']}[bot]@users.noreply.github.com",
+], check=True)
 subprocess.run(["git", "commit", "-m", "chore: update NuGet dependencies"], check=True)
 subprocess.run(["gh", "auth", "setup-git"], check=True)
 subprocess.run(["git", "push", "--set-upstream", "origin", branch], check=True)
