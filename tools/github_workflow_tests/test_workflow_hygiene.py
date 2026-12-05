@@ -139,7 +139,11 @@ class WorkflowHygieneTests(unittest.TestCase):
                             "Every checkout step must disable persisted credentials.",
                         )
                 if path.name in ACTION_FREE_WORKFLOWS:
-                    self.assertEqual(checkout_count, 0, "Action-free workflows must not add an unnecessary checkout.")
+                    self.assertEqual(
+                        checkout_count,
+                        0,
+                        "Action-free workflows must not add an unnecessary checkout.",
+                    )
                 else:
                     self.assertGreater(
                         checkout_count, 0, "Expected an explicit checkout step."
