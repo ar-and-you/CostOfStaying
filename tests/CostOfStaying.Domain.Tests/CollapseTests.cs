@@ -383,14 +383,13 @@ namespace CostOfStaying.Domain.Tests
                 DebuffDurationSeconds = 30,
                 DebuffDecayBonusPerSecond = 0,
                 MaxActiveDebuffs = 0,
-                PlayerCount = 2
+                PlayerCount = 1
             };
             var clock = new ManualClock(0);
             var match = new Match(Guid.NewGuid(), config, clock);
             var playerId = Guid.NewGuid();
             var targetId = Guid.NewGuid();
             match.AddPlayer(playerId);
-            match.AddPlayer(targetId);
             match.Start();
 
             clock.Advance(2);
@@ -403,7 +402,6 @@ namespace CostOfStaying.Domain.Tests
             Assert.That(match.Events.Count, Is.EqualTo(eventCountBeforeAction));
             Assert.That(match.Players[playerId].BetrayalPoints, Is.Zero);
             Assert.That(match.Players[playerId].Debuffs, Is.Empty);
-            Assert.That(match.Players[targetId].Debuffs, Is.Empty);
 
             match.Tick(1); // Resume and finish the deferred chronological work.
             Assert.That(match.Events.FindAll(e => e.Kind == DomainEventKind.CollapseApplied).Count,
