@@ -168,7 +168,7 @@ namespace CostOfStaying.Server.Runtime.Tests
         {
             if (minLatencyTicks < 0)
                 throw new ArgumentOutOfRangeException(nameof(minLatencyTicks));
-            if (maxLatencyTicks < minLatencyTicks)
+            if (maxLatencyTicks < minLatencyTicks || maxLatencyTicks == int.MaxValue)
                 throw new ArgumentOutOfRangeException(nameof(maxLatencyTicks));
             if (lossPermille < 0 || lossPermille > 1000)
                 throw new ArgumentOutOfRangeException(nameof(lossPermille));
