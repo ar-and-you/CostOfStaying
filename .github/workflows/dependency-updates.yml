@@ -95,7 +95,4 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          bash tools/apply_dependency_updates.sh \
-            --publish \
-            --patch "$RUNNER_TEMP/dependency-patch/patch.diff" \
-            --manifest "$RUNNER_TEMP/dependency-patch/manifest.json"
+          bash tools/apply_dependency_updates.sh --publish
