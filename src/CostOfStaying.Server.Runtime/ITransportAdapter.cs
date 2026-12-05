@@ -46,7 +46,7 @@ namespace CostOfStaying.Server.Runtime
         /// queued, not delivered. Implementations must not wait indefinitely or grow
         /// memory without bound; callers must handle every non-Accepted result.
         /// </summary>
-        TransportSendResult TrySend(TransportConnectionId connectionId, ReadOnlyMemory<byte> frame);
+        TransportSendResult TrySend(ulong connectionId, ReadOnlyMemory<byte> frame);
     }
 
     public enum TransportSendResult : byte
@@ -61,7 +61,7 @@ namespace CostOfStaying.Server.Runtime
 
     public sealed class TransportConnectionOpenedEventArgs : EventArgs
     {
-        public TransportConnectionOpenedEventArgs(TransportConnectionId connectionId)
+        public TransportConnectionOpenedEventArgs(ulong connectionId)
         {
             if (connectionId == 0UL)
                 throw new ArgumentException("Connection identity must be non-zero.", nameof(connectionId));
@@ -69,7 +69,7 @@ namespace CostOfStaying.Server.Runtime
             ConnectionId = connectionId;
         }
 
-        public TransportConnectionId ConnectionId { get; }
+        public ulong ConnectionId { get; }
     }
 
     public enum TransportDisconnectReason : byte
@@ -85,10 +85,10 @@ namespace CostOfStaying.Server.Runtime
     public sealed class TransportConnectionClosedEventArgs : EventArgs
     {
         public TransportConnectionClosedEventArgs(
-            TransportConnectionId connectionId,
+            ulong connectionId,
             TransportDisconnectReason reason)
         {
-            if (!connectionId.IsValid)
+            if (connectionId == 0UL)
                 throw new ArgumentException("Connection identity must be non-zero.", nameof(connectionId));
             if (!Enum.IsDefined(typeof(TransportDisconnectReason), reason))
                 throw new ArgumentOutOfRangeException(nameof(reason));
@@ -97,7 +97,7 @@ namespace CostOfStaying.Server.Runtime
             Reason = reason;
         }
 
-        public TransportConnectionId ConnectionId { get; }
+        public ulong ConnectionId { get; }
 
         public TransportDisconnectReason Reason { get; }
     }
@@ -106,16 +106,16 @@ namespace CostOfStaying.Server.Runtime
     {
         private readonly byte[] _frame;
 
-        public TransportFrameReceivedEventArgs(TransportConnectionId connectionId, ReadOnlyMemory<byte> frame)
+        public TransportFrameReceivedEventArgs(ulong connectionId, ReadOnlyMemory<byte> frame)
         {
-            if (!connectionId.IsValid)
+            if (connectionId == 0UL)
                 throw new ArgumentException("Connection identity must be non-zero.", nameof(connectionId));
 
             ConnectionId = connectionId;
             _frame = frame.ToArray();
         }
 
-        public TransportConnectionId ConnectionId { get; }
+        public ulong ConnectionId { get; }
 
         /// <summary>
         /// Read-only view over an adapter-owned copy. Subscribers must treat it as
