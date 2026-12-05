@@ -2,6 +2,7 @@ namespace CostOfStaying.Server.Runtime.Tests
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using NUnit.Framework;
 
     /// <summary>
@@ -144,10 +145,6 @@ namespace CostOfStaying.Server.Runtime.Tests
                 int byTick = left.DeliveryTick.CompareTo(right.DeliveryTick);
                 return byTick != 0 ? byTick : left.Ordinal.CompareTo(right.Ordinal);
             }
-        }
-
-        private sealed class ScheduledTransportFrame
-        {
         }
     }
 
