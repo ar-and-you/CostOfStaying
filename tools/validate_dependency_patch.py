@@ -291,6 +291,7 @@ def _local_xml_name(tag: object) -> object:
 def validate_msbuild_dependency_only(files: list[str]) -> None:
     """Allow only existing PackageReference/PackageVersion version-value edits."""
     root = Path.cwd().resolve()
+
     def parse(data: bytes, label: str) -> ET.Element:
         try:
             return ET.fromstring(
