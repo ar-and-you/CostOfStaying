@@ -8,7 +8,7 @@
 
 - Existing skills are reusable procedures; role profiles define accountability and deliverables.
 - A skill does not create an agent, grant a tool, or grant write/execute permission.
-- `EXISTING` identifies a skill read on the stated baseline. `PROPOSED` identifies a candidate only; it is not installed.
+- `BASELINE` identifies a skill present and read on the stated `main` baseline. `PR ADDITION` identifies a skill created in this pull request. `PROPOSED` identifies a candidate only; it is not installed.
 - Extend an existing skill when its scope substantially overlaps a candidate. Do not create near-duplicates.
 - Use the repository's existing test stack and tools before proposing new dependencies.
 - Activate specialists selectively. The role catalog defines their contracts; this matrix defines routing.
@@ -25,6 +25,17 @@
 | EXISTING | `security-supply-chain-review` | Threat boundaries, workflows, packages, provider data flows | SECURITY_REVIEWER, DEPENDENCY_ANALYST, RELEASE_READINESS_AUDITOR |
 | EXISTING | `verification-evidence` | Acceptance mapping and SHA-bound verification | QA_REVIEWER, EVIDENCE_AUDITOR, BUILD_CI_SPECIALIST, ACCEPTANCE_REVIEWER |
 
+## Skills added in this pull request
+
+These four skill packages were created in this branch after the stated `main` baseline. They are documentation-only procedures and add no dependencies or runtime permissions.
+
+| State | Skill | Primary use | Roles served |
+|---|---|---|---|
+| PR ADDITION | `domain-invariants-audit` | Domain/Core invariant inventory and invariant-to-test traceability | ARCHITECTURE_REVIEWER, QA_REVIEWER, EVIDENCE_AUDITOR |
+| PR ADDITION | `state-transition-analysis` | Lifecycle state machines, invalid transitions, clock and temporal boundaries | ARCHITECTURE_REVIEWER, ADVERSARIAL_REVIEWER, QA_REVIEWER |
+| PR ADDITION | `concurrency-race-analysis` | Shared-state ownership, single-writer assumptions, races and cleanup | CONCURRENCY_ANALYST, ADVERSARIAL_REVIEWER |
+| PR ADDITION | `gameplay-rules-traceability` | Rule-to-decision-to-code-to-test-to-playtest evidence | GAMEPLAY_RULES_AUDITOR, DOCUMENTATION_AUDITOR, EVIDENCE_AUDITOR |
+
 ## Role-to-skill routing
 
 | Role | Required/common skills | Optional task-specific skills |
@@ -33,19 +44,19 @@
 | ORCHESTRATOR | `repo-baseline-audit` | `archive-reconciliation`, `verification-evidence` |
 | RESEARCHER | None mandatory | `official-source-verification` (PROPOSED) |
 | DOCUMENTATION_AUDITOR | `documentation-governance` | Extend it for requirement-to-test traceability; no separate skill yet |
-| ARCHITECTURE_REVIEWER | `domain-core-architecture-review` | `codebase-dependency-mapping` (PROPOSED; assess overlap before creating) |
-| ADVERSARIAL_REVIEWER | `independent-adversarial-review` | `state-transition-analysis` (PROPOSED), `concurrency-race-analysis` (PROPOSED) |
+| ARCHITECTURE_REVIEWER | `domain-core-architecture-review`, `domain-invariants-audit`, `state-transition-analysis` | `codebase-dependency-mapping` (PROPOSED; assess overlap before creating) |
+| ADVERSARIAL_REVIEWER | `independent-adversarial-review`, `state-transition-analysis`, `concurrency-race-analysis` | None initially |
 | IMPLEMENTER | Only skills required by the approved task | A skill never substitutes for scope and permission approval |
-| QA_REVIEWER | `verification-evidence` | `property-based-testing` (PROPOSED), `time-boundary-testing` (PROPOSED) |
+| QA_REVIEWER | `verification-evidence`, `domain-invariants-audit`, `state-transition-analysis` | `property-based-testing` (PROPOSED) |
 | SECURITY_REVIEWER | `security-supply-chain-review` | Extend existing skill before creating a separate workflow-security skill |
-| EVIDENCE_AUDITOR | `verification-evidence`, `repo-baseline-audit` | Extend `documentation-governance` for provenance checks |
+| EVIDENCE_AUDITOR | `verification-evidence`, `repo-baseline-audit`, `domain-invariants-audit`, `gameplay-rules-traceability` | Extend `documentation-governance` for provenance checks |
 | CROSS_REPOSITORY_RESEARCHER | `archive-reconciliation` when comparing supplied archives | `open-source-project-evaluation` (PROPOSED) |
 | BUILD_CI_SPECIALIST | `verification-evidence`, `security-supply-chain-review` | `build-reproducibility-audit` (PROPOSED) |
 | DEPENDENCY_ANALYST | `security-supply-chain-review` | Separate dependency skill only if a concrete gap remains |
-| CONCURRENCY_ANALYST | `domain-core-architecture-review`, `independent-adversarial-review` | `concurrency-race-analysis` (PROPOSED) |
+| CONCURRENCY_ANALYST | `domain-core-architecture-review`, `independent-adversarial-review`, `concurrency-race-analysis` | None initially |
 | PROPERTY_BASED_TESTER | `verification-evidence` | `property-based-testing` (PROPOSED) |
 | PERFORMANCE_ANALYST | `verification-evidence` | `performance-profiling` (PROPOSED) |
-| GAMEPLAY_RULES_AUDITOR | `documentation-governance`, `domain-core-architecture-review` | `gameplay-rules-traceability` (PROPOSED) |
+| GAMEPLAY_RULES_AUDITOR | `documentation-governance`, `domain-core-architecture-review`, `gameplay-rules-traceability` | None initially |
 | ACCEPTANCE_REVIEWER | `independent-adversarial-review`, `verification-evidence` | None initially |
 | RELEASE_READINESS_AUDITOR | `security-supply-chain-review`, `verification-evidence` | `release-readiness-audit` (PROPOSED) |
 
@@ -53,12 +64,7 @@
 
 | Priority | Candidate | Gap it would close | Duplication check / decision |
 |---|---|---|---|
-| P1 | `domain-invariants-audit` | Explicit invariant inventory across Domain/Core and code/tests | Keep distinct only for invariant catalog and traceability |
-| P1 | `state-transition-analysis` | Transition tables, invalid transitions, lifecycle and temporal boundaries | Must add executable test design beyond current review skills |
-| P1 | `concurrency-race-analysis` | Repeatable interleaving, race, and deadlock analysis | Extend architecture review if a standalone workflow adds no value |
-| P1 | `gameplay-rules-traceability` | Rule → decision → implementation → test → playtest evidence | Preserve owner approval and existing status semantics |
 | P2 | `property-based-testing` | Generator, invariant, shrinking, and seed workflow | First assess a minimal NUnit-compatible pilot without new packages |
-| P2 | `time-boundary-testing` | Clock, tick, deadline, expiry, and boundary-condition test design | Merge into state-transition analysis if scope overlaps |
 | P2 | `performance-profiling` | Baseline-first profiling and benchmark discipline | Do not add BenchmarkDotNet until a measured hot path justifies it |
 | P2 | `build-reproducibility-audit` | Reproducible SDK, build, and CI environment diagnosis | Extend verification-evidence if it avoids duplicated procedure |
 | P2 | `open-source-project-evaluation` | Structured upstream project/library evaluation | Extend researcher and dependency review unless recurring tasks justify a skill |
@@ -66,7 +72,7 @@
 | P2 | `codebase-dependency-mapping` | Evidence-based module and dependency graph | Extend architecture review if this is only a one-time report |
 | P3 | `release-readiness-audit` | Release gate, provenance, rollback, SBOM/license evidence | Extend security and verification skills before creating a separate package |
 
-No candidate above is installed by this change. Each requires a content review, overlap check, index update, and acceptance check before addition.
+The remaining candidates above are not installed. Each requires a content review, overlap check, index update, and acceptance check before addition. The four PR additions are not active agent processes; they are reusable instruction files.
 
 ## Existing tools and adoption constraints
 
