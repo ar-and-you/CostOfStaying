@@ -209,24 +209,34 @@ def lock_enabled(project: Path) -> bool:
     ):
         for parent in (project.parent, *project.parent.parents):
             candidate = parent / name
+            if candidate.is_symlink():
+                fail(f"MSBuild configuration must not be a symlink: {candidate}")
             if candidate.is_file():
                 candidates.append(candidate)
                 break
+
+    values = []
+    ambiguous = False
     for candidate in dict.fromkeys(candidates):
         try:
             xml_root = ET.parse(candidate).getroot()
         except (ET.ParseError, OSError) as exc:
             fail(f"Cannot safely inspect MSBuild file {candidate}: {exc}")
+        if xml_root.findall(".//Import") or xml_root.findall(".//ImportGroup"):
+            ambiguous = True
         for group in xml_root.findall(".//PropertyGroup"):
-            if group.get("Condition") is not None:
-                continue
             for prop in group.findall("RestorePackagesWithLockFile"):
-                if (
-                    prop.get("Condition") is None
-                    and (prop.text or "").strip().lower() == "true"
-                ):
-                    return True
-    return False
+                if group.get("Condition") is not None or prop.get("Condition") is not None:
+                    ambiguous = True
+                    continue
+                value = (prop.text or "").strip().lower()
+                if value == "true":
+                    values.append(True)
+                elif value == "false":
+                    values.append(False)
+                else:
+                    ambiguous = True
+    return bool(values) and all(values) and not ambiguous
 
 
 def build_allowlist() -> set[str]:
