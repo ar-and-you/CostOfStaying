@@ -1,0 +1,42 @@
+name: Branch lifecycle policy
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: branch-policy-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate pull request branch policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate target and short-lived branch naming
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$BASE_REF" != "main" ]]; then
+            echo "::error::Pull requests must target main."
+            exit 1
+          fi
+
+          if [[ "$HEAD_REF" == "main" ]]; then
+            echo "::error::main cannot be used as a work branch."
+            exit 1
+          fi
+
+          if [[ "$HEAD_REF" =~ ^(feat|fix|docs|test|chore|ci|security|refactor|perf|build|automation|audit|integration|prep|governance)/[a-z0-9][a-z0-9._-]*$ ]] || [[ "$HEAD_REF" =~ ^dependabot/.+ ]]; then
+            echo "Branch name is valid: $HEAD_REF"
+          else
+            echo "::error::Use <type>/<short-description>, for example feat/add-match-replay or fix/clock-overflow. Allowed types: feat, fix, docs, test, chore, ci, security, refactor, perf, build, automation, audit, integration, prep, governance; dependabot/* is also allowed."
+            exit 1
+          fi
