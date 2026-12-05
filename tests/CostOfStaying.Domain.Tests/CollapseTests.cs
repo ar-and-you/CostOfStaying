@@ -406,6 +406,8 @@ namespace CostOfStaying.Domain.Tests
             match.Tick(1); // Resume and finish the deferred chronological work.
             Assert.That(match.Events.FindAll(e => e.Kind == DomainEventKind.CollapseApplied).Count,
                 Is.EqualTo(200000));
+            Assert.That(match.TryTransfer(playerId, targetId, 0, "after-catch-up"),
+                Is.EqualTo(Match.TransferResult.RejectedNotAlive));
         }
     }
 }
