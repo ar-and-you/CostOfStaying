@@ -282,7 +282,7 @@ class WorkflowHygieneTests(unittest.TestCase):
         )
         app_token = text.index("uses: actions/create-github-app-token@")
         publish_commit = text.index(
-            "bash tools/apply_dependency_updates.sh --publish\\n"
+            "bash tools/apply_dependency_updates.sh --publish", app_token
         )
         self.assertLess(publish_prepare, app_token)
         self.assertLess(app_token, publish_commit)
@@ -305,7 +305,7 @@ class WorkflowHygieneTests(unittest.TestCase):
         )
         self.assertIn('"git", "apply", "--check"', script)
         self.assertIn("validate_manifest", script)
-        self.assertIn('"gh", "pr", "create"', script)
+        self.assertIn("gh pr create --repo", script)
         self.assertIn("git config --local user.name", script)
         self.assertIn("git config --local user.email", script)
         self.assertIn("GITHUB_APP_SLUG", script)
@@ -342,7 +342,7 @@ class WorkflowHygieneTests(unittest.TestCase):
         subprocess.run(["bash", "-n", str(script_path)], check=True)
         marker = "python3 - <<'PY'\n"
         self.assertIn(marker, script)
-        publisher_python = script.split(marker, 1)[1].split("\\nPY", 1)[0]
+        publisher_python = script.split(marker, 1)[1].split("\nPY", 1)[0]
         ast.parse(publisher_python)
 
 
