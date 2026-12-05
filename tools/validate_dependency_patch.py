@@ -155,7 +155,6 @@ def reject_deletes_and_renames(patch_path: str | Path) -> None:
 def reject_sensitive_paths(files: list[str]) -> None:
     for value in files:
         path = PurePosixPath(safe_path(value))
-        safe_repo_path(root, name)
         parts = {part.lower() for part in path.parts}
         if parts & SENSITIVE_PARTS:
             fail(f"Sensitive or non-dependency path is forbidden: {value}")
