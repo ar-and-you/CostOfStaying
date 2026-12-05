@@ -331,7 +331,9 @@ def validate_msbuild_dependency_only(files: list[str]) -> None:
         ) -> None:
             nonlocal allowed_changes
             if old_node.tag != new_node.tag:
-                fail(f"MSBuild structure changed outside package versions: {relative_path}")
+                fail(
+                    f"MSBuild structure changed outside package versions: {relative_path}"
+                )
 
             element_name = _local_xml_name(old_node.tag)
             old_attrs = dict(old_node.attrib)
@@ -351,7 +353,9 @@ def validate_msbuild_dependency_only(files: list[str]) -> None:
                 ):
                     allowed_changes += 1
                 else:
-                    fail(f"Non-version MSBuild attribute changed in {relative_path}: {key}")
+                    fail(
+                        f"Non-version MSBuild attribute changed in {relative_path}: {key}"
+                    )
 
             if old_node.text != new_node.text:
                 if (
