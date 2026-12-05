@@ -201,14 +201,16 @@ def tracked_files() -> set[str]:
     return {item.decode("utf-8") for item in raw.split(b"\0") if item}
 
 
-def lock_enabled(project: Path) -> bool:
+def lock_enabled(project: Path, repo_root: Path) -> bool:
     candidates = [project]
     for name in (
         "Directory.Build.props",
         "Directory.Build.targets",
         "Directory.Packages.props",
     ):
-        for parent in (project.parent, *project.parent.parents):
+        for parent in project.parents:
+            if not parent.is_relative_to(repo_root):
+                break
             candidate = parent / name
             if candidate.is_symlink():
                 fail(f"MSBuild configuration must not be a symlink: {candidate}")
@@ -259,7 +261,7 @@ def build_allowlist() -> set[str]:
         name for name in tracked if name.lower().endswith(".csproj")
     ):
         project = safe_repo_path(root, project_name)
-        if not project.is_file() or not lock_enabled(project):
+        if not project.is_file() or not lock_enabled(project, root):
             continue
         expected = (
             PurePosixPath(project_name).parent / "packages.lock.json"
