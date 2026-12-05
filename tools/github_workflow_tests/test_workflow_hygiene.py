@@ -277,9 +277,13 @@ class WorkflowHygieneTests(unittest.TestCase):
         self.assertNotIn("GH_TOKEN: ${{ github.token }}", text)
         self.assertIn("permission-contents: write", text)
         self.assertIn("permission-pull-requests: write", text)
-        publish_prepare = text.index("bash tools/apply_dependency_updates.sh --publish-prepare")
+        publish_prepare = text.index(
+            "bash tools/apply_dependency_updates.sh --publish-prepare"
+        )
         app_token = text.index("uses: actions/create-github-app-token@")
-        publish_commit = text.index("bash tools/apply_dependency_updates.sh --publish\\n")
+        publish_commit = text.index(
+            "bash tools/apply_dependency_updates.sh --publish\\n"
+        )
         self.assertLess(publish_prepare, app_token)
         self.assertLess(app_token, publish_commit)
         self.assertLess(
