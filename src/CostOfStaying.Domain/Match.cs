@@ -49,6 +49,10 @@ namespace CostOfStaying.Domain
         // Monotonic per-match sequence keeps generated domain IDs reproducible during replay.
         private long _nextDebuffSequence;
         private bool IsGameplayActive => State == MatchState.Running || State == MatchState.VoteOpen;
+        // Do not accept player actions while Tick has deferred chronological simulation work.
+        private bool IsSimulationCatchUpPending =>
+            _simulationCursorSeconds.HasValue &&
+            Clock.NowSeconds > _simulationCursorSeconds.Value + 1e-9;
 
         public Match(Guid id, MatchConfig config, IMatchClock clock)
         {
@@ -355,7 +359,8 @@ namespace CostOfStaying.Domain
             RejectedDuplicateRequest,
             RejectedMatchNotActive,
             RejectedInvalidDistance,
-            RejectedInvalidRequestId
+            RejectedInvalidRequestId,
+            RejectedSimulationCatchUpPending
         }
 
         /// <summary>
@@ -371,6 +376,8 @@ namespace CostOfStaying.Domain
 
             if (!IsGameplayActive)
                 return TransferResult.RejectedMatchNotActive;
+            if (IsSimulationCatchUpPending)
+                return TransferResult.RejectedSimulationCatchUpPending;
             if (double.IsNaN(distanceMeters) || double.IsInfinity(distanceMeters) || distanceMeters < 0)
                 return TransferResult.RejectedInvalidDistance;
             if (string.IsNullOrWhiteSpace(requestId))
@@ -475,7 +482,7 @@ namespace CostOfStaying.Domain
 
         public bool CastVote(Guid playerId, VoteChoice choice)
         {
-            if (State != MatchState.VoteOpen)
+            if (State != MatchState.VoteOpen || IsSimulationCatchUpPending)
                 return false;
             if (!Enum.IsDefined(typeof(VoteChoice), choice))
                 return false;
@@ -537,7 +544,7 @@ namespace CostOfStaying.Domain
 
         public bool CollectEcho(Guid playerId, string echoId)
         {
-            if (!IsGameplayActive || string.IsNullOrWhiteSpace(echoId))
+            if (!IsGameplayActive || IsSimulationCatchUpPending || string.IsNullOrWhiteSpace(echoId))
                 return false;
             if (!Players.TryGetValue(playerId, out Player? player))
                 return false;
@@ -555,7 +562,7 @@ namespace CostOfStaying.Domain
 
         public bool TrySendHint(Guid spiritId, string hintText)
         {
-            if (!IsGameplayActive || string.IsNullOrWhiteSpace(hintText))
+            if (!IsGameplayActive || IsSimulationCatchUpPending || string.IsNullOrWhiteSpace(hintText))
                 return false;
             if (!Players.TryGetValue(spiritId, out Player? spirit))
                 return false;
