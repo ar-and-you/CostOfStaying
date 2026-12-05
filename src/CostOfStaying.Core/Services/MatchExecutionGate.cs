@@ -3,6 +3,7 @@ namespace CostOfStaying.Core.Services
     using System;
     using System.Threading;
     using CostOfStaying;
+    using CostOfStaying.Core.Contracts;
     using CostOfStaying.Core.Domain;
 
     /// <summary>
