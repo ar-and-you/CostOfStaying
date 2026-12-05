@@ -114,6 +114,7 @@ namespace CostOfStaying.Core.Tests
                 handlerRan = true;
                 receivedActor = command.ActorId;
                 nested = gate.TryExecute(() => { });
+                return Result.Success();
             });
 
             Assert.That(result.IsSuccess, Is.True);
@@ -237,7 +238,11 @@ namespace CostOfStaying.Core.Tests
 
             bool handlerRan = false;
             Result result = first.CreateMatchExecutionGate().TryTakeNextAndExecute(
-                admission, _ => handlerRan = true);
+                admission, _ =>
+                {
+                    handlerRan = true;
+                    return Result.Success();
+                });
 
             Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.InvalidArgument));
             Assert.That(handlerRan, Is.False);
