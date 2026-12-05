@@ -59,7 +59,9 @@ def safe_repo_path(root: Path, relative: str) -> Path:
     unresolved = resolved_root / PurePosixPath(relative)
     candidate = unresolved.resolve()
     if not candidate.is_relative_to(resolved_root) or candidate != unresolved:
-        fail(f"Path escapes the trusted repository root or traverses a symlink: {relative}")
+        fail(
+            f"Path escapes the trusted repository root or traverses a symlink: {relative}"
+        )
     return candidate
 
 
@@ -226,7 +228,10 @@ def lock_enabled(project: Path) -> bool:
             ambiguous = True
         for group in xml_root.findall(".//PropertyGroup"):
             for prop in group.findall("RestorePackagesWithLockFile"):
-                if group.get("Condition") is not None or prop.get("Condition") is not None:
+                if (
+                    group.get("Condition") is not None
+                    or prop.get("Condition") is not None
+                ):
                     ambiguous = True
                     continue
                 value = (prop.text or "").strip().lower()
