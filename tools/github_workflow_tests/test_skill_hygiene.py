@@ -1,4 +1,4 @@
-"""Structural checks for the repository's portable Agent Skills."""
+""""Structural checks for the repository's portable Agent Skills."""
 
 import json
 import re
@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SKILLS_DIR = ROOT / ".agents" / "skills"
 FRONTMATTER = re.compile(
-    r"\A---\r?\n(?P<metadata>.*?)\r?\n---\r?\n",
+    r"\\A---\\r?\\n(?P<metadata>.*?)\\r?\\n---\\r?\\n",
     re.DOTALL,
 )
 VALID_NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -106,7 +106,7 @@ class SkillHygieneTests(unittest.TestCase):
             with self.subTest(skill=skill_file.parent.name):
                 self.assertIsNotNone(match)
                 body = content[match.end() :]
-                self.assertRegex(body, r"(?m)^#\s+\S")
+                self.assertRegex(body, r"(?m)^#\\s+\\S")
                 self.assertLessEqual(len(content.splitlines()), 500)
 
 
