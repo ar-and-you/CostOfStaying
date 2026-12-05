@@ -152,6 +152,55 @@ namespace CostOfStaying.Server.Runtime.Tests
             Assert.That(queue.PendingCount, Is.Zero);
         }
 
+        [Test]
+        public void Reconnect_UsesFreshSessionAndRejectsCommandsFromDisconnectedSession()
+        {
+            CoreComposition composition = CoreComposition.Create(new MatchId(6));
+            SessionRegistry sessions = composition.CreateSessionRegistry(4);
+            IMatchPlayerRegistry players = composition.CreateMatchPlayerRegistry(new MatchId(6), 4);
+            CommandAdmissionQueue<string> queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 4);
+            IMatchCommandAdmissionService<string> admission =
+                composition.CreateMatchCommandAdmissionService(sessions, players, queue);
+            IConnectionSessionRegistry connections = composition.CreateConnectionSessionRegistry(sessions, 4);
+            var actorId = new ActorId(17);
+
+            Assert.That(players.Register(composition.CreateVitalityAccount(actorId)).IsSuccess, Is.True);
+
+            ISessionLifecycle oldSession = composition.CreateSessionLifecycle(new SessionId(61));
+            Assert.That(sessions.Register(oldSession).IsSuccess, Is.True);
+            Assert.That(connections.TryBind(new TransportConnectionId(601), oldSession.SessionId).IsSuccess, Is.True);
+            Assert.That(oldSession.TryAuthenticate(actorId).IsSuccess, Is.True);
+            Assert.That(connections.TryDetach(new TransportConnectionId(601)).IsSuccess, Is.True);
+            Assert.That(oldSession.State, Is.EqualTo(SessionState.Disconnected));
+
+            // Reconnect is an application-authorized fresh session, not reactivation of the old one.
+            ISessionLifecycle newSession = composition.CreateSessionLifecycle(new SessionId(62));
+            Assert.That(sessions.Register(newSession).IsSuccess, Is.True);
+            Assert.That(connections.TryBind(new TransportConnectionId(602), newSession.SessionId).IsSuccess, Is.True);
+            Assert.That(newSession.TryAuthenticate(actorId).IsSuccess, Is.True);
+            Assert.That(newSession.State, Is.EqualTo(SessionState.Authenticated));
+
+            var link = new DeterministicTransportLink(
+                new TransportImpairmentProfile(0, 0, 0, 0, 4, 16),
+                seed: 37);
+            Assert.That(link.Schedule(0, new byte[] { 1 }), Is.EqualTo(TransportImpairmentScheduleResult.Scheduled));
+            ScheduledTransportFrame frame = link.AdvanceTo(0)[0];
+            byte sequence = frame.Frame[0];
+
+            Result staleDelivery = admission.TryAdmit(CreateEnvelope(oldSession.SessionId, sequence));
+            Result reconnectDelivery = admission.TryAdmit(CreateEnvelope(newSession.SessionId, sequence));
+
+            Assert.That(staleDelivery.ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
+            Assert.That(reconnectDelivery.IsSuccess, Is.True);
+            Assert.That(queue.PendingCount, Is.EqualTo(1));
+
+            Result<AuthenticatedCommand<string>> handoff = admission.TryTakeNext();
+            Assert.That(handoff.IsSuccess, Is.True);
+            Assert.That(handoff.Value.SessionId, Is.EqualTo(newSession.SessionId));
+            Assert.That(handoff.Value.ActorId, Is.EqualTo(actorId));
+            Assert.That(queue.PendingCount, Is.Zero);
+        }
+
         private static ISessionLifecycle CreateAuthenticatedMember(
             CoreComposition composition,
             SessionRegistry sessions,
