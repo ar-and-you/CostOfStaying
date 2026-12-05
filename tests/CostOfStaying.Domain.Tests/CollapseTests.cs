@@ -383,7 +383,7 @@ namespace CostOfStaying.Domain.Tests
                 DebuffDurationSeconds = 30,
                 DebuffDecayBonusPerSecond = 0,
                 MaxActiveDebuffs = 0,
-                PlayerCount = 1
+                PlayerCount = 2
             };
             var clock = new ManualClock(0);
             var match = new Match(Guid.NewGuid(), config, clock);
