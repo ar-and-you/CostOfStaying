@@ -21,6 +21,7 @@ from validate_dependency_patch import (
     reject_out_of_allowlist,
     safe_repo_path,
     validate_manifest,
+    verify_applied_files,
     verify_patch_hash,
 )
 
@@ -226,6 +227,15 @@ class DependencyPatchValidatorTests(unittest.TestCase):
             verified["files"][0]["sha256"],
             hashlib.sha256(project.read_bytes()).hexdigest(),
         )
+        patch_path = self.runner_temp / "patch.diff"
+        subprocess.run(
+            ["git", "reset", "--hard", "HEAD"], check=True
+        )
+        subprocess.run(
+            ["git", "apply", "--check", str(patch_path)], check=True
+        )
+        subprocess.run(["git", "apply", str(patch_path)], check=True)
+        verify_applied_files(files, verified)
 
     def test_validate_manifest_rejects_context_mismatch(self):
         project = self.root / "src/App/App.csproj"
