@@ -25,6 +25,15 @@ namespace CostOfStaying.Core
 
         public MatchId MatchId { get; }
 
+        /// <summary>
+        /// Creates the single-writer guard for this match scope. The host must share one
+        /// returned instance across Tick and every gameplay command handler.
+        /// </summary>
+        public MatchExecutionGate CreateMatchExecutionGate()
+        {
+            return new MatchExecutionGate(MatchId);
+        }
+
         public IBetrayalLedger BetrayalLedger => _betrayalLedger;
 
         public static CoreComposition Create(MatchId matchId) => new CoreComposition(matchId);
