@@ -146,9 +146,6 @@ namespace CostOfStaying.Server.Runtime.Tests
             }
         }
 
-        private sealed class ScheduledTransportFrame
-        {
-        }
     }
 
     internal enum TransportImpairmentScheduleResult : byte
