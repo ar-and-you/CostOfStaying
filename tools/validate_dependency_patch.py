@@ -327,16 +327,17 @@ def validate_msbuild_dependency_only(files: list[str]) -> None:
             old_node: ET.Element,
             new_node: ET.Element,
             parent_name: str | None = None,
+            relative_path: str = relative,
         ) -> None:
             nonlocal allowed_changes
             if old_node.tag != new_node.tag:
-                fail(f"MSBuild structure changed outside package versions: {relative}")
+                fail(f"MSBuild structure changed outside package versions: {relative_path}")
 
             element_name = _local_xml_name(old_node.tag)
             old_attrs = dict(old_node.attrib)
             new_attrs = dict(new_node.attrib)
             if old_attrs.keys() != new_attrs.keys():
-                fail(f"MSBuild attributes were added or removed: {relative}")
+                fail(f"MSBuild attributes were added or removed: {relative_path}")
 
             for key, old_value in old_attrs.items():
                 new_value = new_attrs[key]
@@ -350,7 +351,7 @@ def validate_msbuild_dependency_only(files: list[str]) -> None:
                 ):
                     allowed_changes += 1
                 else:
-                    fail(f"Non-version MSBuild attribute changed in {relative}: {key}")
+                    fail(f"Non-version MSBuild attribute changed in {relative_path}: {key}")
 
             if old_node.text != new_node.text:
                 if (
@@ -361,14 +362,14 @@ def validate_msbuild_dependency_only(files: list[str]) -> None:
                     allowed_changes += 1
                 else:
                     fail(
-                        f"MSBuild content changed outside package versions: {relative}"
+                        f"MSBuild content changed outside package versions: {relative_path}"
                     )
 
             if old_node.tail != new_node.tail:
-                fail(f"MSBuild formatting or mixed content changed in {relative}")
+                fail(f"MSBuild formatting or mixed content changed in {relative_path}")
 
             if len(old_node) != len(new_node):
-                fail(f"MSBuild elements were added or removed in {relative}")
+                fail(f"MSBuild elements were added or removed in {relative_path}")
 
             for old_child, new_child in zip(old_node, new_node):
                 compare(old_child, new_child, str(element_name))
