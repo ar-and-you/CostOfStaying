@@ -77,7 +77,7 @@ namespace CostOfStaying.Domain.Tests
             var p = match.Players[pid];
             Assert.That(p.Vitality, Is.EqualTo(0).Within(1e-9));
             Assert.That(p.State, Is.EqualTo(PlayerState.Spirit));
-            Assert.That(match.Events, Has.Some.Matches<DomainEvent>(e => e.Kind == DomainEventKind.PlayerDied));
+            Assert.That(match.Events, Has.Some.Matches<DomainEvent>(e => e is not null && e.Kind == DomainEventKind.PlayerDied));
 
             // Tick again should not re-emit death
             int diedCount = 0;
