@@ -13,6 +13,17 @@ namespace CostOfStaying.Core.Tests
     [TestFixture]
     public sealed class MatchExecutionGateTests
     {
+        private sealed class AllowAllPolicy : IMatchCommandAuthorizationPolicy<string>
+        {
+            public int Calls { get; private set; }
+
+            public Result Authorize(MatchCommandAuthorizationContext<string> context)
+            {
+                Calls++;
+                return Result.Success();
+            }
+        }
+
         [Test]
         public void CoreComposition_ReturnsOneSharedExecutionGatePerMatchScope()
         {
@@ -135,6 +146,38 @@ namespace CostOfStaying.Core.Tests
 
             Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
             Assert.That(handlerRan, Is.False);
+            Assert.That(queue.PendingCount, Is.Zero);
+        }
+
+        [Test]
+        public void TryTakeNextAndExecute_UsesAuthorizationPipelineBeforeGameplayHandler()
+        {
+            CoreComposition composition = CoreComposition.Create(new MatchId(54));
+            SessionRegistry sessions = composition.CreateSessionRegistry(4);
+            IMatchLifecycle match = composition.CreateMatchLifecycle(composition.MatchId);
+            IMatchPlayerRegistry players = composition.CreateMatchPlayerRegistry(composition.MatchId, 4);
+            CommandAdmissionQueue<string> queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 4);
+            var policy = new AllowAllPolicy();
+            IMatchCommandAuthorizationService<string> authorization =
+                composition.CreateMatchCommandAuthorizationService(sessions, match, players, queue, policy);
+            ActorId actorId = new ActorId(74);
+            var session = new SessionLifecycle(new SessionId(74));
+            Assert.That(sessions.Register(session).IsSuccess, Is.True);
+            Assert.That(session.TryAuthenticate(actorId).IsSuccess, Is.True);
+            Assert.That(players.Register(composition.CreateVitalityAccount(actorId)).IsSuccess, Is.True);
+            Assert.That(authorization.TryAdmit(new CommandEnvelope<string>(
+                session.SessionId, new CommandSequenceId(1), new ServerTick(1), "vote")).IsSuccess, Is.True);
+
+            bool handlerRan = false;
+            Result result = composition.CreateMatchExecutionGate().TryTakeNextAndExecute(
+                authorization, command =>
+                {
+                    handlerRan = command.Command == "vote" && command.ActorId == actorId;
+                });
+
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(handlerRan, Is.True);
+            Assert.That(policy.Calls, Is.EqualTo(2));
             Assert.That(queue.PendingCount, Is.Zero);
         }
 
