@@ -36,7 +36,7 @@ Adopt one tool at a time, pin versions, review false positives, and make the che
 | Microsoft .NET analyzers | Static analysis | Enable incrementally; baseline existing warnings |
 | NUnit | Existing unit test framework | Retain unless a documented need emerges |
 | FsCheck | Property-based testing | Pilot for domain invariants and time/state boundaries |
-| Coverlet | Coverage measurement | Add only when coverage reporting will guide tests; avoid vanity thresholds |
+| Coverlet | Coverage instrumentation for .NET tests | Already referenced by `CostOfStaying.Domain.Tests` (`coverlet.collector` 10.1.1 via central package management). Keep the existing reference; do not add a duplicate coverage package. The inspected CI commands do not establish that coverage collection/report publication is active, so treat reporting as `NOT VERIFIED` until an explicit collection command and artifact/report are evidenced |
 | BenchmarkDotNet | Microbenchmarking | Use after identifying hot paths and establishing a baseline |
 | Stryker.NET | Mutation testing | Pilot on stable Domain tests |
 
@@ -46,7 +46,7 @@ Any package addition requires compatibility, maintenance, license, transitive de
 
 | Tool | Purpose | Recommendation |
 |---|---|---|
-| Ruff | Lint and format | First candidate for a small, pinned pilot |
+| Ruff | Lint and format | Already active in `.github/workflows/python-quality.yml`, pinned to `ruff==0.17.6`; runs `ruff format --check tools/` and `ruff check tools/`. Retain this baseline; note that the workflow currently scopes lint/format checks to `tools/`, not every Python file in the repository |
 | pytest | Test runner and fixtures | Consider if the test suite grows beyond its current structure |
 | Hypothesis | Property-based testing | Useful for simulator edge cases and invariants |
 | mypy | Static typing | Introduce gradually where annotations are maintained |
@@ -66,17 +66,17 @@ Do not add Unity or networking packages before the project selects an editor ver
 
 Before adding a library or service, document: problem solved; alternatives; supported target frameworks/runtimes; maintenance and release cadence; known vulnerabilities; license and commercial restrictions; transitive dependencies; size/performance impact; offline/reproducible build behavior; secret/data access; update owner; rollback/removal plan; and explicit owner approval.
 
-## 8. Portable Agent Skills and external agent hosts — reviewed 2026-11-26
+## 8. Portable Agent Skills and external agent hosts — reviewed 2026-12-06
 
 ### Canonical project format
 
-Keep the repository's provider-neutral skill source in `.agents/skills/<skill-name>/SKILL.md`. This is currently the best shared source for Codex and is also recognized as a workspace skill path by Gemini CLI and GitHub Copilot. Do not maintain duplicate copies unless a host requires a different path and the copies can be checked for drift.
+Keep the repository's provider-neutral skill source in `.agents/skills/<skill-name>/SKILL.md` as the canonical project copy for Codex. Gemini CLI recognizes `.agents/skills/` as a workspace alias. GitHub Copilot also supports `.agents/skills/` for project skills, but discovery paths and feature support vary by surface and harness: verify the selected Copilot surface rather than assuming every IDE/cloud/CLI client has identical discovery behavior. Do not maintain duplicate copies unless a selected host requires a different native path and the copies can be checked for drift.
 
 | Host | Project skill location / integration | Adoption posture |
 |---|---|---|
 | OpenAI Codex | `.agents/skills/`; `AGENTS.md` for durable repository rules | Primary canonical path |
 | Gemini CLI | `.agents/skills/` alias or `.gemini/skills/`; `GEMINI.md` is persistent context, not a substitute for task skills | Supported by upstream Gemini CLI documentation; require user consent when activating skills |
-| GitHub Copilot | `.agents/skills/`, `.github/skills/`, or supported compatibility paths; custom agents under `.github/agents/` | Suitable for independent read-only review and scoped custom agents |
+| GitHub Copilot | `.agents/skills/` or `.github/skills/` for supported project-skill surfaces; `.github/agents/` for custom agents. VS Code harness discovery and compatibility settings are surface/version dependent | Use only after confirming the exact Copilot product surface, skill discovery path, and tool permissions |
 | Claude Code | `.claude/skills/`; project subagents under `.claude/agents/`; project instructions via `CLAUDE.md` | Optional compatibility mirror only when Claude Code is selected |
 
 On the original `main` baseline, `.agents/skills/` contained seven procedures: baseline audit, archive reconciliation, documentation governance, Domain/Core architecture review, adversarial review, security/supply-chain review, and verification evidence. This pull request adds six further procedures: Domain invariants audit, state-transition analysis, concurrency/race analysis, gameplay-rules traceability, deterministic property-based testing, and baseline-first performance profiling. The branch therefore contains thirteen skill instruction files if this PR is accepted. Skill files are instructions; they do not grant credentials, tools, write permissions, or a separate agent process.
@@ -94,7 +94,7 @@ Parallelize only independent read-only work. Serialize edits to shared files. Ne
 
 ### ChatGPT skills, plugins, and MCP
 
-OpenAI's current Skills documentation describes skills as reusable workflows and plugins as a distribution mechanism that can package skills and connectors for ChatGPT and Codex surfaces. Use a plugin only when it supplies a concrete capability not already available through the built-in GitHub integration or the current toolset. Before connecting it, inspect publisher, scopes, read/write actions, data flow, retention, pricing, and uninstall path.
+OpenAI documents skills as reusable workflow instructions and plugins as installable packages that can combine skills, an MCP server, and optional UI for ChatGPT and Codex. A skill supplies workflow guidance; the MCP server supplies live data, authentication, authorization, and controlled actions. Use a plugin only when it adds a concrete capability not already available through the built-in GitHub integration or current toolset. Before connecting it, inspect publisher, scopes, read/write actions, data flow, retention, pricing, and uninstall path.
 
 MCP is appropriate when an agent needs a specific external system (for example, issue tracking, CI, telemetry, or design records). Grant read-only access first; request write scopes only for a named task. Never connect a broad tool server with unrestricted tools merely to increase the number of integrations.
 
@@ -109,10 +109,10 @@ MCP is appropriate when an agent needs a specific external system (for example, 
 
 ### Official host references
 
-- [OpenAI — Build skills](https://learn.chatgpt.com/docs/build-skills)
-- [OpenAI — Customization and subagents](https://learn.chatgpt.com/docs/customization/overview)
-- [VS Code — Agent Skills and supported locations](https://code.visualstudio.com/docs/agent-customization/agent-skills)
+- [OpenAI — Build skills](https://developers.openai.com/plugins/build/skills)
+- [OpenAI — Plugin architecture](https://developers.openai.com/plugins/concepts/plugins)
+- [VS Code — Agent Skills reference and supported locations](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference)
 - [Gemini CLI — Agent Skills](https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills.md)
-- [GitHub Copilot — Adding agent skills](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills)
+- [GitHub Copilot — Adding agent skills](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills)
 - [GitHub Copilot — Custom agents](https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/invoke-custom-agents)
 - [Claude Code — Settings and project configuration](https://code.claude.com/docs/en/settings)
