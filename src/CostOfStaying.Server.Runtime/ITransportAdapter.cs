@@ -15,7 +15,7 @@ namespace CostOfStaying.Server.Runtime
         /// <summary>
         /// Raised once a server-side connection identity has been allocated. The adapter
         /// must use the host's process-wide MonotonicConnectionIdSource and never accept a
-        /// client-supplied ulong.
+        /// client-supplied numeric ID. The host wraps this value in Core's TransportConnectionId when creating a session binding.
         /// </summary>
         event EventHandler<TransportConnectionOpenedEventArgs>? ConnectionOpened;
 
