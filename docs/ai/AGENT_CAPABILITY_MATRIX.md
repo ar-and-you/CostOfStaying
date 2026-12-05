@@ -35,6 +35,8 @@ These four skill packages were created in this branch after the stated `main` ba
 | PR ADDITION | `state-transition-analysis` | Lifecycle state machines, invalid transitions, clock and temporal boundaries | ARCHITECTURE_REVIEWER, ADVERSARIAL_REVIEWER, QA_REVIEWER |
 | PR ADDITION | `concurrency-race-analysis` | Shared-state ownership, single-writer assumptions, races and cleanup | CONCURRENCY_ANALYST, ADVERSARIAL_REVIEWER |
 | PR ADDITION | `gameplay-rules-traceability` | Rule-to-decision-to-code-to-test-to-playtest evidence | GAMEPLAY_RULES_AUDITOR, DOCUMENTATION_AUDITOR, EVIDENCE_AUDITOR |
+| PR ADDITION | `property-based-testing` | Deterministic bounded property-style testing and reproducible invariant failures | PROPERTY_BASED_TESTER, QA_REVIEWER |
+| PR ADDITION | `performance-profiling` | Workload definition, baseline-first profiling, and comparable optimization evidence | PERFORMANCE_ANALYST, QA_REVIEWER |
 
 ## Role-to-skill routing
 
@@ -47,15 +49,15 @@ These four skill packages were created in this branch after the stated `main` ba
 | ARCHITECTURE_REVIEWER | `domain-core-architecture-review`, `domain-invariants-audit`, `state-transition-analysis` | `codebase-dependency-mapping` (PROPOSED; assess overlap before creating) |
 | ADVERSARIAL_REVIEWER | `independent-adversarial-review`, `state-transition-analysis`, `concurrency-race-analysis` | None initially |
 | IMPLEMENTER | Only skills required by the approved task | A skill never substitutes for scope and permission approval |
-| QA_REVIEWER | `verification-evidence`, `domain-invariants-audit`, `state-transition-analysis` | `property-based-testing` (PROPOSED) |
+| QA_REVIEWER | `verification-evidence`, `domain-invariants-audit`, `state-transition-analysis` | `property-based-testing` |
 | SECURITY_REVIEWER | `security-supply-chain-review` | Extend existing skill before creating a separate workflow-security skill |
 | EVIDENCE_AUDITOR | `verification-evidence`, `repo-baseline-audit`, `domain-invariants-audit`, `gameplay-rules-traceability` | Extend `documentation-governance` for provenance checks |
 | CROSS_REPOSITORY_RESEARCHER | `archive-reconciliation` when comparing supplied archives | `open-source-project-evaluation` (PROPOSED) |
 | BUILD_CI_SPECIALIST | `verification-evidence`, `security-supply-chain-review` | `build-reproducibility-audit` (PROPOSED) |
 | DEPENDENCY_ANALYST | `security-supply-chain-review` | Separate dependency skill only if a concrete gap remains |
 | CONCURRENCY_ANALYST | `domain-core-architecture-review`, `independent-adversarial-review`, `concurrency-race-analysis` | None initially |
-| PROPERTY_BASED_TESTER | `verification-evidence` | `property-based-testing` (PROPOSED) |
-| PERFORMANCE_ANALYST | `verification-evidence` | `performance-profiling` (PROPOSED) |
+| PROPERTY_BASED_TESTER | `verification-evidence`, `property-based-testing` | None initially |
+| PERFORMANCE_ANALYST | `verification-evidence`, `performance-profiling` | None initially |
 | GAMEPLAY_RULES_AUDITOR | `documentation-governance`, `domain-core-architecture-review`, `gameplay-rules-traceability` | None initially |
 | ACCEPTANCE_REVIEWER | `independent-adversarial-review`, `verification-evidence` | None initially |
 | RELEASE_READINESS_AUDITOR | `security-supply-chain-review`, `verification-evidence` | `release-readiness-audit` (PROPOSED) |
@@ -64,15 +66,13 @@ These four skill packages were created in this branch after the stated `main` ba
 
 | Priority | Candidate | Gap it would close | Duplication check / decision |
 |---|---|---|---|
-| P2 | `property-based-testing` | Generator, invariant, shrinking, and seed workflow | First assess a minimal NUnit-compatible pilot without new packages |
-| P2 | `performance-profiling` | Baseline-first profiling and benchmark discipline | Do not add BenchmarkDotNet until a measured hot path justifies it |
 | P2 | `build-reproducibility-audit` | Reproducible SDK, build, and CI environment diagnosis | Extend verification-evidence if it avoids duplicated procedure |
 | P2 | `open-source-project-evaluation` | Structured upstream project/library evaluation | Extend researcher and dependency review unless recurring tasks justify a skill |
 | P2 | `official-source-verification` | Provenance, version/date checks, and source hierarchy for external claims | Consider keeping this as a researcher checklist instead of a separate skill |
 | P2 | `codebase-dependency-mapping` | Evidence-based module and dependency graph | Extend architecture review if this is only a one-time report |
 | P3 | `release-readiness-audit` | Release gate, provenance, rollback, SBOM/license evidence | Extend security and verification skills before creating a separate package |
 
-The remaining candidates above are not installed. Each requires a content review, overlap check, index update, and acceptance check before addition. The four PR additions are not active agent processes; they are reusable instruction files.
+The remaining candidates above are not installed. Each requires a content review, overlap check, index update, and acceptance check before addition. The six PR additions are not active agent processes; they are reusable instruction files.
 
 ## Existing tools and adoption constraints
 
