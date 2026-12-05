@@ -1,4 +1,4 @@
-"""Validate dependency-only unified patches without executing patch content."""
+"""Validate dependency patches and constrain MSBuild edits to version values."""
 
 from __future__ import annotations
 
