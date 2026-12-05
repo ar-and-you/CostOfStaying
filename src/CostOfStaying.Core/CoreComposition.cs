@@ -13,6 +13,7 @@ namespace CostOfStaying.Core
     public sealed class CoreComposition
     {
         private readonly IBetrayalLedger _betrayalLedger;
+        private readonly MatchExecutionGate _matchExecutionGate;
 
         private CoreComposition(MatchId matchId)
         {
@@ -21,6 +22,7 @@ namespace CostOfStaying.Core
 
             MatchId = matchId;
             _betrayalLedger = new BetrayalLedger(matchId);
+            _matchExecutionGate = new MatchExecutionGate(matchId);
         }
 
         public MatchId MatchId { get; }
@@ -31,7 +33,7 @@ namespace CostOfStaying.Core
         /// </summary>
         public MatchExecutionGate CreateMatchExecutionGate()
         {
-            return new MatchExecutionGate(MatchId);
+            return _matchExecutionGate;
         }
 
         public IBetrayalLedger BetrayalLedger => _betrayalLedger;
