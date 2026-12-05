@@ -10,7 +10,8 @@
 - [Agent governance and safety policy](AI_AGENT_GOVERNANCE_POLICY.md) — mandatory controls and prohibited actions.
 - [Model and agent evaluation protocol](AI_MODEL_EVALUATION_PROTOCOL.md) — repeatable, evidence-based selection.
 - [Toolchain recommendations](AI_TOOLCHAIN_RECOMMENDATIONS.md) — current tools, candidates, and adoption gates.
-- [Role catalog](AGENT_ROLE_CATALOG.md) — task boundaries and expected deliverables for each role.
+- [Role catalog](AGENT_ROLE_CATALOG.md) — core and specialist role contracts, activation triggers, and deliverables.
+- [Capability and skill mapping](AGENT_CAPABILITY_MATRIX.md) — role routing, existing skills, proposed skill backlog, and activation profiles.
 
 ## Portable Agent Skills
 
@@ -30,6 +31,8 @@ The repository's provider-neutral skills live under .agents/skills/. Each skill 
 - No external provider connection, subscription, API key, or agent execution is implied by these files.
 - No agent has permission to push, merge, alter repository settings, access secrets, or approve gameplay/architecture decisions by default.
 - Domain/Core architecture, gameplay rules, balance values, Unity, Android, networking, and hosting remain subject to their existing decision gates.
+- Specialist roles are operating contracts, not evidence that independent agent processes are configured or running.
+- Candidate skills in the capability matrix are proposals only; they are not installed by this document update.
 
 ## Integration and verification record
 
