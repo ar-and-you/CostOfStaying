@@ -1,6 +1,6 @@
 # Trusted Match Host Contract
 
-**Status: REQUIRED DESIGN CONTRACT / NOT IMPLEMENTED.** This document defines the minimum adapter responsibilities before the Domain aggregate may be called from an untrusted multiplayer client. It does not claim that a host, transport, authentication provider, or production deployment exists.
+**Status: REQUIRED DESIGN CONTRACT / PARTIALLY IMPLEMENTED.** Core now provides a match-scoped single-writer gate and an admission-to-handler handoff primitive (PR #69). A complete trusted match host, concrete transport, authentication provider, or production deployment does not yet exist.
 
 ## 1. Authority model
 
@@ -23,6 +23,19 @@ The current `Match` aggregate and its mutable collections are not thread-safe. T
 4. Publish resulting Domain events only after the aggregate operation completes.
 
 Do not concurrently call `Tick`, `TryTransfer`, `CastVote`, `CollectEcho`, or `TrySendHint` on the same Match instance. Do not expose the aggregate or its mutable collections to client-facing code.
+
+### Current implementation boundary
+
+The Core `MatchExecutionGate` is a non-blocking exclusive-entry primitive owned once by each `CoreComposition`. Its `TryTakeNextAndExecute` overloads accept either match-membership admission or the explicit gameplay-authorization pipeline. They perform dequeue/revalidation and invoke the handler while holding the same gate used by host-owned operations such as Tick. The handler's `Result` is propagated; a cross-match admission service is rejected before dequeue.
+
+This is a building block, not a running host:
+- The application must route every Tick and every aggregate mutation through the same gate instance. Calls that bypass it remain unprotected.
+- There is no dedicated actor loop, background worker, scheduling policy, retry mechanism, or host lifecycle yet.
+- The gate rejects overlapping entry; it does not wait in a FIFO of its own. FIFO ordering remains the responsibility of the existing bounded admission queue and the host's invocation discipline.
+- The gate is not a transaction and cannot roll back Domain mutations if a handler throws or returns failure after mutating state. Handlers must validate before mutation and make their mutation section exception-safe.
+- No concrete gameplay command handlers are supplied by this primitive, and no product policy is inferred.
+
+PR #69 adds tests for shared gate identity, concurrent/reentrant rejection, queue-to-handler serialization, authorization revalidation, cross-match rejection, handler result propagation, and guard release after exceptions. These tests do not establish aggregate rollback or complete no-half-applied-state.
 
 ## 3. Time contract
 
