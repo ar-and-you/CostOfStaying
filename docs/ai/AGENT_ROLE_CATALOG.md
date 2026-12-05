@@ -1,6 +1,6 @@
 # AI Agent Role Catalog — CostOfStaying
 
-All roles are provider-neutral. A role is a responsibility profile, not a separate model, process, credential, or permission grant. Apply the permission levels in [the operating model](AI_AGENT_OPERATING_MODEL.md) and [governance policy](AI_AGENT_GOVERNANCE_POLICY.md). Activate only roles required by the task; do not launch every role for routine work.
+This catalog defines nine core governance roles (including the human OWNER) and ten specialist roles. OWNER is the human decision authority, not an AI agent. All agent roles are provider-neutral responsibility profiles, not separate models, processes, credentials, or permission grants. Apply the permission levels in [the operating model](AI_AGENT_OPERATING_MODEL.md) and [governance policy](AI_AGENT_GOVERNANCE_POLICY.md). Activate only roles required by the task; do not launch every role for routine work.
 
 ## Core governance roles
 
