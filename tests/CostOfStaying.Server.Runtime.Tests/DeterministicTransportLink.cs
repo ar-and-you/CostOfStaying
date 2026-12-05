@@ -146,7 +146,6 @@ namespace CostOfStaying.Server.Runtime.Tests
                 return byTick != 0 ? byTick : left.Ordinal.CompareTo(right.Ordinal);
             }
         }
- 
     }
 
     internal enum TransportImpairmentScheduleResult : byte
