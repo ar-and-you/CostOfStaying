@@ -275,7 +275,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         project.write_text(
             project.read_text(encoding="utf-8").replace(
                 'Version="1.0.0"',
-                'Version="$([System.IO.File]::WriteAllText(\'/tmp/pwned\',\'x\'))"',
+                "Version=\"$([System.IO.File]::WriteAllText('/tmp/pwned','x'))\"",
             ),
             encoding="utf-8",
         )
