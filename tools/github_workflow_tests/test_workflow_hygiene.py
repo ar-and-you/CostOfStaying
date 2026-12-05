@@ -196,7 +196,6 @@ class WorkflowHygieneTests(unittest.TestCase):
         self.assertIn("GITLEAKS_SHA256", history)
         self.assertIn('GITLEAKS_VERSION: "8.30.1"', history)
 
-
     def test_dependency_update_workflow_jobs_declare_permissions_explicitly(self):
         workflow = next(
             path for path in self.files if path.name == "dependency-updates.yml"
@@ -292,7 +291,6 @@ class WorkflowHygieneTests(unittest.TestCase):
             script.index("validate_manifest"),
             script.index('"git", "apply", "--check"'),
         )
-
 
     def test_dependency_patch_validator_unit_suite_runs_in_ci(self):
         suite = unittest.defaultTestLoader.discover(
