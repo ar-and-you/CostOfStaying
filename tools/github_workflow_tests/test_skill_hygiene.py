@@ -93,6 +93,11 @@ class SkillHygieneTests(unittest.TestCase):
             with self.subTest(skill=skill_file.parent.name):
                 self.assertIn("description", fields)
                 description = scalar_value(fields["description"])
+                self.assertNotIn(
+                    description,
+                    {">", "|", ">-", "|-", ">+", "|+"},
+                    "Use the repository's single-line description convention.",
+                )
                 self.assertTrue(description.strip())
                 self.assertLessEqual(len(description), 1024)
 
