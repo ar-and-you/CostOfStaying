@@ -11,5 +11,5 @@
 7. اعتمد المالك صراحة مسار الفروع وPull Requests في 2026-12-01. تم تحديث `ROADMAP.md` و`CONTRIBUTING.md` و`AGENTS.md` وهذا الملف وسجلات الحوكمة والفهرس ضمن PR #14. لا تغيّر إعدادات الحماية أو أسماء required checks دون صلاحية وقرار منفصل.
 8. لا ترفع ZIP أو `.git` من الأرشيف داخل المستودع. استورد الملفات المحددة بعد مقارنة البصمات والفرق.
 9. لا تسجل commit ناجحاً قبل قراءته من GitHub والتحقق من SHA والملفات.
-10. سياسة دورة حياة الفروع والتسمية والحذف بعد الدمج موثقة في `BRANCH_LIFECYCLE_POLICY.md`؛ لا تصبح نافذة إلا بعد دمجها في `main`.
-11. عند اعتماد الملحق، يُفعّل مسؤول المستودع إعداد GitHub `Automatically delete head branches`، ويُضاف فحص `Validate pull request branch policy` إلى Required status checks إذا أريد له منع الدمج فعلياً. لا يغيّر ملف Git إعدادات GitHub الإدارية.
+10. سياسة دورة حياة الفروع والتسمية والحذف بعد الدمج موثقة في `BRANCH_LIFECYCLE_POLICY.md`، وأصبحت ACTIVE بعد دمج PR #61 في `main` بتاريخ 2026-12-05.
+11. خاصية GitHub `delete_branch_on_merge=true` مؤكدة حالياً، ولذلك يحذف GitHub فروع المصدر بعد الدمج. لا تزال حالة إضافة `Validate pull request branch policy` إلى Required status checks غير مؤكدة بسبب تعذر قراءة إعدادات الحماية عبر التكامل؛ يجب على مسؤول المستودع التحقق منها. لا يغيّر ملف Git إعدادات GitHub الإدارية.
