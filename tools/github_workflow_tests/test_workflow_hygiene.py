@@ -262,6 +262,22 @@ class WorkflowHygieneTests(unittest.TestCase):
         self.assertIn("needs: update-and-test", text)
         self.assertIn("if: inputs.open_pr == true", text)
 
+    def test_publisher_uses_scoped_github_app_token_not_github_token(self):
+        workflow = next(
+            path for path in self.files if path.name == "dependency-updates.yml"
+        )
+        text = self.contents[workflow]
+        self.assertIn(
+            "actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1",
+            text,
+        )
+        self.assertIn("vars.DEPENDENCY_BOT_APP_CLIENT_ID", text)
+        self.assertIn("secrets.DEPENDENCY_BOT_APP_PRIVATE_KEY", text)
+        self.assertIn("steps.app-token.outputs.token", text)
+        self.assertNotIn("GH_TOKEN: ${{ github.token }}", text)
+        self.assertIn("permission-contents: write", text)
+        self.assertIn("permission-pull-requests: write", text)
+
     def test_publisher_does_not_execute_artifact_scripts_or_merge(self):
         workflow = next(
             path for path in self.files if path.name == "dependency-updates.yml"
@@ -277,6 +293,9 @@ class WorkflowHygieneTests(unittest.TestCase):
         self.assertIn('"git", "apply", "--check"', script)
         self.assertIn("validate_manifest", script)
         self.assertIn('"gh", "pr", "create"', script)
+        self.assertIn('"git", "config", "user.name"', script)
+        self.assertIn('"git", "config", "user.email"', script)
+        self.assertIn("GITHUB_APP_SLUG", script)
         self.assertNotIn("gh pr merge", script)
 
     def test_validator_checks_hash_and_allowlist_before_apply(self):
