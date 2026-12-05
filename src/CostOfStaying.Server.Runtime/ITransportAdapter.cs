@@ -3,7 +3,6 @@ namespace CostOfStaying.Server.Runtime
     using System;
     using System.Threading;
     using System.Threading.Tasks;
-    using CostOfStaying.Core.Domain;
 
     /// <summary>
     /// Transport boundary only. Implementations own sockets/protocol framing but must not
@@ -16,7 +15,7 @@ namespace CostOfStaying.Server.Runtime
         /// <summary>
         /// Raised once a server-side connection identity has been allocated. The adapter
         /// must use the host's process-wide MonotonicConnectionIdSource and never accept a
-        /// client-supplied TransportConnectionId.
+        /// client-supplied ulong.
         /// </summary>
         event EventHandler<TransportConnectionOpenedEventArgs>? ConnectionOpened;
 
@@ -64,7 +63,7 @@ namespace CostOfStaying.Server.Runtime
     {
         public TransportConnectionOpenedEventArgs(TransportConnectionId connectionId)
         {
-            if (!connectionId.IsValid)
+            if (connectionId == 0UL)
                 throw new ArgumentException("Connection identity must be non-zero.", nameof(connectionId));
 
             ConnectionId = connectionId;
