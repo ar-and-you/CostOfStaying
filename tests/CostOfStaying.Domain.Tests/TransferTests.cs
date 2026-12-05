@@ -177,6 +177,98 @@ namespace CostOfStaying.Domain.Tests
         }
 
         [Test]
+        public void ValidateTransfer_RejectionsDoNotChangeGameplayOrEventState()
+        {
+            var (match, clock, a, b) = SetupTwoPlayers();
+            int sourceDebuffsBefore = match.Players[a].Debuffs.Count;
+            int targetDebuffsBefore = match.Players[b].Debuffs.Count;
+            int betrayalBefore = match.Players[a].BetrayalPoints;
+            int processedIdsBefore = match.ProcessedRequestIds.Count;
+            int eventsBefore = match.Events.Count;
+
+            Assert.That(
+                match.ValidateTransfer(a, b, 2.5, "validate-range"),
+                Is.EqualTo(Match.TransferResult.RejectedOutOfRange));
+
+            Assert.That(match.Players[a].Debuffs.Count, Is.EqualTo(sourceDebuffsBefore));
+            Assert.That(match.Players[b].Debuffs.Count, Is.EqualTo(targetDebuffsBefore));
+            Assert.That(match.Players[a].BetrayalPoints, Is.EqualTo(betrayalBefore));
+            Assert.That(match.ProcessedRequestIds.Count, Is.EqualTo(processedIdsBefore));
+            Assert.That(match.Events.Count, Is.EqualTo(eventsBefore));
+
+            match.Players[a].Debuffs.Clear();
+            sourceDebuffsBefore = match.Players[a].Debuffs.Count;
+            Assert.That(
+                match.ValidateTransfer(a, b, 1.0, "validate-no-debuff"),
+                Is.EqualTo(Match.TransferResult.RejectedNoDebuff));
+            Assert.That(match.Players[a].Debuffs.Count, Is.EqualTo(sourceDebuffsBefore));
+            Assert.That(match.Players[b].Debuffs.Count, Is.EqualTo(targetDebuffsBefore));
+            Assert.That(match.Players[a].BetrayalPoints, Is.EqualTo(betrayalBefore));
+            Assert.That(match.ProcessedRequestIds.Count, Is.EqualTo(processedIdsBefore));
+            Assert.That(match.Events.Count, Is.EqualTo(eventsBefore));
+        }
+
+        [Test]
+        public void TryTransferWithoutRejectionEvents_RejectionLeavesStateAndEventsUnchanged()
+        {
+            var (match, clock, a, b) = SetupTwoPlayers();
+            int sourceDebuffsBefore = match.Players[a].Debuffs.Count;
+            int targetDebuffsBefore = match.Players[b].Debuffs.Count;
+            int betrayalBefore = match.Players[a].BetrayalPoints;
+            int processedIdsBefore = match.ProcessedRequestIds.Count;
+            int eventsBefore = match.Events.Count;
+
+            Assert.That(
+                match.TryTransferWithoutRejectionEvents(a, b, 2.5, "host-rejected-range"),
+                Is.EqualTo(Match.TransferResult.RejectedOutOfRange));
+
+            Assert.That(match.Players[a].Debuffs.Count, Is.EqualTo(sourceDebuffsBefore));
+            Assert.That(match.Players[b].Debuffs.Count, Is.EqualTo(targetDebuffsBefore));
+            Assert.That(match.Players[a].BetrayalPoints, Is.EqualTo(betrayalBefore));
+            Assert.That(match.ProcessedRequestIds.Count, Is.EqualTo(processedIdsBefore));
+            Assert.That(match.Events.Count, Is.EqualTo(eventsBefore));
+
+            // The legacy API retains its historical rejection-event behavior.
+            Assert.That(
+                match.TryTransfer(a, b, 2.5, "legacy-rejected-range"),
+                Is.EqualTo(Match.TransferResult.RejectedOutOfRange));
+            Assert.That(match.Events.Count, Is.EqualTo(eventsBefore + 1));
+            Assert.That(match.Events[match.Events.Count - 1].Kind, Is.EqualTo(DomainEventKind.TransferRejected));
+        }
+
+        [Test]
+        public void TryTransferWithoutRejectionEvents_DuplicateAndCooldownDoNotAppendEvents()
+        {
+            var (match, clock, a, b) = SetupTwoPlayers();
+            Assert.That(match.TryTransfer(a, b, 1.0, "host-accepted"), Is.EqualTo(Match.TransferResult.Success));
+            match.Players[a].Debuffs.Add(new Debuff("retry-debuff", 0.05, 30, true));
+
+            int eventsBefore = match.Events.Count;
+            int processedIdsBefore = match.ProcessedRequestIds.Count;
+            int sourceDebuffsBefore = match.Players[a].Debuffs.Count;
+            int targetDebuffsBefore = match.Players[b].Debuffs.Count;
+            int betrayalBefore = match.Players[a].BetrayalPoints;
+
+            Assert.That(
+                match.TryTransferWithoutRejectionEvents(a, b, 1.0, "host-accepted"),
+                Is.EqualTo(Match.TransferResult.RejectedDuplicateRequest));
+            Assert.That(match.Events.Count, Is.EqualTo(eventsBefore));
+            Assert.That(match.ProcessedRequestIds.Count, Is.EqualTo(processedIdsBefore));
+            Assert.That(match.Players[a].Debuffs.Count, Is.EqualTo(sourceDebuffsBefore));
+            Assert.That(match.Players[b].Debuffs.Count, Is.EqualTo(targetDebuffsBefore));
+            Assert.That(match.Players[a].BetrayalPoints, Is.EqualTo(betrayalBefore));
+
+            Assert.That(
+                match.TryTransferWithoutRejectionEvents(a, b, 1.0, "host-cooldown"),
+                Is.EqualTo(Match.TransferResult.RejectedCooldown));
+            Assert.That(match.Events.Count, Is.EqualTo(eventsBefore));
+            Assert.That(match.ProcessedRequestIds.Count, Is.EqualTo(processedIdsBefore));
+            Assert.That(match.Players[a].Debuffs.Count, Is.EqualTo(sourceDebuffsBefore));
+            Assert.That(match.Players[b].Debuffs.Count, Is.EqualTo(targetDebuffsBefore));
+            Assert.That(match.Players[a].BetrayalPoints, Is.EqualTo(betrayalBefore));
+        }
+
+        [Test]
         public void Transfer_LastTransferable_Is_Chosen()
         {
             var (match, clock, a, b) = SetupTwoPlayers();
