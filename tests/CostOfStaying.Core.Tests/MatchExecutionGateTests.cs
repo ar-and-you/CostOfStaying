@@ -43,6 +43,7 @@ namespace CostOfStaying.Core.Tests
             Result outer = gate.TryExecute(() =>
             {
                 nested = gate.TryExecute(() => { });
+                return Result.Success();
             });
 
             Assert.That(outer.IsSuccess, Is.True);
@@ -142,7 +143,11 @@ namespace CostOfStaying.Core.Tests
 
             bool handlerRan = false;
             Result result = composition.CreateMatchExecutionGate().TryTakeNextAndExecute(
-                admission, _ => handlerRan = true);
+                admission, _ =>
+                {
+                    handlerRan = true;
+                    return Result.Success();
+                });
 
             Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
             Assert.That(handlerRan, Is.False);
@@ -173,11 +178,42 @@ namespace CostOfStaying.Core.Tests
                 authorization, command =>
                 {
                     handlerRan = command.Command == "vote" && command.ActorId == actorId;
+                    return Result.Success();
                 });
 
             Assert.That(result.IsSuccess, Is.True);
             Assert.That(handlerRan, Is.True);
             Assert.That(policy.Calls, Is.EqualTo(2));
+            Assert.That(queue.PendingCount, Is.Zero);
+        }
+
+        [Test]
+        public void TryTakeNextAndExecute_PropagatesGameplayHandlerRejection()
+        {
+            CoreComposition composition = CoreComposition.Create(new MatchId(55));
+            SessionRegistry sessions = composition.CreateSessionRegistry(4);
+            IMatchPlayerRegistry players = composition.CreateMatchPlayerRegistry(composition.MatchId, 4);
+            CommandAdmissionQueue<string> queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 4);
+            IMatchCommandAdmissionService<string> admission =
+                composition.CreateMatchCommandAdmissionService(sessions, players, queue);
+            ActorId actorId = new ActorId(75);
+            var session = new SessionLifecycle(new SessionId(75));
+            Assert.That(sessions.Register(session).IsSuccess, Is.True);
+            Assert.That(session.TryAuthenticate(actorId).IsSuccess, Is.True);
+            Assert.That(players.Register(composition.CreateVitalityAccount(actorId)).IsSuccess, Is.True);
+            Assert.That(admission.TryAdmit(new CommandEnvelope<string>(
+                session.SessionId, new CommandSequenceId(1), new ServerTick(1), "move")).IsSuccess, Is.True);
+
+            bool handlerRan = false;
+            Result result = composition.CreateMatchExecutionGate().TryTakeNextAndExecute(
+                admission, _ =>
+                {
+                    handlerRan = true;
+                    return Result.Failure(CoreErrorCode.InvalidState);
+                });
+
+            Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.InvalidState));
+            Assert.That(handlerRan, Is.True);
             Assert.That(queue.PendingCount, Is.Zero);
         }
 
