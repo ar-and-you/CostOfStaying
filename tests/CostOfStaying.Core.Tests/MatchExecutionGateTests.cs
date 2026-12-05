@@ -13,6 +13,16 @@ namespace CostOfStaying.Core.Tests
     public sealed class MatchExecutionGateTests
     {
         [Test]
+        public void CoreComposition_ReturnsOneSharedExecutionGatePerMatchScope()
+        {
+            CoreComposition composition = CoreComposition.Create(new MatchId(45));
+
+            Assert.That(
+                composition.CreateMatchExecutionGate(),
+                Is.SameAs(composition.CreateMatchExecutionGate()));
+        }
+
+        [Test]
         public void TryExecute_RejectsReentrantEntry()
         {
             MatchExecutionGate gate = CoreComposition.Create(new MatchId(41)).CreateMatchExecutionGate();
