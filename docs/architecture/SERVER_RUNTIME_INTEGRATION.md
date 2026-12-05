@@ -1,6 +1,6 @@
 # Server Runtime integration boundary
 
-**Status:** `PROPOSED HOST INTEGRATION`. The `feature/server-runtime-mailbox` branch contains reusable runtime primitives; it does not yet contain a runnable Dedicated Server, transport adapter, or production deployment.
+**Status:** `PROPOSED HOST INTEGRATION`. The runtime now defines a transport-neutral `ITransportAdapter` contract, alongside reusable mailbox/ingress primitives. No concrete socket/WebSocket/UDP implementation, runnable Dedicated Server, authentication provider, or production deployment exists.
 
 ## Implemented primitives on the current branch
 
@@ -14,6 +14,7 @@
 | `SessionCommandRateLimiter<TKey>` | Bounded token buckets and fail-closed tracking-capacity behavior | Supply trusted session keys, choose burst/refill limits, remove entries on permanent session close |
 | `MatchCommandIngress<...>` | Match lookup, payload guard, rate limit, bounded mailbox post and explicit result mapping | Call only after transport has enforced framing/decompression limits and host has resolved/authenticated the session |
 | `MonotonicConnectionIdSource` | Thread-safe, non-zero, monotonically increasing process-local numeric IDs | Register one singleton per process and wrap IDs as Core `TransportConnectionId` values |
+| `ITransportAdapter` | Provider-neutral lifecycle, connection/frame events, bounded-send result contract, and callback/thread ownership rules | Implement a selected provider; enforce framing/decompression/serializer limits before events; route callbacks to host queues; provide bounded outbound delivery |
 | `ServerRuntimeTelemetry` | Low-cardinality ingress outcome counter and pending-depth histogram | Export/collect metrics, set alert thresholds, dispose on host shutdown |
 
 ## Required ingress order
@@ -40,9 +41,10 @@ The runtime ingress helper does not parse bytes, authenticate users, authorize g
 
 ## Limits of the current implementation
 
-The primitives are process-local and are not a distributed ownership mechanism. They do not implement:
+The primitives and `ITransportAdapter` API contract are process-local design/runtime boundaries, not a concrete network implementation or distributed ownership mechanism. They do not implement:
 
 - sockets, WebSocket/UDP/TCP protocol, encryption, authentication, account identity, or matchmaking;
+- a concrete implementation of `ITransportAdapter`, wire DTO/schema, serializer, protocol version negotiation, or outbound delivery guarantee;
 - reconnect tokens, grace periods, pending-session TTL, account multi-session policy, or player roster restoration;
 - game tick scheduling, deterministic simulation, snapshots, persistence, event retention, replay storage, or crash recovery;
 - cross-process match routing, distributed locks, autoscaling, orchestration, health probes, or deployment;

@@ -167,7 +167,7 @@ namespace CostOfStaying.Server.Runtime.Tests
         {
             if (minLatencyTicks < 0)
                 throw new ArgumentOutOfRangeException(nameof(minLatencyTicks));
-            if (maxLatencyTicks < minLatencyTicks)
+            if (maxLatencyTicks < minLatencyTicks || maxLatencyTicks == int.MaxValue)
                 throw new ArgumentOutOfRangeException(nameof(maxLatencyTicks));
             if (lossPermille < 0 || lossPermille > 1000)
                 throw new ArgumentOutOfRangeException(nameof(lossPermille));
@@ -221,6 +221,21 @@ namespace CostOfStaying.Server.Runtime.Tests
             Assert.That(link.Schedule(0, new byte[] { 1 }), Is.EqualTo(TransportImpairmentScheduleResult.Dropped));
             Assert.That(link.PendingCount, Is.Zero);
             Assert.That(link.AdvanceTo(10), Is.Empty);
+        }
+
+        [Test]
+        public void Schedule_CopiesCallerBufferBeforeDeferredDelivery()
+        {
+            var link = CreateLink();
+            byte[] callerBuffer = { 7, 8 };
+
+            Assert.That(link.Schedule(0, callerBuffer), Is.EqualTo(TransportImpairmentScheduleResult.Scheduled));
+            callerBuffer[0] = 99;
+            callerBuffer[1] = 100;
+
+            var delivered = link.AdvanceTo(0);
+            Assert.That(delivered, Has.Count.EqualTo(1));
+            Assert.That(delivered[0].Frame, Is.EqualTo(new byte[] { 7, 8 }));
         }
 
         [Test]
