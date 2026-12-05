@@ -23,6 +23,7 @@ from validate_dependency_patch import (
     validate_manifest,
     verify_applied_files,
     verify_patch_hash,
+    validate_msbuild_dependency_only,
 )
 
 
@@ -53,7 +54,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         )
         (self.root / "src/App").mkdir(parents=True)
         (self.root / "src/App/App.csproj").write_text(
-            "<Project><PropertyGroup><RestorePackagesWithLockFile>true</RestorePackagesWithLockFile></PropertyGroup></Project>",
+            '<Project><PropertyGroup><RestorePackagesWithLockFile>true</RestorePackagesWithLockFile></PropertyGroup><ItemGroup><PackageReference Include="Example" Version="1.0.0" /></ItemGroup></Project>',
             encoding="utf-8",
         )
         (self.root / "Directory.Packages.props").write_text(
@@ -197,10 +198,9 @@ class DependencyPatchValidatorTests(unittest.TestCase):
     def test_create_and_validate_data_only_artifact(self):
         project = self.root / "src/App/App.csproj"
         project.write_text(
-            "<Project><PropertyGroup><RestorePackagesWithLockFile>true"
-            "</RestorePackagesWithLockFile></PropertyGroup>"
-            '<ItemGroup><PackageReference Include="Example" Version="2.0.0" />'
-            "</ItemGroup></Project>",
+            project.read_text(encoding="utf-8").replace(
+                'Version="1.0.0"', 'Version="2.0.0"'
+            ),
             encoding="utf-8",
         )
         manifest = create_artifact(
@@ -233,10 +233,47 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         subprocess.run(["git", "apply", str(patch_path)], check=True)
         verify_applied_files(files, verified)
 
+    def test_accepts_package_version_only_msbuild_change(self):
+        project = self.root / "src/App/App.csproj"
+        project.write_text(
+            project.read_text(encoding="utf-8").replace(
+                'Version="1.0.0"', 'Version="2.0.0"'
+            ),
+            encoding="utf-8",
+        )
+        validate_msbuild_dependency_only(["src/App/App.csproj"])
+
+    def test_rejects_injected_msbuild_target(self):
+        project = self.root / "src/App/App.csproj"
+        project.write_text(
+            project.read_text(encoding="utf-8").replace(
+                "</Project>",
+                '<Target Name="Injected" BeforeTargets="Build"><Exec Command="touch /tmp/pwned" /></Target></Project>',
+            ),
+            encoding="utf-8",
+        )
+        with self.assertRaises(PatchValidationError):
+            validate_msbuild_dependency_only(["src/App/App.csproj"])
+
+    def test_rejects_non_version_package_metadata_change(self):
+        project = self.root / "src/App/App.csproj"
+        project.write_text(
+            project.read_text(encoding="utf-8").replace(
+                'Version="1.0.0"', 'Version="2.0.0"'
+            ).replace(
+                'Include="Example"', 'Include="OtherPackage"'
+            ),
+            encoding="utf-8",
+        )
+        with self.assertRaises(PatchValidationError):
+            validate_msbuild_dependency_only(["src/App/App.csproj"])
+
     def test_validate_manifest_rejects_context_mismatch(self):
         project = self.root / "src/App/App.csproj"
         project.write_text(
-            project.read_text(encoding="utf-8") + "\n",
+            project.read_text(encoding="utf-8").replace(
+                'Version="1.0.0"', 'Version="2.0.0"'
+            ),
             encoding="utf-8",
         )
         create_artifact(
