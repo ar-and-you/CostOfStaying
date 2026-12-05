@@ -6,7 +6,6 @@ ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW_DIR = ROOT / ".github" / "workflows"
 EXPECTED_WORKFLOWS = {
     "branch-policy.yml",
-    "branch-policy.yml",
     "ci.yml",
     "core-ci.yml",
     "dependency-inventory.yml",
