@@ -224,6 +224,21 @@ namespace CostOfStaying.Server.Runtime.Tests
         }
 
         [Test]
+        public void Schedule_CopiesCallerBufferBeforeDeferredDelivery()
+        {
+            var link = CreateLink();
+            byte[] callerBuffer = { 7, 8 };
+
+            Assert.That(link.Schedule(0, callerBuffer), Is.EqualTo(TransportImpairmentScheduleResult.Scheduled));
+            callerBuffer[0] = 99;
+            callerBuffer[1] = 100;
+
+            var delivered = link.AdvanceTo(0);
+            Assert.That(delivered, Has.Count.EqualTo(1));
+            Assert.That(delivered[0].Frame, Is.EqualTo(new byte[] { 7, 8 }));
+        }
+
+        [Test]
         public void Schedule_DuplicatesFrameWithStableMessageIdentity()
         {
             var link = CreateLink(duplicatePermille: 1000);
