@@ -109,6 +109,7 @@ MCP is appropriate when an agent needs a specific external system (for example, 
 
 ### Official host references
 
+- [Agent Skills — Specification](https://agentskills.io/specification) — required `SKILL.md` frontmatter, name/directory matching, description limits, progressive disclosure, and reference validation.
 - [OpenAI — Build skills](https://developers.openai.com/plugins/build/skills)
 - [OpenAI — Plugin architecture](https://developers.openai.com/plugins/concepts/plugins)
 - [VS Code — Agent Skills reference and supported locations](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference)
