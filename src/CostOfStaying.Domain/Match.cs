@@ -44,9 +44,15 @@ namespace CostOfStaying.Domain
 
         // Domain-event timestamps follow the simulation cursor while Tick is processing.
         private double? _eventTimeOverride;
+        // Last fully advanced simulation boundary; prevents skipped/replayed time when frame delta is clamped.
+        private double? _simulationCursorSeconds;
+        // Set only when bounded catch-up or a regressing clock sample leaves time unresolved.
+        private bool _simulationCatchUpPending;
         // Monotonic per-match sequence keeps generated domain IDs reproducible during replay.
         private long _nextDebuffSequence;
         private bool IsGameplayActive => State == MatchState.Running || State == MatchState.VoteOpen;
+        // Do not accept player actions while Tick has deferred chronological simulation work.
+        private bool IsSimulationCatchUpPending => _simulationCatchUpPending;
 
         public Match(Guid id, MatchConfig config, IMatchClock clock)
         {
@@ -93,6 +99,7 @@ namespace CostOfStaying.Domain
             State = MatchState.Running;
             double startTime = Clock.NowSeconds;
             StartedAtSeconds = startTime;
+            _simulationCursorSeconds = startTime;
             foreach (Player player in Players.Values)
                 player.State = PlayerState.Alive;
 
@@ -112,9 +119,11 @@ namespace CostOfStaying.Domain
         // -----------------------------------------------------------------
 
         /// <summary>
-        /// Advance the simulation by the caller-provided deltaSeconds. A production
-        /// host should derive this from a monotonic clock; this aggregate does not
-        /// read wall time, authenticate the caller, or verify the delta's source.
+        /// Advance the simulation to the injected monotonic clock's current time.
+        /// deltaSeconds is retained as a host frame-validity signal; elapsed simulation
+        /// time is measured from the per-match cursor so a clamped frame delta cannot
+        /// skip events or cause already-processed intervals to be replayed.
+        /// A production host must supply a monotonic clock and serialize aggregate calls.
         /// </summary>
         public void Tick(double deltaSeconds)
         {
@@ -126,32 +135,45 @@ namespace CostOfStaying.Domain
                 return;
 
             double endTime = Clock.NowSeconds;
-            double startTime = endTime - deltaSeconds;
-            if (double.IsNaN(startTime) || double.IsInfinity(startTime))
-                return;
-            if (StartedAtSeconds.HasValue)
-                startTime = Math.Max(startTime, StartedAtSeconds.Value);
-            if (startTime > endTime)
+            if (double.IsNaN(endTime) || double.IsInfinity(endTime))
                 return;
 
-            // Treat the tick as an interval, not a single endpoint. Every state-changing
-            // simulation boundary is processed chronologically so a long frame cannot
-            // skip intermediate collapses, expiries, deaths, vote deadlines, or timeout.
-            _eventTimeOverride = startTime;
+            const double epsilon = 1e-9;
+            double cursor = _simulationCursorSeconds ?? StartedAtSeconds ?? endTime;
+
+            // A monotonic clock must never move behind the last committed simulation
+            // boundary. Ignore a regressing sample rather than rewinding gameplay.
+            if (endTime < cursor - epsilon)
+            {
+                _simulationCatchUpPending = true;
+                return;
+            }
+
+            _eventTimeOverride = cursor;
             try
             {
-                double cursor = startTime;
-                const double epsilon = 1e-9;
                 int iterations = 0;
+                bool endpointProcessed = false;
 
                 while (true)
                 {
-                    if (++iterations > 100000)
-                        throw new InvalidOperationException("Tick exceeded the simulation event safety limit.");
+                    // Bound work per host tick. Keep the exact next boundary so a later
+                    // Tick resumes without losing elapsed time or partially replaying it.
+                    if (iterations >= 100000)
+                        break;
+                    iterations++;
 
                     ProcessSimulationEventsAt(cursor);
-                    if (State == MatchState.Completed || State == MatchState.Ending || cursor >= endTime - epsilon)
+                    _simulationCursorSeconds = cursor;
+
+                    if (State == MatchState.Completed || State == MatchState.Ending)
                         break;
+
+                    if (cursor >= endTime - epsilon)
+                    {
+                        endpointProcessed = true;
+                        break;
+                    }
 
                     double next = endTime;
                     foreach (Player player in Players.Values.Where(p => p.State == PlayerState.Alive))
@@ -192,13 +214,25 @@ namespace CostOfStaying.Domain
                     }
 
                     cursor = next;
+                    _simulationCursorSeconds = cursor;
                     _eventTimeOverride = cursor;
                 }
 
-                // Ensure endpoint events are processed even when the last boundary
-                // coincides with the supplied tick endpoint.
-                if (State != MatchState.Completed && State != MatchState.Ending)
+                // If the work limit was reached exactly at the endpoint, process that
+                // endpoint once; otherwise leave the cursor at the pending boundary for
+                // the next host tick to resume.
+                if (!endpointProcessed &&
+                    State != MatchState.Completed && State != MatchState.Ending &&
+                    cursor >= endTime - epsilon)
+                {
+                    _eventTimeOverride = endTime;
                     ProcessSimulationEventsAt(endTime);
+                    _simulationCursorSeconds = endTime;
+                }
+
+                _simulationCatchUpPending =
+                    State != MatchState.Completed && State != MatchState.Ending &&
+                    cursor < endTime - epsilon;
             }
             finally
             {
@@ -332,7 +366,8 @@ namespace CostOfStaying.Domain
             RejectedDuplicateRequest,
             RejectedMatchNotActive,
             RejectedInvalidDistance,
-            RejectedInvalidRequestId
+            RejectedInvalidRequestId,
+            RejectedSimulationCatchUpPending
         }
 
         /// <summary>
@@ -348,6 +383,8 @@ namespace CostOfStaying.Domain
 
             if (!IsGameplayActive)
                 return TransferResult.RejectedMatchNotActive;
+            if (IsSimulationCatchUpPending)
+                return TransferResult.RejectedSimulationCatchUpPending;
             if (double.IsNaN(distanceMeters) || double.IsInfinity(distanceMeters) || distanceMeters < 0)
                 return TransferResult.RejectedInvalidDistance;
             if (string.IsNullOrWhiteSpace(requestId))
@@ -452,7 +489,7 @@ namespace CostOfStaying.Domain
 
         public bool CastVote(Guid playerId, VoteChoice choice)
         {
-            if (State != MatchState.VoteOpen)
+            if (State != MatchState.VoteOpen || IsSimulationCatchUpPending)
                 return false;
             if (!Enum.IsDefined(typeof(VoteChoice), choice))
                 return false;
@@ -514,7 +551,7 @@ namespace CostOfStaying.Domain
 
         public bool CollectEcho(Guid playerId, string echoId)
         {
-            if (!IsGameplayActive || string.IsNullOrWhiteSpace(echoId))
+            if (!IsGameplayActive || IsSimulationCatchUpPending || string.IsNullOrWhiteSpace(echoId))
                 return false;
             if (!Players.TryGetValue(playerId, out Player? player))
                 return false;
@@ -532,7 +569,7 @@ namespace CostOfStaying.Domain
 
         public bool TrySendHint(Guid spiritId, string hintText)
         {
-            if (!IsGameplayActive || string.IsNullOrWhiteSpace(hintText))
+            if (!IsGameplayActive || IsSimulationCatchUpPending || string.IsNullOrWhiteSpace(hintText))
                 return false;
             if (!Players.TryGetValue(spiritId, out Player? spirit))
                 return false;
