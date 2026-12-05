@@ -88,12 +88,12 @@ Domain يحتوي عمليات لعب فعلية على `Match`، لكنه لا 
 
 ### 7.1 المجموعات العامة القابلة للتعديل
 
-- `Match.Players` — Dictionary عام.
-- `Match.Events` — List عامة.
-- `Match.ProcessedRequestIds` — HashSet عام.
-- `Match.Votes` — Dictionary عام.
-- `Player.Debuffs` — List عامة.
-- `Player.CollectedEchoIds` — HashSet عامة.
+- `Match.Players` — `Dictionary<Guid, Player>` عامة قابلة للتعديل.
+- `Match.Events` — `List<DomainEvent>` عامة قابلة للتعديل.
+- `Match.Votes` — `Dictionary<Guid, VoteChoice>` عامة قابلة للتعديل.
+- `Player.Debuffs` — `List<Debuff>` عامة قابلة للتعديل.
+- `Player.CollectedEchoIds` — `HashSet<string>` عامة قابلة للتعديل.
+- `Match.ProcessedRequestIds` — ليست مجموعة عامة قابلة للتعديل في التنفيذ الحي: الخاصية تعرض `IReadOnlyCollection<string>` مبنية كنسخة `Array.AsReadOnly(_processedTransferRequestKeys.ToArray())`. لذلك لا تُصنف ضمن الخمس السابقة. ملاحظة أداء: كل قراءة تنشئ مصفوفة وواجهة قراءة فقط جديدة؛ لا يثبت هذا وحده وجود مشكلة أداء، لكنه يستحق قياساً قبل تغيير التنفيذ.
 
 هذه مرشحات bypass عند مشاركة مراجع Aggregate/Player مع مستهلك غير موثوق، وتتقاطع مع D-03. لا تعني أن العميل الشبكي يصل إليها حالياً؛ لا يوجد transport runtime موصول في الشجرة.
 
@@ -129,7 +129,7 @@ Domain:
 | BC-01 | إنشاء command admission عام دون Gameplay Policy | `CoreComposition.CreateCommandAdmissionService<TCommand>` | T-03 | اختبار composition/architecture يثبت أن هذا المسار غير مستخدم لأي gameplay ingress، أو أنه غير متاح للطبقة المستهلكة؛ مع اختبار رفض ingress عند غياب Policy. |
 | BC-02 | إنشاء match admission دون Gameplay Policy | `CoreComposition.CreateMatchCommandAdmissionService<TCommand>` | T-03 | اختبار مماثل يثبت عدم وصول gameplay commands إليه، وأن كل match gameplay ingress يستخدم authorization service بسياسة مطلوبة. |
 | BC-03 | استدعاء Domain public mutators مباشرة | `Domain.Match.AddPlayer/Start/Tick/TryTransfer/CastVote/CollectEcho/TrySendHint` | T-08, T-10 | اختبار حدود/معمارية يثبت أن مراجع Match لا تُتاح لمصدر غير موثوق وأن كل استدعاء خارجي يمر عبر Host/Handler مفوض؛ اختبارات سلبية لمحاولات player caller تنفيذ عمليات Host-only. |
-| BC-04 | تعديل مجموعات Match/Player مباشرة | `Match.Players/Events/ProcessedRequestIds/Votes` و`Player.Debuffs/CollectedEchoIds` | T-10 | اختبارات API/ownership تثبت أن المستهلك الخارجي لا يستطيع تعديل الحالة عبر المجموعات؛ يتطلب قرار D-03 وخطة توافق قبل تغيير public API. |
+| BC-04 | تعديل مجموعات Match/Player مباشرة | `Match.Players/Events/Votes` و`Player.Debuffs/CollectedEchoIds` (قابلة للتعديل)؛ `Match.ProcessedRequestIds` يعرض snapshot للقراءة فقط | T-10 | اختبارات API/ownership تثبت أن المستهلك الخارجي لا يستطيع تعديل الحالة عبر المجموعات القابلة للتعديل؛ يتطلب قرار D-03 وخطة توافق قبل تغيير public API. اختبر أيضاً أن snapshot الخاص بـ`ProcessedRequestIds` لا يكشف backing set وأن سلوكه snapshot لا live view. |
 | BC-05 | تسجيل Betrayal مباشرة | `IBetrayalLedger.TryRecord` و`CoreComposition.BetrayalLedger` | T-09 | اختبار يثبت أن التسجيل لا يمكن الوصول إليه من gameplay caller غير موثوق، وأن التسجيل الفعلي يمر عبر Trusted Handler يتحقق من الحدث والعضوية والسلطة. **النطاق:** يُسجل ويُدرج في إثبات bypass ضمن F-001؛ أما تغيير الوصول إلى `internal`/تحويل الواجهة إلى read-only وتنفيذ Trusted Handler فيُنفذ ضمن F-002 بعد اعتماد D2. لا يُعد هذا المرشح مغلقاً بمجرد ترحيله إلى F-002. |
 | BC-06 | تمرير مسافة/وقت غير موثوقين إلى عمليات الحالة | `Domain.Match.TryTransfer(..., distanceMeters, ...)`; `Match.Tick(double)`; `CommandEnvelope.ReceivedAt` | T-06 | اختبار يمرر claimed distance/time من العميل ويثبت تجاهلهما؛ ثم يثبت أن المسافة المستخدمة في Transfer والوقت المستخدم في Tick/ReceivedAt مشتقة من Host موثوق. بالنسبة إلى `TryTransfer` تحديداً، لا يُقبل `distanceMeters` من payload العميل. هذا ضمن نطاق F-001 عند ربط الأمر بالـHost/Handler، مع اعتماد mapping الزمن/التسلسل ذي الصلة في D2؛ ولا يُنشأ F-001-D حالياً. |
 | BC-07 | تعديل payload بعد admission | `MatchCommandPayloadValidationService<TCommand>` لا ينسخ/يجمد `TCommand` | T-05 | اختبار يغيّر payload بين admission وdequeue ويتحقق من رفضه أو يثبت immutable DTO/exclusive ownership؛ ويعاد التحقق قبل handoff. |
