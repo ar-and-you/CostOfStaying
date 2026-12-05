@@ -87,6 +87,44 @@ namespace CostOfStaying.Server.Runtime.Tests
         }
 
         [Test]
+        public void RosterSnapshot_IsStableAndDoesNotExposeLiveRegistryMutations()
+        {
+            CoreComposition composition = CoreComposition.Create(new MatchId(5));
+            IMatchLifecycle match = composition.CreateMatchLifecycle(new MatchId(5));
+            IMatchPlayerRegistry players = composition.CreateMatchPlayerRegistry(new MatchId(5), 4);
+            Assert.That(match.TryTransition(MatchPhase.Waiting).IsSuccess, Is.True);
+
+            var firstActor = new ActorId(12);
+            var secondActor = new ActorId(8);
+            Assert.That(players.Register(composition.CreateVitalityAccount(firstActor)).IsSuccess, Is.True);
+            Assert.That(players.Register(composition.CreateVitalityAccount(secondActor)).IsSuccess, Is.True);
+
+            IMatchRosterSnapshotBuilder builder = composition.CreateMatchRosterSnapshotBuilder(match, players);
+            Result<MatchRosterSnapshot> built = builder.Build(new ServerTick(120), new StateRevision(9));
+
+            Assert.That(built.IsSuccess, Is.True);
+            MatchRosterSnapshot snapshot = built.Value;
+            Assert.That(snapshot.MatchId, Is.EqualTo(new MatchId(5)));
+            Assert.That(snapshot.Phase, Is.EqualTo(MatchPhase.Waiting));
+            Assert.That(snapshot.ServerTick, Is.EqualTo(new ServerTick(120)));
+            Assert.That(snapshot.Revision, Is.EqualTo(new StateRevision(9)));
+            Assert.That(snapshot.PlayerCount, Is.EqualTo(2));
+            Assert.That(snapshot.Players[0].ActorId, Is.EqualTo(firstActor));
+            Assert.That(snapshot.Players[1].ActorId, Is.EqualTo(secondActor));
+            Assert.That(snapshot.Players[0].IsValid, Is.True);
+            Assert.That(snapshot.Players[1].IsValid, Is.True);
+
+            Assert.That(players.Remove(firstActor).IsSuccess, Is.True);
+            Result<MatchRosterSnapshot> rebuilt = builder.Build(new ServerTick(121), new StateRevision(10));
+
+            Assert.That(rebuilt.IsSuccess, Is.True);
+            Assert.That(rebuilt.Value.PlayerCount, Is.EqualTo(1));
+            Assert.That(rebuilt.Value.Players[0].ActorId, Is.EqualTo(secondActor));
+            Assert.That(snapshot.PlayerCount, Is.EqualTo(2));
+            Assert.That(snapshot.Players[0].ActorId, Is.EqualTo(firstActor));
+        }
+
+        [Test]
         public void SessionDisconnectedBeforeDelivery_IsRejectedByCoreAdmission()
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(3));
