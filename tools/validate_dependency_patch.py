@@ -291,10 +291,6 @@ def _local_xml_name(tag: object) -> object:
 def validate_msbuild_dependency_only(files: list[str]) -> None:
     """Allow only existing PackageReference/PackageVersion version-value edits."""
     root = Path.cwd().resolve()
-    parser = ET.XMLParser(
-        target=ET.TreeBuilder(insert_comments=True, insert_pis=True)
-    )
-
     def parse(data: bytes, label: str) -> ET.Element:
         try:
             return ET.fromstring(data, parser=ET.XMLParser(
