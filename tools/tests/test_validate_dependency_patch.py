@@ -91,9 +91,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         nested = self.root / "src/App/nested"
         nested.mkdir()
         (nested / "packages.lock.json").write_text("{}", encoding="utf-8")
-        self.assertNotIn(
-            "src/App/nested/packages.lock.json", build_allowlist()
-        )
+        self.assertNotIn("src/App/nested/packages.lock.json", build_allowlist())
 
     def test_lock_file_is_rejected_when_disabled(self):
         (self.root / "src/App/App.csproj").write_text("<Project />", encoding="utf-8")
@@ -204,9 +202,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
 
     def test_rejects_out_of_allowlist_and_sensitive_paths(self):
         with self.assertRaises(PatchValidationError):
-            reject_out_of_allowlist(
-                [".github/workflows/unsafe.yml"], build_allowlist()
-            )
+            reject_out_of_allowlist([".github/workflows/unsafe.yml"], build_allowlist())
 
     def test_rejects_hash_mismatch(self):
         with self.assertRaises(PatchValidationError):
