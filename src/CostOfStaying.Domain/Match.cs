@@ -46,13 +46,13 @@ namespace CostOfStaying.Domain
         private double? _eventTimeOverride;
         // Last fully advanced simulation boundary; prevents skipped/replayed time when frame delta is clamped.
         private double? _simulationCursorSeconds;
+        // Set only when bounded catch-up or a regressing clock sample leaves time unresolved.
+        private bool _simulationCatchUpPending;
         // Monotonic per-match sequence keeps generated domain IDs reproducible during replay.
         private long _nextDebuffSequence;
         private bool IsGameplayActive => State == MatchState.Running || State == MatchState.VoteOpen;
         // Do not accept player actions while Tick has deferred chronological simulation work.
-        private bool IsSimulationCatchUpPending =>
-            _simulationCursorSeconds.HasValue &&
-            Clock.NowSeconds > _simulationCursorSeconds.Value + 1e-9;
+        private bool IsSimulationCatchUpPending => _simulationCatchUpPending;
 
         public Match(Guid id, MatchConfig config, IMatchClock clock)
         {
@@ -144,7 +144,10 @@ namespace CostOfStaying.Domain
             // A monotonic clock must never move behind the last committed simulation
             // boundary. Ignore a regressing sample rather than rewinding gameplay.
             if (endTime < cursor - epsilon)
+            {
+                _simulationCatchUpPending = true;
                 return;
+            }
 
             _eventTimeOverride = cursor;
             try
@@ -226,6 +229,10 @@ namespace CostOfStaying.Domain
                     ProcessSimulationEventsAt(endTime);
                     _simulationCursorSeconds = endTime;
                 }
+
+                _simulationCatchUpPending =
+                    State != MatchState.Completed && State != MatchState.Ending &&
+                    cursor < endTime - epsilon;
             }
             finally
             {
