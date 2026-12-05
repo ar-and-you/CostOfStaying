@@ -5,6 +5,7 @@ namespace CostOfStaying.Core.Tests
     using System.Threading.Tasks;
     using CostOfStaying;
     using CostOfStaying.Core;
+    using CostOfStaying.Core.Contracts;
     using CostOfStaying.Core.Domain;
     using CostOfStaying.Core.Services;
     using NUnit.Framework;
@@ -73,6 +74,95 @@ namespace CostOfStaying.Core.Tests
 
             Assert.That(failed.ErrorCode, Is.EqualTo(CoreErrorCode.Unavailable));
             Assert.That(subsequent.IsSuccess, Is.True);
+        }
+
+        [Test]
+        public void TryTakeNextAndExecute_DequeuesAndRunsHandlerInsideWriterGuard()
+        {
+            CoreComposition composition = CoreComposition.Create(new MatchId(50));
+            SessionRegistry sessions = composition.CreateSessionRegistry(4);
+            IMatchPlayerRegistry players = composition.CreateMatchPlayerRegistry(composition.MatchId, 4);
+            CommandAdmissionQueue<string> queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 4);
+            IMatchCommandAdmissionService<string> admission =
+                composition.CreateMatchCommandAdmissionService(sessions, players, queue);
+            ActorId actorId = new ActorId(70);
+            var session = new SessionLifecycle(new SessionId(70));
+            Assert.That(sessions.Register(session).IsSuccess, Is.True);
+            Assert.That(session.TryAuthenticate(actorId).IsSuccess, Is.True);
+            Assert.That(players.Register(composition.CreateVitalityAccount(actorId)).IsSuccess, Is.True);
+            Assert.That(admission.TryAdmit(new CommandEnvelope<string>(
+                session.SessionId, new CommandSequenceId(1), new ServerTick(1), "move")).IsSuccess, Is.True);
+
+            MatchExecutionGate gate = composition.CreateMatchExecutionGate();
+            bool handlerRan = false;
+            Result nested = Result.Success();
+            ActorId receivedActor = default;
+            Result result = gate.TryTakeNextAndExecute(admission, command =>
+            {
+                handlerRan = true;
+                receivedActor = command.ActorId;
+                nested = gate.TryExecute(() => { });
+            });
+
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(handlerRan, Is.True);
+            Assert.That(receivedActor, Is.EqualTo(actorId));
+            Assert.That(nested.ErrorCode, Is.EqualTo(CoreErrorCode.Conflict));
+            Assert.That(queue.PendingCount, Is.Zero);
+        }
+
+        [Test]
+        public void TryTakeNextAndExecute_RevalidatesSessionBeforeHandlerHandoff()
+        {
+            CoreComposition composition = CoreComposition.Create(new MatchId(51));
+            SessionRegistry sessions = composition.CreateSessionRegistry(4);
+            IMatchPlayerRegistry players = composition.CreateMatchPlayerRegistry(composition.MatchId, 4);
+            CommandAdmissionQueue<string> queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 4);
+            IMatchCommandAdmissionService<string> admission =
+                composition.CreateMatchCommandAdmissionService(sessions, players, queue);
+            ActorId actorId = new ActorId(71);
+            var session = new SessionLifecycle(new SessionId(71));
+            Assert.That(sessions.Register(session).IsSuccess, Is.True);
+            Assert.That(session.TryAuthenticate(actorId).IsSuccess, Is.True);
+            Assert.That(players.Register(composition.CreateVitalityAccount(actorId)).IsSuccess, Is.True);
+            Assert.That(admission.TryAdmit(new CommandEnvelope<string>(
+                session.SessionId, new CommandSequenceId(1), new ServerTick(1), "move")).IsSuccess, Is.True);
+            Assert.That(session.TryDisconnect().IsSuccess, Is.True);
+
+            bool handlerRan = false;
+            Result result = composition.CreateMatchExecutionGate().TryTakeNextAndExecute(
+                admission, _ => handlerRan = true);
+
+            Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
+            Assert.That(handlerRan, Is.False);
+            Assert.That(queue.PendingCount, Is.Zero);
+        }
+
+        [Test]
+        public void TryTakeNextAndExecute_RejectsAdmissionFromAnotherMatchWithoutDequeuing()
+        {
+            CoreComposition first = CoreComposition.Create(new MatchId(52));
+            CoreComposition second = CoreComposition.Create(new MatchId(53));
+            SessionRegistry sessions = second.CreateSessionRegistry(4);
+            IMatchPlayerRegistry players = second.CreateMatchPlayerRegistry(second.MatchId, 4);
+            CommandAdmissionQueue<string> queue = second.CreateCommandAdmissionQueue<string>(8, 4, 4);
+            IMatchCommandAdmissionService<string> admission =
+                second.CreateMatchCommandAdmissionService(sessions, players, queue);
+            ActorId actorId = new ActorId(72);
+            var session = new SessionLifecycle(new SessionId(72));
+            Assert.That(sessions.Register(session).IsSuccess, Is.True);
+            Assert.That(session.TryAuthenticate(actorId).IsSuccess, Is.True);
+            Assert.That(players.Register(second.CreateVitalityAccount(actorId)).IsSuccess, Is.True);
+            Assert.That(admission.TryAdmit(new CommandEnvelope<string>(
+                session.SessionId, new CommandSequenceId(1), new ServerTick(1), "move")).IsSuccess, Is.True);
+
+            bool handlerRan = false;
+            Result result = first.CreateMatchExecutionGate().TryTakeNextAndExecute(
+                admission, _ => handlerRan = true);
+
+            Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.InvalidArgument));
+            Assert.That(handlerRan, Is.False);
+            Assert.That(queue.PendingCount, Is.EqualTo(1));
         }
 
         [Test]
