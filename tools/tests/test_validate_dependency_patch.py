@@ -1,4 +1,7 @@
+import hashlib
+import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,8 +17,10 @@ from validate_dependency_patch import (
     extract_patch_files,
     reject_binary_files,
     reject_deletes_and_renames,
+    create_artifact,
     reject_out_of_allowlist,
     safe_repo_path,
+    validate_manifest,
     verify_patch_hash,
 )
 
@@ -25,7 +30,11 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
         self.previous_cwd = Path.cwd()
+        self.original_tempdir = tempfile.tempdir
         os.chdir(self.root)
+        self.runner_temp = self.root / "runner-temp"
+        self.runner_temp.mkdir()
+        tempfile.tempdir = str(self.runner_temp)
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)
         subprocess.run(
             [
@@ -55,6 +64,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         )
 
     def tearDown(self):
+        tempfile.tempdir = self.original_tempdir
         os.chdir(self.previous_cwd)
         self.temp.cleanup()
 
@@ -182,6 +192,61 @@ class DependencyPatchValidatorTests(unittest.TestCase):
             ["git", "-C", str(self.root), "add", "src/App/App.csproj"], check=True
         )
         self.assertNotIn("src/App/packages.lock.json", build_allowlist())
+
+    def test_create_and_validate_data_only_artifact(self):
+        project = self.root / "src/App/App.csproj"
+        project.write_text(
+            "<Project><PropertyGroup><RestorePackagesWithLockFile>true"
+            "</RestorePackagesWithLockFile></PropertyGroup>"
+            "<ItemGroup><PackageReference Include=\"Example\" Version=\"2.0.0\" />"
+            "</ItemGroup></Project>",
+            encoding="utf-8",
+        )
+        manifest = create_artifact(
+            "12345",
+            "Tested dependency updates",
+            "ar-and-you/CostOfStaying/.github/workflows/dependency-updates.yml@refs/heads/main",
+            "a" * 40,
+        )
+        artifact_dir = self.runner_temp / "dependency-patch"
+        artifact_dir.mkdir()
+        shutil.copyfile(self.runner_temp / "patch.diff", artifact_dir / "patch.diff")
+        shutil.copyfile(self.runner_temp / "manifest.json", artifact_dir / "manifest.json")
+        files, verified = validate_manifest(
+            "12345",
+            "Tested dependency updates",
+            "ar-and-you/CostOfStaying/.github/workflows/dependency-updates.yml@refs/heads/main",
+            "a" * 40,
+        )
+        self.assertEqual(files, ["src/App/App.csproj"])
+        self.assertEqual(verified["patch_sha256"], manifest["patch_sha256"])
+        self.assertEqual(
+            verified["files"][0]["sha256"],
+            hashlib.sha256(project.read_bytes()).hexdigest(),
+        )
+
+    def test_validate_manifest_rejects_context_mismatch(self):
+        project = self.root / "src/App/App.csproj"
+        project.write_text(project.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+        manifest = create_artifact(
+            "12345",
+            "Tested dependency updates",
+            "ar-and-you/CostOfStaying/.github/workflows/dependency-updates.yml@refs/heads/main",
+            "a" * 40,
+        )
+        artifact_dir = self.runner_temp / "dependency-patch"
+        artifact_dir.mkdir()
+        shutil.copyfile(self.runner_temp / "patch.diff", artifact_dir / "patch.diff")
+        data = json.loads((self.runner_temp / "manifest.json").read_text(encoding="utf-8"))
+        data["workflow_ref"] = "attacker/changed-workflow"
+        (artifact_dir / "manifest.json").write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaises(PatchValidationError):
+            validate_manifest(
+                "12345",
+                "Tested dependency updates",
+                "ar-and-you/CostOfStaying/.github/workflows/dependency-updates.yml@refs/heads/main",
+                "a" * 40,
+            )
 
     def test_rejects_binary_patch(self):
         path = self.write_patch(
