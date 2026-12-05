@@ -1,3 +1,4 @@
+import io
 import re
 import unittest
 from pathlib import Path
@@ -275,6 +276,16 @@ class WorkflowHygieneTests(unittest.TestCase):
             script.index("validate_manifest"),
             script.index('"git", "apply", "--check"'),
         )
+
+
+    def test_dependency_patch_validator_unit_suite_runs_in_ci(self):
+        suite = unittest.defaultTestLoader.discover(
+            str(ROOT / "tools" / "tests"),
+            pattern="test_validate_dependency_patch.py",
+        )
+        output = io.StringIO()
+        result = unittest.TextTestRunner(stream=output).run(suite)
+        self.assertTrue(result.wasSuccessful(), output.getvalue())
 
 
 if __name__ == "__main__":
