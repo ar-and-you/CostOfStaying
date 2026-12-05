@@ -282,6 +282,96 @@ def reject_out_of_allowlist(files: list[str], allowlist: set[str]) -> None:
             fail(f"Path is outside the trusted dependency allowlist: {path}")
 
 
+def _local_xml_name(tag: object) -> object:
+    if isinstance(tag, str):
+        return tag.rsplit("}", 1)[-1]
+    return tag
+
+
+def validate_msbuild_dependency_only(files: list[str]) -> None:
+    """Allow only existing PackageReference/PackageVersion version-value edits."""
+    root = Path.cwd().resolve()
+    parser = ET.XMLParser(
+        target=ET.TreeBuilder(insert_comments=True, insert_pis=True)
+    )
+
+    def parse(data: bytes, label: str) -> ET.Element:
+        try:
+            return ET.fromstring(data, parser=ET.XMLParser(
+                target=ET.TreeBuilder(insert_comments=True, insert_pis=True)
+            ))
+        except ET.ParseError as exc:
+            fail(f"Invalid MSBuild XML in {label}: {exc}")
+
+    for relative in files:
+        path = PurePosixPath(relative)
+        if path.suffix.lower() != ".csproj" and path.name != "Directory.Packages.props":
+            continue
+
+        target = safe_repo_path(root, relative)
+        if not target.is_file():
+            fail(f"MSBuild project must already exist: {relative}")
+        base = subprocess.run(
+            ["git", "show", f"HEAD:{relative}"],
+            check=False,
+            capture_output=True,
+        )
+        if base.returncode:
+            fail(f"Cannot read trusted base MSBuild file: {relative}")
+
+        before = parse(base.stdout, f"HEAD:{relative}")
+        after = parse(target.read_bytes(), relative)
+        allowed_changes = 0
+
+        def compare(old_node: ET.Element, new_node: ET.Element, parent_name: str | None = None) -> None:
+            nonlocal allowed_changes
+            if old_node.tag != new_node.tag:
+                fail(f"MSBuild structure changed outside package versions: {relative}")
+
+            element_name = _local_xml_name(old_node.tag)
+            old_attrs = dict(old_node.attrib)
+            new_attrs = dict(new_node.attrib)
+            if old_attrs.keys() != new_attrs.keys():
+                fail(f"MSBuild attributes were added or removed: {relative}")
+
+            for key, old_value in old_attrs.items():
+                new_value = new_attrs[key]
+                if old_value == new_value:
+                    continue
+                attr_name = _local_xml_name(key)
+                if (
+                    element_name in {"PackageReference", "PackageVersion"}
+                    and attr_name in {"Version", "VersionOverride"}
+                    and new_value.strip()
+                ):
+                    allowed_changes += 1
+                else:
+                    fail(f"Non-version MSBuild attribute changed in {relative}: {key}")
+
+            if old_node.text != new_node.text:
+                if (
+                    element_name == "Version"
+                    and parent_name in {"PackageReference", "PackageVersion"}
+                    and (new_node.text or "").strip()
+                ):
+                    allowed_changes += 1
+                else:
+                    fail(f"MSBuild content changed outside package versions: {relative}")
+
+            if old_node.tail != new_node.tail:
+                fail(f"MSBuild formatting or mixed content changed in {relative}")
+
+            if len(old_node) != len(new_node):
+                fail(f"MSBuild elements were added or removed in {relative}")
+
+            for old_child, new_child in zip(old_node, new_node):
+                compare(old_child, new_child, str(element_name))
+
+        compare(before, after)
+        if allowed_changes == 0:
+            fail(f"MSBuild file has no package-version-only change: {relative}")
+
+
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -338,6 +428,7 @@ def create_artifact(
     files = extract_patch_files(patch_out)
     reject_sensitive_paths(files)
     reject_out_of_allowlist(files, allowlist)
+    validate_msbuild_dependency_only(files)
     entries = []
     total = 0
     for name in files:
@@ -431,6 +522,7 @@ def verify_applied_files(files: list[str], manifest: dict) -> None:
             fail(f"Applied file size does not match manifest: {name}")
         if sha256_file(target) != entries[name]["sha256"]:
             fail(f"Applied file SHA-256 does not match manifest: {name}")
+    validate_msbuild_dependency_only(files)
 
 
 def main() -> int:
