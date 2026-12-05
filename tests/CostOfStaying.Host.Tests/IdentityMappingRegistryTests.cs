@@ -1,6 +1,8 @@
 namespace CostOfStaying.Host.Tests;
 
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using CostOfStaying.Core.Domain;
 using NUnit.Framework;
 
@@ -40,6 +42,39 @@ public sealed class IdentityMappingRegistryTests
     }
 
     [Test]
+    public void MatchMapping_ConcurrentDuplicateRegistrationPreservesSingleBinding()
+    {
+        const int contenderCount = 64;
+        var registry = new IdentityMappingRegistry();
+        var coreMatchId = new MatchId(17);
+        var domainMatchIds = new Guid[contenderCount];
+        for (var index = 0; index < contenderCount; index++)
+            domainMatchIds[index] = Guid.NewGuid();
+
+        var successfulRegistrations = 0;
+        var rejectedRegistrations = 0;
+        Parallel.For(0, contenderCount, index =>
+        {
+            try
+            {
+                registry.RegisterMatch(coreMatchId, domainMatchIds[index]);
+                Interlocked.Increment(ref successfulRegistrations);
+            }
+            catch (InvalidOperationException)
+            {
+                Interlocked.Increment(ref rejectedRegistrations);
+            }
+        });
+
+        Assert.That(successfulRegistrations, Is.EqualTo(1));
+        Assert.That(rejectedRegistrations, Is.EqualTo(contenderCount - 1));
+        Assert.That(registry.TryResolveDomainMatch(coreMatchId, out var winner), Is.True);
+        Assert.That(domainMatchIds, Does.Contain(winner));
+        Assert.That(registry.TryResolveCoreMatch(winner, out var resolvedCore), Is.True);
+        Assert.That(resolvedCore, Is.EqualTo(coreMatchId));
+    }
+
+    [Test]
     public void PlayerMapping_RequiresExistingMatchAndResolvesBothDirections()
     {
         var registry = new IdentityMappingRegistry();
@@ -66,6 +101,41 @@ public sealed class IdentityMappingRegistryTests
         registry.RegisterPlayer(matchId, actorId, playerId);
         Assert.Throws<InvalidOperationException>(() => registry.RegisterPlayer(matchId, actorId, Guid.NewGuid()));
         Assert.Throws<InvalidOperationException>(() => registry.RegisterPlayer(matchId, new ActorId(30), playerId));
+    }
+
+    [Test]
+    public void PlayerMapping_ConcurrentDuplicateRegistrationPreservesSingleBinding()
+    {
+        const int contenderCount = 64;
+        var registry = new IdentityMappingRegistry();
+        var matchId = new MatchId(17);
+        var actorId = new ActorId(29);
+        var domainPlayerIds = new Guid[contenderCount];
+        registry.RegisterMatch(matchId, Guid.NewGuid());
+        for (var index = 0; index < contenderCount; index++)
+            domainPlayerIds[index] = Guid.NewGuid();
+
+        var successfulRegistrations = 0;
+        var rejectedRegistrations = 0;
+        Parallel.For(0, contenderCount, index =>
+        {
+            try
+            {
+                registry.RegisterPlayer(matchId, actorId, domainPlayerIds[index]);
+                Interlocked.Increment(ref successfulRegistrations);
+            }
+            catch (InvalidOperationException)
+            {
+                Interlocked.Increment(ref rejectedRegistrations);
+            }
+        });
+
+        Assert.That(successfulRegistrations, Is.EqualTo(1));
+        Assert.That(rejectedRegistrations, Is.EqualTo(contenderCount - 1));
+        Assert.That(registry.TryResolveDomainPlayer(matchId, actorId, out var winner), Is.True);
+        Assert.That(domainPlayerIds, Does.Contain(winner));
+        Assert.That(registry.TryResolveCoreActor(matchId, winner, out var resolvedActor), Is.True);
+        Assert.That(resolvedActor, Is.EqualTo(actorId));
     }
 
     [Test]
