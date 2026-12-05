@@ -37,6 +37,15 @@ This is a building block, not a running host:
 
 PR #69 adds tests for shared gate identity, concurrent/reentrant rejection, queue-to-handler serialization, authorization revalidation, cross-match rejection, handler result propagation, and guard release after exceptions. These tests do not establish aggregate rollback or complete no-half-applied-state.
 
+### Cross-assembly integration blocker
+
+The current gate does **not** yet serialize the Domain `Match` aggregate by itself. Core identifies a match with the typed `MatchId` (`ulong`), while Domain identifies it with `Match.Id` (`Guid`); Core `ActorId` and Domain `Player.Id` also use different identity representations. The projects currently have no approved mapping or gameplay composition that binds these aggregates. Decision D2 remains `PROPOSED — PENDING OWNER DECISION`.
+
+Consequently, the gate protects only the operations that an application explicitly routes through that same Core gate. It must not be described as an enforced lock around Domain `Match.Tick` or Domain gameplay mutations until an approved identity/time/state/event contract and a concrete host integration exist. Do not cast, stringify, or numerically convert these identifiers as a substitute for that decision. The generic Server.Runtime `MatchMailbox<TMessage>` is a separate bounded single-consumer primitive; it is not currently wired to the Core gate or Domain aggregate.
+
+This is a hard implementation boundary for #66: do not add typed Domain gameplay handlers or claim no-half-applied-state until D2 and the command catalog have the required owner decisions, and the host can prove that all Domain mutations and Tick share one serialized execution path.
+
+
 ## 3. Time contract
 
 `Match.Tick(deltaSeconds)` uses both the caller-provided delta and `Clock.NowSeconds`. The host must advance the injected clock consistently before calling Tick, using a monotonic source rather than wall-clock time. Reject non-finite, negative, implausibly large, or stale time advances at the host boundary; record clock anomalies.
