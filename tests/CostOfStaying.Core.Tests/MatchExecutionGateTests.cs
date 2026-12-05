@@ -43,7 +43,6 @@ namespace CostOfStaying.Core.Tests
             Result outer = gate.TryExecute(() =>
             {
                 nested = gate.TryExecute(() => { });
-                return Result.Success();
             });
 
             Assert.That(outer.IsSuccess, Is.True);
