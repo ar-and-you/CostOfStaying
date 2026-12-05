@@ -270,6 +270,18 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         with self.assertRaises(PatchValidationError):
             validate_msbuild_dependency_only(["src/App/App.csproj"])
 
+    def test_rejects_msbuild_expression_in_package_version(self):
+        project = self.root / "src/App/App.csproj"
+        project.write_text(
+            project.read_text(encoding="utf-8").replace(
+                'Version="1.0.0"',
+                'Version="$([System.IO.File]::WriteAllText(\'/tmp/pwned\',\'x\'))"',
+            ),
+            encoding="utf-8",
+        )
+        with self.assertRaises(PatchValidationError):
+            validate_msbuild_dependency_only(["src/App/App.csproj"])
+
     def test_validate_manifest_rejects_context_mismatch(self):
         project = self.root / "src/App/App.csproj"
         project.write_text(
