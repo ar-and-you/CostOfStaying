@@ -22,7 +22,7 @@ namespace CostOfStaying.Server.Runtime.Tests
         {
             Assert.Throws<ArgumentOutOfRangeException>(() =>
                 new TransportConnectionClosedEventArgs(
-                    new TransportConnectionId(1),
+                    1UL,
                     (TransportDisconnectReason)byte.MaxValue));
         }
 
@@ -30,11 +30,11 @@ namespace CostOfStaying.Server.Runtime.Tests
         public void FrameReceivedEventArguments_CopyCallerBuffer()
         {
             byte[] source = { 1, 2, 3 };
-            var args = new TransportFrameReceivedEventArgs(new TransportConnectionId(7), source);
+            var args = new TransportFrameReceivedEventArgs(7UL, source);
 
             source[0] = 99;
 
-            Assert.That(args.ConnectionId, Is.EqualTo(new TransportConnectionId(7)));
+            Assert.That(args.ConnectionId, Is.EqualTo(7UL));
             Assert.That(args.Frame.ToArray(), Is.EqualTo(new byte[] { 1, 2, 3 }));
         }
 
@@ -42,7 +42,7 @@ namespace CostOfStaying.Server.Runtime.Tests
         public void FrameReceivedEventArguments_AcceptsEmptyFrameForExplicitIngressRejection()
         {
             var args = new TransportFrameReceivedEventArgs(
-                new TransportConnectionId(7),
+                7UL,
                 ReadOnlyMemory<byte>.Empty);
 
             Assert.That(args.Frame.Length, Is.Zero);
