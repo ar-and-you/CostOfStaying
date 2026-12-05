@@ -133,11 +133,16 @@ namespace CostOfStaying.Server.Runtime.Tests
             CommandAdmissionQueue<string> queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 4);
             IMatchCommandAdmissionService<string> admission =
                 composition.CreateMatchCommandAdmissionService(sessions, players, queue);
-            ISessionLifecycle session = CreateAuthenticatedMember(composition, sessions, players);
+            var actorId = new ActorId(7);
+            ISessionLifecycle session = composition.CreateSessionLifecycle(new SessionId(11));
+            Assert.That(sessions.Register(session).IsSuccess, Is.True);
             var connectionId = new TransportConnectionId(303);
             IConnectionSessionRegistry connections = composition.CreateConnectionSessionRegistry(sessions, 4);
 
+            // A transport connection is bound while its server-issued session is Pending.
             Assert.That(connections.TryBind(connectionId, session.SessionId).IsSuccess, Is.True);
+            Assert.That(session.TryAuthenticate(actorId).IsSuccess, Is.True);
+            Assert.That(players.Register(composition.CreateVitalityAccount(actorId)).IsSuccess, Is.True);
             Assert.That(connections.TryDetach(connectionId).IsSuccess, Is.True);
 
             var link = new DeterministicTransportLink(
