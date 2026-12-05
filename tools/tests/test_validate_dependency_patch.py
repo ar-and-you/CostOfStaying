@@ -132,6 +132,45 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         )
         self.assertIn("src/App/packages.lock.json", build_allowlist())
 
+    def test_directory_packages_props_can_enable_expected_lock_file(self):
+        props = self.root / "Directory.Packages.props"
+        props.write_text(
+            "<Project><PropertyGroup>"
+            "<RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>"
+            "</PropertyGroup></Project>",
+            encoding="utf-8",
+        )
+        subprocess.run(
+            ["git", "-C", str(self.root), "add", "Directory.Packages.props"], check=True
+        )
+        self.assertIn("src/App/packages.lock.json", build_allowlist())
+
+    def test_conflicting_false_setting_disables_lock_file(self):
+        props = self.root / "Directory.Build.props"
+        props.write_text(
+            "<Project><PropertyGroup>"
+            "<RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>"
+            "</PropertyGroup></Project>",
+            encoding="utf-8",
+        )
+        subprocess.run(
+            ["git", "-C", str(self.root), "add", "Directory.Build.props"], check=True
+        )
+        self.assertNotIn("src/App/packages.lock.json", build_allowlist())
+
+    def test_custom_import_makes_lock_setting_ambiguous(self):
+        project = self.root / "src/App/App.csproj"
+        project.write_text(
+            '<Project><Import Project="custom.props" />'
+            "<PropertyGroup><RestorePackagesWithLockFile>true"
+            "</RestorePackagesWithLockFile></PropertyGroup></Project>",
+            encoding="utf-8",
+        )
+        subprocess.run(
+            ["git", "-C", str(self.root), "add", "src/App/App.csproj"], check=True
+        )
+        self.assertNotIn("src/App/packages.lock.json", build_allowlist())
+
     def test_conditional_lock_setting_is_not_trusted(self):
         (self.root / "src/App/App.csproj").write_text(
             '<Project><PropertyGroup Condition="Release">'
