@@ -37,13 +37,15 @@ This is a building block, not a running host:
 
 PR #69 adds tests for shared gate identity, concurrent/reentrant rejection, queue-to-handler serialization, authorization revalidation, cross-match rejection, handler result propagation, and guard release after exceptions. These tests do not establish aggregate rollback or complete no-half-applied-state.
 
-### Cross-assembly integration blocker
+### Cross-assembly integration status (updated after D2 approval)
 
-The current gate does **not** yet serialize the Domain `Match` aggregate by itself. Core identifies a match with the typed `MatchId` (`ulong`), while Domain identifies it with `Match.Id` (`Guid`); Core `ActorId` and Domain `Player.Id` also use different identity representations. The projects currently have no approved mapping or gameplay composition that binds these aggregates. Decision D2 remains `PROPOSED — PENDING OWNER DECISION`.
+D2 is now **APPROVED — Option A**. PR #70 implements the first approved slice: a Host-owned, process-local, bidirectional registry mapping Core `MatchId`/`ActorId` values to Domain match/player `Guid` values. It enforces match-scoped uniqueness, rejects missing and duplicate bindings, and supports player unbind/rejoin and match teardown. Core and Domain remain independent; Domain must not reference Core.
 
-Consequently, the gate protects only the operations that an application explicitly routes through that same Core gate. It must not be described as an enforced lock around Domain `Match.Tick` or Domain gameplay mutations until an approved identity/time/state/event contract and a concrete host integration exist. Do not cast, stringify, or numerically convert these identifiers as a substitute for that decision. The generic Server.Runtime `MatchMailbox<TMessage>` is a separate bounded single-consumer primitive; it is not currently wired to the Core gate or Domain aggregate.
+This resolves the identity-mapping decision, but it does **not** yet bind a live Domain `Match` instance to the Core execution gate. `MatchExecutionGate` still protects only operations explicitly routed through its shared instance. No claim is made that it currently locks Domain `Match.Tick` or gameplay mutations. The generic Server.Runtime `MatchMailbox<TMessage>` remains a separate bounded single-consumer primitive and is not yet wired to the Domain aggregate.
 
-This is a hard implementation boundary for #66: do not add typed Domain gameplay handlers or claim no-half-applied-state until D2 and the command catalog have the required owner decisions, and the host can prove that all Domain mutations and Tick share one serialized execution path.
+The next host integration must create and own the Domain aggregate, resolve its approved identity mapping, and route host-owned Tick and every future mutation through one shared serialized execution path. Do not add typed gameplay handlers until the command catalog and authorization contracts are approved. Do not claim atomicity or no-half-applied-state: the Core gate cannot roll back mutations after an exception. The Domain aggregate also currently exposes mutable `Players`, `Events`, `Votes`, and player collections; safe host ownership requires addressing the D-03 encapsulation risk before exposing snapshots or state to external callers.
+
+The remaining implementation boundary for #66 is therefore the concrete Domain-owning host, trusted session-to-actor binding, serialized execution integration, atomic mutation/revision strategy, idempotency and retention policy, and deterministic integration tests. D2 approval does not approve gameplay policy changes or D-06 catch-up semantics.
 
 
 ## 3. Time contract
