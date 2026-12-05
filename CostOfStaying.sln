@@ -17,6 +17,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CostOfStaying.Core.Tests", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CostOfStaying.Playtest", "prototypes\CostOfStaying.Playtest\CostOfStaying.Playtest.csproj", "{DD49F438-11C0-4DF4-A57B-8C2A8EEA92FC}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CostOfStaying.Host", "src\\CostOfStaying.Host\\CostOfStaying.Host.csproj", "{B1A7D2E4-3C5F-4A6B-8D9E-1F2A3B4C5D60}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CostOfStaying.Host.Tests", "tests\\CostOfStaying.Host.Tests\\CostOfStaying.Host.Tests.csproj", "{C2B8E3F5-4D6A-4B7C-9E0F-2A3B4C5D6E71}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -111,6 +115,14 @@ Global
 		{DD49F438-11C0-4DF4-A57B-8C2A8EEA92FC}.Release|x64.Build.0 = Release|Any CPU
 		{DD49F438-11C0-4DF4-A57B-8C2A8EEA92FC}.Release|x86.ActiveCfg = Release|Any CPU
 		{DD49F438-11C0-4DF4-A57B-8C2A8EEA92FC}.Release|x86.Build.0 = Release|Any CPU
+		{B1A7D2E4-3C5F-4A6B-8D9E-1F2A3B4C5D60}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B1A7D2E4-3C5F-4A6B-8D9E-1F2A3B4C5D60}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B1A7D2E4-3C5F-4A6B-8D9E-1F2A3B4C5D60}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B1A7D2E4-3C5F-4A6B-8D9E-1F2A3B4C5D60}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C2B8E3F5-4D6A-4B7C-9E0F-2A3B4C5D6E71}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C2B8E3F5-4D6A-4B7C-9E0F-2A3B4C5D6E71}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C2B8E3F5-4D6A-4B7C-9E0F-2A3B4C5D6E71}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C2B8E3F5-4D6A-4B7C-9E0F-2A3B4C5D6E71}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
