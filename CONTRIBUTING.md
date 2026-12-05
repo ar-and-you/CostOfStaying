@@ -8,7 +8,7 @@
 
 ## Git والتحديثات
 
-الفرع الدائم هو `main`، وهو محمي ويتطلب فحوص حالة قبل التحديث. أنشئ فرع عمل لكل تغيير وافتح Pull Request إلى `main`. لا تدفع مباشرة إلى `main`، ولا تتجاوز حماية المستودع أو الفحوص المطلوبة. لا تدمج PR إلا بعد نجاح المتطلبات والمراجعة/الموافقة المنطبقة. إذا رُفض إنشاء الفرع أو PR أو ظهر تعارض، أوقف العملية ووثّق السبب. يحظر `force push` واستبدال تاريخ Git أو مجلد `.git`.
+الفرع الدائم هو `main`، وهو محمي ويتطلب فحوص حالة قبل التحديث. أنشئ فرع عمل قصير العمر وفق `docs/governance/BRANCH_LIFECYCLE_POLICY.md` وافتح Pull Request إلى `main`. لا تدفع مباشرة إلى `main`، ولا تتجاوز حماية المستودع أو الفحوص المطلوبة. لا تدمج PR إلا بعد نجاح المتطلبات والمراجعة/الموافقة المنطبقة. بعد الدمج، يحذف GitHub فرع المصدر تلقائياً عند تفعيل `Automatically delete head branches` في إعدادات المستودع. إذا رُفض إنشاء الفرع أو PR أو ظهر تعارض، أوقف العملية ووثّق السبب. يحظر `force push` واستبدال تاريخ Git أو مجلد `.git`.
 
 تُطبّق آلية مراجعة المالك المنفرد والاستثناء الموثق كما هي محددة في `docs/governance/GIT_AND_MERGE_POLICY.md`؛ المراجعة الآلية فحص مساعد وليست مراجعة بشرية مستقلة، ولا تعفي من أي شرط حماية إلزامي.
 
@@ -34,7 +34,7 @@ dotnet test CostOfStaying.Core.Tests.csproj --configuration Release
 
 ## GitHub Actions
 
-توجد عشرة Workflows في `.github/workflows/`: `ci.yml` لـDomain/Python، و`core-ci.yml` لـCore/.NET 10، و`docs-governance.yml` لتدقيق الوثائق، و`security-hardening.yml` لفحوص Gitleaks/actionlint/zizmor، و`python-quality.yml` لفحوص Ruff، و`security-research.yml` للبحث الأمني ومراجعة التبعيات، و`dependency-inventory.yml` لجرد التبعيات، و`dependency-updates.yml` للتحديثات المعزولة، و`reconcile-branches.yml` لتجميع فروع محددة عبر PR، و`release-package.yml` للتحقق وتجهيز حزمة إصدار. يستخدم فحص الأمن صلاحيات قراءة فقط؛ يفحص Gitleaks نطاق PR/push، بينما يعمل مسح كامل تاريخ Git على push إلى `main` والجدولة والتشغيل اليدوي، ولا يُعلن اكتماله قبل أول تشغيل ناجح وفرز نتائجه. ويثبت خط Python إصدار Ruff على 0.17.6 ويفحص `tools/`. للتشغيل المحلي بعد تثبيت Ruff 0.17.6، استخدم `ruff format --check tools/` و`ruff check tools/`. وجود YAML أو نجاح اختبار محلي لا يثبت نجاح GitHub Actions. سجّل نتيجة كل تشغيل مع رابط التشغيل وcommit SHA وإصدارات SDK وعدد الاختبارات. لا تصف CI بأنه `VERIFIED` قبل ظهور تشغيل فعلي ناجح على SHA محدد.
+توجد أحد عشر Workflow في `.github/workflows/`: `ci.yml` لـDomain/Python، و`core-ci.yml` لـCore/.NET 10، و`docs-governance.yml` لتدقيق الوثائق، و`security-hardening.yml` لفحوص Gitleaks/actionlint/zizmor، و`python-quality.yml` لفحوص Ruff، و`security-research.yml` للبحث الأمني ومراجعة التبعيات، و`dependency-inventory.yml` لجرد التبعيات، و`dependency-updates.yml` للتحديثات المعزولة، و`reconcile-branches.yml` لتجميع فروع محددة عبر PR، و`release-package.yml` للتحقق وتجهيز حزمة إصدار، و`branch-policy.yml` للتحقق من وجهة Pull Request وتسمية فرع المصدر. يستخدم فحص الأمن صلاحيات قراءة فقط؛ يفحص Gitleaks نطاق PR/push، بينما يعمل مسح كامل تاريخ Git على push إلى `main` والجدولة والتشغيل اليدوي، ولا يُعلن اكتماله قبل أول تشغيل ناجح وفرز نتائجه. ويثبت خط Python إصدار Ruff على 0.17.6 ويفحص `tools/`. للتشغيل المحلي بعد تثبيت Ruff 0.17.6، استخدم `ruff format --check tools/` و`ruff check tools/`. وجود YAML أو نجاح اختبار محلي لا يثبت نجاح GitHub Actions. سجّل نتيجة كل تشغيل مع رابط التشغيل وcommit SHA وإصدارات SDK وعدد الاختبارات. لا تصف CI بأنه `VERIFIED` قبل ظهور تشغيل فعلي ناجح على SHA محدد.
 
 ## التوثيق والتصميم
 
