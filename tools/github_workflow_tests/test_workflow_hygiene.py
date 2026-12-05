@@ -220,7 +220,10 @@ class WorkflowHygieneTests(unittest.TestCase):
         )
         self.assertRegex(
             sections["publish"],
-            r"(?m)^    permissions:\s*\n      contents: write\s*\n      pull-requests: write\s*$",
+            r"(?m)^    permissions:\s*\n      actions: read\s*\n      contents: read\s*$",
+        )
+        self.assertNotRegex(
+            sections["publish"], r"(?m)^\s+(contents|pull-requests):\s*write"
         )
 
     def test_update_job_has_no_write_token_or_remote_credential(self):
