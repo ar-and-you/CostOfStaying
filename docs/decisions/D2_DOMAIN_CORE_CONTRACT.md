@@ -1,13 +1,13 @@
 # D2 — عقد التوافق بين Domain وCore
 
-> **الحالة: PROPOSED — PENDING OWNER DECISION**  
+> **الحالة: PARTIALLY APPROVED — Option A for identity mapping only; remaining Domain/Core contract OPEN**  
 > **التاريخ:** 2026-11-28  
 > **النطاق:** توثيق الفروق الحالية ومتطلبات عقد توافق مستقبلي؛ لا يعرّف تحويلات أو adapter أو ترحيلاً.  
 > **المرجع الحاكم:** `docs/architecture/DOMAIN_CORE.md` و`docs/governance/OPEN_DECISION_REGISTER.md` (D2 وD-07).
 
 ## 1. الغرض والحدود
 
-يوثق هذا المقترح الفروق بين مكتبة Domain ومكتبة Core، ويحدد المسائل التي يجب حسمها قبل الربط أو الترحيل. المشروعان منفصلان حالياً؛ لا توجد هجرة كاملة أو ProjectReference أو composition يربط Domain gameplay aggregate بـCore.
+يوثق هذا القرار الفروق بين مكتبة Domain ومكتبة Core، ويحدد ما تمت الموافقة عليه وما يبقى مفتوحاً قبل الربط أو الترحيل. وافق المالك في Issue #66 على Option A: سجل ربط ثنائي الاتجاه مملوك لطبقة Host/Application بين هويات Core الرقمية وهويات Domain من نوع Guid. يضيف PR #70 التنفيذ الأول لهذا السجل؛ لكنه لا يحقق بعد composition يربط Domain gameplay aggregate بـCore أو هجرة كاملة.
 
 هذا المستند ليس عقد API نهائياً ولا يجيز cast أو تحويل هوية أو وقت أو حالة أو حدث.
 
@@ -15,8 +15,8 @@
 
 | البعد | Domain الحالي | Core الحالي | المسألة المفتوحة |
 |---|---|---|---|
-| هوية المباراة | `Match.Id: Guid` | `MatchId: ulong` typed؛ الصفر invalid | mapping ثابت ومستمر؛ لا cast أو مساواة رقمية |
-| هوية اللاعب | `Player.Id: Guid` | `ActorId: ulong` typed؛ الصفر invalid | ربط canonical بين Actor وPlayer |
+| هوية المباراة | `Match.Id: Guid` | `MatchId: ulong` typed؛ الصفر invalid | Option A approved: Host-owned bidirectional mapping; persistence/recovery remains open |
+| هوية اللاعب | `Player.Id: Guid` | `ActorId: ulong` typed؛ الصفر invalid | Option A approved: match-scoped one-to-one mapping; session/reconnect lifecycle remains open |
 | هوية الضحية | `Guid` ضمن عمليات Domain | `VictimId: ulong` typed | هل VictimId هو Actor identity أم نطاق آخر؛ يلزم قرار |
 | الحيوية | `double` وdecay per-second/debuffs | `uint` في VitalityAccount | الوحدة والدقة والتقريب والحد الأقصى والتكافؤ |
 | دورة الحياة | Connecting/Alive/Dead/Spirit/Disconnected/Spectating | Alive/Spirit/Eliminated في Core account | لا تطابق كامل؛ دلالات Dead وEliminated وresurrection مفتوحة |
@@ -25,18 +25,25 @@
 | الأحداث | `DomainEvent` بقيمة `AtSeconds` وقائمة داخل Match | أنواع EventSequenceId وServerTick في عقود Core | الربط والترتيب والتخزين/replay |
 | ملكية الحالة | Match/Player داخل Domain | خدمات وregistries مستقلة في Core | حدود الملكية والتزامن والتركيب |
 
-الجدول وصف للحالة الحية كما وثقها `DOMAIN_CORE.md`، وليس اقتراحاً باعتماد أحد التمثيلين.
+الجدول يصف اختلافات التمثيل الحالية. اعتماد Option A يحسم **مكان وآلية الربط** فقط؛ ولا يوحّد أنواع الهوية أو يغيّر ملكية Domain/Core.
 
 ## 3. مسائل العقد المفتوحة
 
 ### 3.1 الهوية
 
-- هل تبقى Guid هوية Domain الداخلية، أم يصبح ActorId/MatchId هو canonical identity؟
-- كيف يُنشأ mapping موثوق ومستمر بين Guid وulong؟
-- كيف يتعامل المضيف مع الاستعادة، reconnect، تعدد الجلسات، وتعارض/إعادة استخدام المعرفات؟
-- ما العلاقة الدقيقة بين VictimId وActorId؟
+**المعتمد — Option A (نطاق محدود):**
+- تبقى Guid هوية Domain الداخلية، وتبقى `MatchId` و`ActorId` هويات Core typed كما هي.
+- يملك Host/Application سجل ربط ثنائي الاتجاه؛ لا يعتمد Domain على Core ولا يعتمد Core على Domain.
+- إنشاء الربط وإزالته مسؤولية lifecycle خادمي موثوق، ولا تقبل أي mapping من payload العميل.
+- يجب فرض one-to-one uniqueness داخل نطاق المباراة، ورفض الربط المكرر أو المفقود أو غير الصالح، مع دعم unbind/rejoin للاعب وteardown للمباراة.
+- PR #70 يضيف تطبيقاً process-local لهذه القواعد واختبارات له؛ لا يثبت persistence أو الاستعادة بعد restart.
 
-كل الإجابات **OPEN / TBD**. لا يُسمح بالتحويل العددي أو النصي كبديل عن mapping معتمد.
+**ما يزال مفتوحاً:**
+- ربط Account/Session بالـActor، وسياسات تعدد الجلسات وreconnect والاستعادة.
+- استمرار mapping عبر restart أو storage؛ التنفيذ الحالي في الذاكرة فقط.
+- العلاقة الدقيقة بين `VictimId` و`ActorId`.
+
+لا يُسمح بالتحويل العددي أو النصي أو اشتقاق Guid من رقم كبديل عن السجل المعتمد.
 
 ### 3.2 الوقت
 
@@ -64,7 +71,7 @@
 ## 4. بوابة الترحيل المقترحة
 
 قبل أي تكامل، يلزم:
-1. قرار معماري مقبول يحدد canonical identity والملكية.
+1. تم اعتماد استراتيجية ربط الهوية Option A وملكية Host للسجل؛ تبقى ملكية بقية الحالة والـaggregate composition مفتوحة.
 2. عقد time/tick موثق مع اختبارات monotonicity والدقة.
 3. جدول lifecycle/vitality mapping مع حالات الرفض والانتقالات الحدية.
 4. عقد events/sequence/replay وقرار persistence/retention.
@@ -73,4 +80,4 @@
 
 لا تنفذ هذه الوثيقة أي بند من القائمة.
 
-**القرار: PROPOSED — جميع التحويلات والعقود النهائية بانتظار قرار المالك.**
+**القرار: PARTIALLY APPROVED — Option A identity mapping only. Time/tick, vitality/lifecycle, events/sequence/replay, persistence, and complete Domain/Core composition remain OPEN / TBD.**
