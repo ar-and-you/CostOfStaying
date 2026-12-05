@@ -56,9 +56,10 @@ def safe_path(value: str) -> str:
 def safe_repo_path(root: Path, relative: str) -> Path:
     safe_path(relative)
     resolved_root = root.resolve()
-    candidate = (resolved_root / PurePosixPath(relative)).resolve()
-    if not candidate.is_relative_to(resolved_root):
-        fail(f"Path escapes the trusted repository root: {relative}")
+    unresolved = resolved_root / PurePosixPath(relative)
+    candidate = unresolved.resolve()
+    if not candidate.is_relative_to(resolved_root) or candidate != unresolved:
+        fail(f"Path escapes the trusted repository root or traverses a symlink: {relative}")
     return candidate
 
 
@@ -152,6 +153,7 @@ def reject_deletes_and_renames(patch_path: str | Path) -> None:
 def reject_sensitive_paths(files: list[str]) -> None:
     for value in files:
         path = PurePosixPath(safe_path(value))
+        safe_repo_path(root, name)
         parts = {part.lower() for part in path.parts}
         if parts & SENSITIVE_PARTS:
             fail(f"Sensitive or non-dependency path is forbidden: {value}")
@@ -380,6 +382,8 @@ def validate_manifest(
     files = extract_patch_files(patch_path)
     reject_sensitive_paths(files)
     reject_out_of_allowlist(files, build_allowlist())
+    for name in files:
+        safe_repo_path(root, name)
     declared = manifest.get("files")
     if not isinstance(declared, list) or any(
         not isinstance(item, dict) for item in declared
