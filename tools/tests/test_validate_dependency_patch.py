@@ -19,9 +19,9 @@ from tools.validate_dependency_patch import (
     reject_out_of_allowlist,
     safe_repo_path,
     validate_manifest,
+    validate_msbuild_dependency_only,
     verify_applied_files,
     verify_patch_hash,
-    validate_msbuild_dependency_only,
 )
 
 
