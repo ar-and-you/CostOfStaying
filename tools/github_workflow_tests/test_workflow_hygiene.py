@@ -1,5 +1,7 @@
+import ast
 import io
 import re
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -300,6 +302,17 @@ class WorkflowHygieneTests(unittest.TestCase):
         output = io.StringIO()
         result = unittest.TextTestRunner(stream=output).run(suite)
         self.assertTrue(result.wasSuccessful(), output.getvalue())
+
+
+
+    def test_publisher_script_and_embedded_python_are_syntactically_valid(self):
+        script_path = ROOT / "tools" / "apply_dependency_updates.sh"
+        script = script_path.read_text(encoding="utf-8")
+        subprocess.run(["bash", "-n", str(script_path)], check=True)
+        marker = "python3 - <<'PY'\\n"
+        self.assertIn(marker, script)
+        publisher_python = script.split(marker, 1)[1].split("\\nPY", 1)[0]
+        ast.parse(publisher_python)
 
 
 if __name__ == "__main__":
