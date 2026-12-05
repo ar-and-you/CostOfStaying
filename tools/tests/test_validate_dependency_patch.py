@@ -54,7 +54,13 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         )
         (self.root / "src/App").mkdir(parents=True)
         (self.root / "src/App/App.csproj").write_text(
-            '<Project><PropertyGroup><RestorePackagesWithLockFile>true</RestorePackagesWithLockFile></PropertyGroup><ItemGroup><PackageReference Include="Example" Version="1.0.0" /></ItemGroup></Project>',
+            (
+                "<Project><PropertyGroup>"
+                "<RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>"
+                "</PropertyGroup><ItemGroup>"
+                '<PackageReference Include="Example" Version="1.0.0" />'
+                "</ItemGroup></Project>"
+            ),
             encoding="utf-8",
         )
         (self.root / "Directory.Packages.props").write_text(
