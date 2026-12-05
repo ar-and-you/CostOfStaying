@@ -319,7 +319,11 @@ def validate_msbuild_dependency_only(files: list[str]) -> None:
         after = parse(target.read_bytes(), relative)
         allowed_changes = 0
 
-        def compare(old_node: ET.Element, new_node: ET.Element, parent_name: str | None = None) -> None:
+        def compare(
+            old_node: ET.Element,
+            new_node: ET.Element,
+            parent_name: str | None = None,
+        ) -> None:
             nonlocal allowed_changes
             if old_node.tag != new_node.tag:
                 fail(f"MSBuild structure changed outside package versions: {relative}")
@@ -352,7 +356,9 @@ def validate_msbuild_dependency_only(files: list[str]) -> None:
                 ):
                     allowed_changes += 1
                 else:
-                    fail(f"MSBuild content changed outside package versions: {relative}")
+                    fail(
+                        f"MSBuild content changed outside package versions: {relative}"
+                    )
 
             if old_node.tail != new_node.tail:
                 fail(f"MSBuild formatting or mixed content changed in {relative}")
