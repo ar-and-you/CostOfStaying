@@ -12,11 +12,12 @@
 
 ## Match aggregate review — initial evidence
 
-`src/CostOfStaying.Domain/Match.cs` is 600 lines and contains lifecycle, ticking, vitality/debuff advancement, collapse, death-to-Spirit transitions, suffering transfer, voting, Spirit actions, end-condition evaluation, and event emission. It exposes mutable public collections including Players, Events, ProcessedRequestIds, and Votes.
+`src/CostOfStaying.Domain/Match.cs` is 600 lines and contains lifecycle, ticking, vitality/debuff advancement, collapse, death-to-Spirit transitions, suffering transfer, voting, Spirit actions, end-condition evaluation, and event emission. It exposes mutable public collections `Players`, `Events`, and `Votes`. The public `ProcessedRequestIds` property is an `IReadOnlyCollection<string>` snapshot backed by a private HashSet; it is not a publicly mutable collection.
 
 ### Classification
 
-- Public mutable aggregate collections: **Verified Design Gap / Encapsulation Risk**. External callers can mutate aggregate-owned collections without going through aggregate methods; impact and intended compatibility boundary need a focused API audit.
+- Public mutable aggregate collections: **Verified Design Gap / Encapsulation Risk**. External callers can mutate the five exposed collections (`Match.Players`, `Match.Events`, `Match.Votes`, `Player.Debuffs`, and `Player.CollectedEchoIds`) without going through aggregate methods; impact and intended compatibility boundary need a focused API audit.
+- `Match.ProcessedRequestIds`: read-only snapshot, not part of the public mutable-collection list. Its per-read array/wrapper allocation may warrant measurement, but is not by itself evidence of a performance defect.
 - Match God Object: **Unverified Risk**. Line count and method inventory alone do not establish low cohesion or excessive coupling. A dependency/call graph, responsibility map, and invariant ownership analysis are still required.
 - Domain/Core boundary violation: **Not observed in the project references inspected**; broader runtime integration is not present in this repository.
 
