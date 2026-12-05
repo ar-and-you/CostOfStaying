@@ -307,7 +307,7 @@ class WorkflowHygieneTests(unittest.TestCase):
         script_path = ROOT / "tools" / "apply_dependency_updates.sh"
         script = script_path.read_text(encoding="utf-8")
         subprocess.run(["bash", "-n", str(script_path)], check=True)
-        marker = "python3 - <<'PY'\\n"
+        marker = "python3 - <<'PY'\n"
         self.assertIn(marker, script)
         publisher_python = script.split(marker, 1)[1].split("\\nPY", 1)[0]
         ast.parse(publisher_python)
