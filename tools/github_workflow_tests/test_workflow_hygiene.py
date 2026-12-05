@@ -303,8 +303,6 @@ class WorkflowHygieneTests(unittest.TestCase):
         result = unittest.TextTestRunner(stream=output).run(suite)
         self.assertTrue(result.wasSuccessful(), output.getvalue())
 
-
-
     def test_publisher_script_and_embedded_python_are_syntactically_valid(self):
         script_path = ROOT / "tools" / "apply_dependency_updates.sh"
         script = script_path.read_text(encoding="utf-8")
