@@ -239,6 +239,7 @@ def build_allowlist() -> set[str]:
         if parts & SENSITIVE_PARTS:
             continue
         if path.suffix.lower() == ".csproj" or path.name == "Directory.Packages.props":
+            safe_repo_path(root, name)
             allowed.add(name)
     for project_name in sorted(
         name for name in tracked if name.lower().endswith(".csproj")
@@ -357,6 +358,7 @@ def validate_manifest(
     temp_dir = Path(tempfile.gettempdir()).resolve() / "dependency-patch"
     manifest_path = temp_dir / "manifest.json"
     patch_path = temp_dir / "patch.diff"
+    root = Path.cwd().resolve()
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
