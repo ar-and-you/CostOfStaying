@@ -237,6 +237,26 @@ namespace CostOfStaying.Domain.Tests
         }
 
         [Test]
+        public void TryTransferWithoutRejectionEvents_SuccessKeepsNormalGameplayEventsAndMutation()
+        {
+            var (match, clock, a, b) = SetupTwoPlayers();
+            int eventsBefore = match.Events.Count;
+
+            Assert.That(
+                match.TryTransferWithoutRejectionEvents(a, b, 1.0, "host-success"),
+                Is.EqualTo(Match.TransferResult.Success));
+
+            Assert.That(match.Players[a].Debuffs, Is.Empty);
+            Assert.That(match.Players[b].Debuffs.Count, Is.EqualTo(1));
+            Assert.That(match.Players[b].Debuffs[0].Id, Is.EqualTo("test-debuff"));
+            Assert.That(match.Players[a].BetrayalPoints, Is.EqualTo(1));
+            Assert.That(match.ProcessedRequestIds.Count, Is.EqualTo(1));
+            Assert.That(match.Events.Count, Is.EqualTo(eventsBefore + 2));
+            Assert.That(match.Events[eventsBefore].Kind, Is.EqualTo(DomainEventKind.DebuffTransferred));
+            Assert.That(match.Events[eventsBefore + 1].Kind, Is.EqualTo(DomainEventKind.BetrayalIncreased));
+        }
+
+        [Test]
         public void TryTransferWithoutRejectionEvents_DuplicateAndCooldownDoNotAppendEvents()
         {
             var (match, clock, a, b) = SetupTwoPlayers();
