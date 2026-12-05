@@ -25,6 +25,8 @@ The repository's provider-neutral skills live under .agents/skills/. Each skill 
 - [State transition analysis](../../.agents/skills/state-transition-analysis/SKILL.md)
 - [Concurrency and race analysis](../../.agents/skills/concurrency-race-analysis/SKILL.md)
 - [Gameplay rules traceability](../../.agents/skills/gameplay-rules-traceability/SKILL.md)
+- [Property-based testing](../../.agents/skills/property-based-testing/SKILL.md)
+- [Performance profiling](../../.agents/skills/performance-profiling/SKILL.md)
 - [Independent adversarial review](../../.agents/skills/independent-adversarial-review/SKILL.md)
 - [Security and supply-chain review](../../.agents/skills/security-supply-chain-review/SKILL.md)
 - [Verification evidence](../../.agents/skills/verification-evidence/SKILL.md)
