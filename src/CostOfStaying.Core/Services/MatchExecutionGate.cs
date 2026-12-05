@@ -59,7 +59,7 @@ namespace CostOfStaying.Core.Services
         /// </summary>
         public Result TryExecute<TCommand>(
             AuthenticatedCommand<TCommand> command,
-            Func<AuthenticatedCommand<TCommand>, Result> handler)
+            Action<AuthenticatedCommand<TCommand>> handler)
         {
             if (!command.ActorId.IsValid || !command.Envelope.IsValid)
                 return Result.Failure(CoreErrorCode.InvalidArgument);
