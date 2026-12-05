@@ -14,6 +14,9 @@ from pathlib import Path, PurePosixPath
 
 MAX_FILES = 50
 MAX_PATCH_BYTES = 1024 * 1024
+NUGET_VERSION_PATTERN = re.compile(
+    r"^[0-9]+(?:\\.[0-9]+){0,3}(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?$"
+)
 HEADER = re.compile(r"^diff --git a/(\S+) b/(\S+)$")
 SENSITIVE_PARTS = {".git", ".github", ".agents", "docs", "tools"}
 SENSITIVE_NAMES = {
@@ -32,6 +35,11 @@ class PatchValidationError(ValueError):
 
 def fail(message: str) -> None:
     raise PatchValidationError(message)
+
+
+def is_literal_nuget_version(value: str) -> bool:
+    """Reject MSBuild expressions; dependency versions must be literal values."""
+    return bool(NUGET_VERSION_PATTERN.fullmatch(value.strip()))
 
 
 def safe_path(value: str) -> str:
@@ -349,7 +357,7 @@ def validate_msbuild_dependency_only(files: list[str]) -> None:
                 if (
                     element_name in {"PackageReference", "PackageVersion"}
                     and attr_name in {"Version", "VersionOverride"}
-                    and new_value.strip()
+                    and is_literal_nuget_version(new_value)
                 ):
                     allowed_changes += 1
                 else:
@@ -361,7 +369,7 @@ def validate_msbuild_dependency_only(files: list[str]) -> None:
                 if (
                     element_name == "Version"
                     and parent_name in {"PackageReference", "PackageVersion"}
-                    and (new_node.text or "").strip()
+                    and is_literal_nuget_version(new_node.text or "")
                 ):
                     allowed_changes += 1
                 else:
