@@ -264,11 +264,9 @@ class DependencyPatchValidatorTests(unittest.TestCase):
     def test_rejects_non_version_package_metadata_change(self):
         project = self.root / "src/App/App.csproj"
         project.write_text(
-            project.read_text(encoding="utf-8").replace(
-                'Version="1.0.0"', 'Version="2.0.0"'
-            ).replace(
-                'Include="Example"', 'Include="OtherPackage"'
-            ),
+            project.read_text(encoding="utf-8")
+            .replace('Version="1.0.0"', 'Version="2.0.0"')
+            .replace('Include="Example"', 'Include="OtherPackage"'),
             encoding="utf-8",
         )
         with self.assertRaises(PatchValidationError):
