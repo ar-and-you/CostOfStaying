@@ -198,7 +198,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         project.write_text(
             "<Project><PropertyGroup><RestorePackagesWithLockFile>true"
             "</RestorePackagesWithLockFile></PropertyGroup>"
-            "<ItemGroup><PackageReference Include=\"Example\" Version=\"2.0.0\" />"
+            '<ItemGroup><PackageReference Include="Example" Version="2.0.0" />'
             "</ItemGroup></Project>",
             encoding="utf-8",
         )
@@ -211,7 +211,9 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         artifact_dir = self.runner_temp / "dependency-patch"
         artifact_dir.mkdir()
         shutil.copyfile(self.runner_temp / "patch.diff", artifact_dir / "patch.diff")
-        shutil.copyfile(self.runner_temp / "manifest.json", artifact_dir / "manifest.json")
+        shutil.copyfile(
+            self.runner_temp / "manifest.json", artifact_dir / "manifest.json"
+        )
         files, verified = validate_manifest(
             "12345",
             "Tested dependency updates",
@@ -239,16 +241,12 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         )
         artifact_dir = self.runner_temp / "dependency-patch"
         artifact_dir.mkdir()
-        shutil.copyfile(
-            self.runner_temp / "patch.diff", artifact_dir / "patch.diff"
-        )
+        shutil.copyfile(self.runner_temp / "patch.diff", artifact_dir / "patch.diff")
         data = json.loads(
             (self.runner_temp / "manifest.json").read_text(encoding="utf-8")
         )
         data["workflow_ref"] = "attacker/changed-workflow"
-        (artifact_dir / "manifest.json").write_text(
-            json.dumps(data), encoding="utf-8"
-        )
+        (artifact_dir / "manifest.json").write_text(json.dumps(data), encoding="utf-8")
         with self.assertRaises(PatchValidationError):
             validate_manifest(
                 "12345",
