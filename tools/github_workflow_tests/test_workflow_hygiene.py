@@ -277,6 +277,15 @@ class WorkflowHygieneTests(unittest.TestCase):
         self.assertNotIn("GH_TOKEN: ${{ github.token }}", text)
         self.assertIn("permission-contents: write", text)
         self.assertIn("permission-pull-requests: write", text)
+        publish_prepare = text.index("bash tools/apply_dependency_updates.sh --publish-prepare")
+        app_token = text.index("uses: actions/create-github-app-token@")
+        publish_commit = text.index("bash tools/apply_dependency_updates.sh --publish\\n")
+        self.assertLess(publish_prepare, app_token)
+        self.assertLess(app_token, publish_commit)
+        self.assertLess(
+            text.index("Validate and apply patch without write credentials"),
+            app_token,
+        )
 
     def test_publisher_does_not_execute_artifact_scripts_or_merge(self):
         workflow = next(
@@ -293,9 +302,10 @@ class WorkflowHygieneTests(unittest.TestCase):
         self.assertIn('"git", "apply", "--check"', script)
         self.assertIn("validate_manifest", script)
         self.assertIn('"gh", "pr", "create"', script)
-        self.assertIn('"git", "config", "user.name"', script)
-        self.assertIn('"git", "config", "user.email"', script)
+        self.assertIn("git config --local user.name", script)
+        self.assertIn("git config --local user.email", script)
         self.assertIn("GITHUB_APP_SLUG", script)
+        self.assertIn("--publish-prepare", script)
         self.assertNotIn("gh pr merge", script)
 
     def test_validator_checks_hash_and_allowlist_before_apply(self):
