@@ -333,5 +333,41 @@ namespace CostOfStaying.Domain.Tests
             Assert.That(firstIds, Has.Count.EqualTo(2));
             Assert.That(firstIds[0], Is.Not.EqualTo(firstIds[1]));
         }
+ 
+        [Test]
+        public void Tick_Uses_Monotonic_Simulation_Cursor_When_Frame_Delta_Is_Clamped()
+        {
+            var config = new MatchConfig
+            {
+                StartingVitality = 100,
+                BaseDecayPerSecond = 0.01,
+                CollapseDecayIncreasePerSecond = 0.01,
+                CollapseIntervalSeconds = 2,
+                CollapseIntervalThreeAliveSeconds = 2,
+                DebuffDurationSeconds = 30,
+                DebuffDecayBonusPerSecond = 0.01,
+                PlayerCount = 1
+            };
+            var clock = new ManualClock(0);
+            var match = new Match(Guid.NewGuid(), config, clock);
+            var playerId = Guid.NewGuid();
+            match.AddPlayer(playerId);
+            match.Start();
+
+            clock.Advance(10);
+            // The host clamps a 10-second hitch to a 1-second frame delta.
+            // The monotonic clock cursor must still process every due event.
+            match.Tick(1);
+
+            var collapses = match.Events.FindAll(e => e.Kind == DomainEventKind.CollapseApplied);
+            Assert.That(collapses.ConvertAll(e => e.AtSeconds),
+                Is.EqualTo(new[] { 2.0, 4.0, 6.0, 8.0, 10.0 }));
+
+            int eventsAfterCatchUp = match.Events.Count;
+            match.Tick(1); // Same clock sample must not replay the elapsed interval.
+            Assert.That(match.Events.Count, Is.EqualTo(eventsAfterCatchUp));
+            Assert.That(match.Events.FindAll(e => e.Kind == DomainEventKind.CollapseApplied).Count,
+                Is.EqualTo(5));
+        }
     }
 }
