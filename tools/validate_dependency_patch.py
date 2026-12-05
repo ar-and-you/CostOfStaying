@@ -293,9 +293,12 @@ def validate_msbuild_dependency_only(files: list[str]) -> None:
     root = Path.cwd().resolve()
     def parse(data: bytes, label: str) -> ET.Element:
         try:
-            return ET.fromstring(data, parser=ET.XMLParser(
-                target=ET.TreeBuilder(insert_comments=True, insert_pis=True)
-            ))
+            return ET.fromstring(
+                data,
+                parser=ET.XMLParser(
+                    target=ET.TreeBuilder(insert_comments=True, insert_pis=True)
+                ),
+            )
         except ET.ParseError as exc:
             fail(f"Invalid MSBuild XML in {label}: {exc}")
 
