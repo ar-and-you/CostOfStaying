@@ -46,6 +46,7 @@ jobs:
       - name: Build data-only patch and manifest
         env:
           SOURCE_COMMIT: ${{ github.sha }}
+          TMPDIR: ${{ runner.temp }}
         run: |
           set -euo pipefail
           python3 tools/validate_dependency_patch.py create-artifact \
@@ -87,6 +88,7 @@ jobs:
         env:
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
+          TMPDIR: ${{ runner.temp }}
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_WORKFLOW: ${{ github.workflow }}
           GITHUB_WORKFLOW_REF: ${{ github.workflow_ref }}
