@@ -1,7 +1,6 @@
 namespace CostOfStaying.Server.Runtime.Tests
 {
     using System;
-    using CostOfStaying.Core.Domain;
     using NUnit.Framework;
 
     [TestFixture]
