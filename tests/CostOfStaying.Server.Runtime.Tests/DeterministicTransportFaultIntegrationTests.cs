@@ -73,12 +73,12 @@ namespace CostOfStaying.Server.Runtime.Tests
             Result newest = admission.TryAdmit(new CommandEnvelope<string>(
                 session.SessionId,
                 new CommandSequenceId(delivered[0].Frame[0]),
-                new ServerTick(delivered[0].DeliveryTick),
+                new ServerTick(checked((ulong)delivered[0].DeliveryTick)),
                 "newer"));
             Result stale = admission.TryAdmit(new CommandEnvelope<string>(
                 session.SessionId,
                 new CommandSequenceId(delivered[1].Frame[0]),
-                new ServerTick(delivered[1].DeliveryTick),
+                new ServerTick(checked((ulong)delivered[1].DeliveryTick)),
                 "older"));
 
             Assert.That(newest.IsSuccess, Is.True);
