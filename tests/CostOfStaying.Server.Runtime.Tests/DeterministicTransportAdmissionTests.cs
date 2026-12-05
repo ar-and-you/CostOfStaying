@@ -37,6 +37,30 @@ namespace CostOfStaying.Server.Runtime.Tests
         }
 
         [Test]
+        public void PlayerRemovedAfterAdmission_IsRejectedAtPostDequeueRevalidation()
+        {
+            CoreComposition composition = CoreComposition.Create(new MatchId(4));
+            SessionRegistry sessions = composition.CreateSessionRegistry(4);
+            IMatchPlayerRegistry players = composition.CreateMatchPlayerRegistry(new MatchId(4), 4);
+            CommandAdmissionQueue<string> queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 4);
+            IMatchCommandAdmissionService<string> admission =
+                composition.CreateMatchCommandAdmissionService(sessions, players, queue);
+            ISessionLifecycle session = CreateAuthenticatedMember(composition, sessions, players);
+
+            Result admitted = admission.TryAdmit(CreateEnvelope(session.SessionId, 1));
+            Assert.That(admitted.IsSuccess, Is.True);
+            Assert.That(queue.PendingCount, Is.EqualTo(1));
+
+            Assert.That(players.Remove(new ActorId(7)).IsSuccess, Is.True);
+
+            Result<AuthenticatedCommand<string>> handoff = admission.TryTakeNext();
+
+            Assert.That(handoff.IsFailure, Is.True);
+            Assert.That(handoff.ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
+            Assert.That(queue.PendingCount, Is.Zero);
+        }
+
+        [Test]
         public void DeliveryForActorOutsideRoster_IsRejectedBeforeQueueMutation()
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(2));
