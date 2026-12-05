@@ -67,5 +67,61 @@ namespace CostOfStaying.Core.Services
 
             return TryExecute(() => handler(command));
         }
+
+        /// <summary>
+        /// Dequeues and revalidates the next match member command inside the writer guard,
+        /// then hands it to the handler before releasing the guard. This serializes dequeue,
+        /// handler execution and Tick when the host shares this gate instance.
+        /// </summary>
+        public Result TryTakeNextAndExecute<TCommand>(
+            IMatchCommandAdmissionService<TCommand> admission,
+            Action<AuthenticatedCommand<TCommand>> handler)
+        {
+            if (admission is null)
+                throw new ArgumentNullException(nameof(admission));
+
+            return TryTakeNextAndExecute(admission.MatchId, admission.TryTakeNext, handler);
+        }
+
+        /// <summary>
+        /// Dequeues and revalidates the next authorized gameplay command inside the writer
+        /// guard, then hands it to the handler before releasing the guard.
+        /// </summary>
+        public Result TryTakeNextAndExecute<TCommand>(
+            IMatchCommandAuthorizationService<TCommand> authorization,
+            Action<AuthenticatedCommand<TCommand>> handler)
+        {
+            if (authorization is null)
+                throw new ArgumentNullException(nameof(authorization));
+
+            return TryTakeNextAndExecute(authorization.MatchId, authorization.TryTakeNext, handler);
+        }
+
+        private Result TryTakeNextAndExecute<TCommand>(
+            MatchId sourceMatchId,
+            Func<Result<AuthenticatedCommand<TCommand>>> takeNext,
+            Action<AuthenticatedCommand<TCommand>> handler)
+        {
+            if (sourceMatchId != MatchId)
+                return Result.Failure(CoreErrorCode.InvalidArgument);
+            if (handler is null)
+                throw new ArgumentNullException(nameof(handler));
+
+            Result handlerResult = Result.Failure(CoreErrorCode.Unavailable);
+            Result execution = TryExecute(() =>
+            {
+                Result<AuthenticatedCommand<TCommand>> next = takeNext();
+                if (next.IsFailure)
+                {
+                    handlerResult = Result.Failure(next.ErrorCode);
+                    return;
+                }
+
+                handler(next.Value);
+                handlerResult = Result.Success();
+            });
+
+            return execution.IsFailure ? execution : handlerResult;
+        }
     }
 }
