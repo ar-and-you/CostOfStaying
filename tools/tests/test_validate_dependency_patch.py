@@ -15,6 +15,7 @@ from validate_dependency_patch import (
     reject_binary_files,
     reject_deletes_and_renames,
     reject_out_of_allowlist,
+    safe_repo_path,
     verify_patch_hash,
 )
 
@@ -165,6 +166,12 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         )
         with self.assertRaises(PatchValidationError):
             extract_patch_files(path)
+
+    def test_rejects_symlink_escape(self):
+        outside = self.root.parent / "outside-project"
+        (self.root / "src/App/link").symlink_to(outside, target_is_directory=True)
+        with self.assertRaises(PatchValidationError):
+            safe_repo_path(self.root, "src/App/link/escape.csproj")
 
     def test_rejects_path_traversal(self):
         path = self.write_patch(
