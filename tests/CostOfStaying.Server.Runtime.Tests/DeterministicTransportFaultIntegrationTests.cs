@@ -42,6 +42,70 @@ namespace CostOfStaying.Server.Runtime.Tests
         }
 
         [Test]
+        public void Replay_SameSeedAndInputsProduceIdenticalCoreAdmissionTrace()
+        {
+            string[] first = RunCoreAdmissionTrace(seed: 913);
+            string[] second = RunCoreAdmissionTrace(seed: 913);
+
+            Assert.That(second, Is.EqualTo(first));
+        }
+
+        private static string[] RunCoreAdmissionTrace(uint seed)
+        {
+            var matchId = new MatchId(82);
+            CoreComposition composition = CoreComposition.Create(matchId);
+            SessionRegistry sessions = composition.CreateSessionRegistry(4);
+            IMatchPlayerRegistry players = composition.CreateMatchPlayerRegistry(matchId, 4);
+            CommandAdmissionQueue<string> queue = composition.CreateCommandAdmissionQueue<string>(32, 8, 16);
+            IMatchCommandAdmissionService<string> admission =
+                composition.CreateMatchCommandAdmissionService(sessions, players, queue);
+
+            var actorId = new ActorId(82);
+            Assert.That(players.Register(composition.CreateVitalityAccount(actorId)).IsSuccess, Is.True);
+            ISessionLifecycle session = composition.CreateSessionLifecycle(new SessionId(82));
+            Assert.That(sessions.Register(session).IsSuccess, Is.True);
+            Assert.That(session.TryAuthenticate(actorId).IsSuccess, Is.True);
+
+            var link = new DeterministicTransportLink(
+                new TransportImpairmentProfile(0, 4, 100, 250, 64, 16),
+                seed);
+            var trace = new System.Collections.Generic.List<string>();
+
+            for (byte sequence = 1; sequence <= 16; sequence++)
+            {
+                TransportImpairmentScheduleResult scheduled =
+                    link.Schedule(0, new byte[] { sequence });
+                trace.Add($"schedule:{sequence}:{scheduled}");
+            }
+
+            for (long tick = 0; tick <= 4; tick++)
+            {
+                foreach (ScheduledTransportFrame frame in link.AdvanceTo(tick))
+                {
+                    byte sequence = frame.Frame[0];
+                    Result result = admission.TryAdmit(new CommandEnvelope<string>(
+                        session.SessionId,
+                        new CommandSequenceId(sequence),
+                        new ServerTick(checked((ulong)frame.DeliveryTick)),
+                        $"command-{sequence}"));
+
+                    trace.Add(
+                        $"deliver:{frame.MessageSequence}:{sequence}:{frame.DeliveryTick}:{frame.IsDuplicate}:" +
+                        (result.IsSuccess ? "accepted" : result.ErrorCode.ToString()));
+                }
+            }
+
+            while (queue.PendingCount > 0)
+            {
+                Result<AuthenticatedCommand<string>> handoff = admission.TryTakeNext();
+                Assert.That(handoff.IsSuccess, Is.True);
+                trace.Add($"handoff:{handoff.Value.SessionId.Value}:{handoff.Value.ActorId.Value}:{handoff.Value.Command}");
+            }
+
+            return trace.ToArray();
+        }
+
+        [Test]
         public void ReorderedFrames_AdmitNewerSequenceAndRejectOlderSequence()
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(81));
