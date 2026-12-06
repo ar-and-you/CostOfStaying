@@ -40,7 +40,7 @@ namespace CostOfStaying.Server.Runtime.Tests
             Assert.That(session.TryAuthenticate(actorId).IsSuccess, Is.True);
 
             IVitalityAccount player = composition.CreateVitalityAccount(actorId);
-            Assert.That(players.Register(player).IsSuccess, Is.True);
+            Assert.That(players.RegisterLegacyAccount(player).IsSuccess, Is.True);
 
             IMatchCommandAuthorizationService<string> authorization =
                 composition.CreateMatchCommandAuthorizationService(
