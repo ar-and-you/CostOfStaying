@@ -10,11 +10,11 @@ namespace CostOfStaying.Server.Runtime.Tests
     [TestFixture]
     public sealed class DeterministicTransportAuthorizationTests
     {
-        private sealed class MoveOnlyTechnicalPolicy : IMatchCommandAuthorizationPolicy<string>
+        private sealed class BoundedPayloadTechnicalPolicy : IMatchCommandAuthorizationPolicy<string>
         {
             public Result Authorize(MatchCommandAuthorizationContext<string> context)
             {
-                return context.Command == "move"
+                return !string.IsNullOrEmpty(context.Command) && context.Command.Length <= 16
                     ? Result.Success()
                     : Result.Failure(CoreErrorCode.Unauthorized);
             }
@@ -46,7 +46,7 @@ namespace CostOfStaying.Server.Runtime.Tests
                 seed: 71);
 
             Assert.That(
-                link.Schedule(0, Encoding.UTF8.GetBytes("vote")),
+                link.Schedule(0, Encoding.UTF8.GetBytes("payload-exceeds-limit-000")),
                 Is.EqualTo(TransportImpairmentScheduleResult.Scheduled));
             var rejectedDelivery = link.AdvanceTo(0);
             Assert.That(rejectedDelivery, Has.Count.EqualTo(1));
