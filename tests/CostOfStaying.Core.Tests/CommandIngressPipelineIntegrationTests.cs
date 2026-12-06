@@ -22,28 +22,27 @@ namespace CostOfStaying.Core.Tests
             }
         }
 
-        private sealed class RunningAlivePolicy : IMatchCommandAuthorizationPolicy<string>
+        private sealed class MoveOnlyTechnicalPolicy : IMatchCommandAuthorizationPolicy<string>
         {
             public int Calls { get; private set; }
 
             public Result Authorize(MatchCommandAuthorizationContext<string> context)
             {
                 Calls++;
-                return context.MatchPhase == MatchPhase.Running &&
-                       context.PlayerState == PlayerLifecycleState.Alive
+                return context.Command == "move"
                     ? Result.Success()
                     : Result.Failure(CoreErrorCode.Unauthorized);
             }
         }
 
         [Test]
-        public void Pipeline_ValidatesPayloadThenAuthenticatesMembershipAndAuthorizesBeforeQueue()
+        public void Pipeline_ValidatesPayloadThenTechnicalIdentityAndPolicyBeforeQueue()
         {
             IMatchCommandPayloadValidationService<string> pipeline = CreatePipeline(
                 out SessionLifecycle session,
                 out CommandAdmissionQueue<string> queue,
                 out PayloadValidator validator,
-                out RunningAlivePolicy policy);
+                out MoveOnlyTechnicalPolicy policy);
 
             Result invalid = pipeline.TryAdmit(CreateEnvelope(session.SessionId, 1, "invalid"));
 
@@ -61,13 +60,13 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
-        public void Pipeline_RevalidatesAuthorizationAndPayloadBeforeReturningDequeuedCommand()
+        public void Pipeline_RevalidatesTechnicalPolicyAndPayloadBeforeReturningDequeuedCommand()
         {
             IMatchCommandPayloadValidationService<string> pipeline = CreatePipeline(
                 out SessionLifecycle session,
                 out CommandAdmissionQueue<string> queue,
                 out PayloadValidator validator,
-                out RunningAlivePolicy policy);
+                out MoveOnlyTechnicalPolicy policy);
 
             Assert.That(pipeline.TryAdmit(CreateEnvelope(session.SessionId, 1, "move")).IsSuccess, Is.True);
             Assert.That(queue.PendingCount, Is.EqualTo(1));
@@ -86,24 +85,24 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
-        public void Pipeline_DiscardsQueuedCommandWhenCurrentMatchPhaseNoLongerAuthorizesIt()
+        public void Pipeline_DiscardsQueuedCommandWhenMembershipIsRevokedBeforeHandoff()
         {
             IMatchCommandPayloadValidationService<string> pipeline = CreatePipeline(
                 out SessionLifecycle session,
                 out CommandAdmissionQueue<string> queue,
                 out PayloadValidator validator,
-                out RunningAlivePolicy policy,
-                out MatchLifecycle match);
+                out MoveOnlyTechnicalPolicy policy,
+                out IMatchMembershipRegistry members);
 
             Assert.That(pipeline.TryAdmit(CreateEnvelope(session.SessionId, 1, "move")).IsSuccess, Is.True);
-            Assert.That(match.TryTransition(MatchPhase.Ending).IsSuccess, Is.True);
+            Assert.That(members.Remove(new ActorId(77)).IsSuccess, Is.True);
 
             Result<AuthenticatedCommand<string>> taken = pipeline.TryTakeNext();
 
             Assert.That(taken.ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
             Assert.That(queue.PendingCount, Is.Zero);
             Assert.That(validator.Calls, Is.EqualTo(1));
-            Assert.That(policy.Calls, Is.EqualTo(2));
+            Assert.That(policy.Calls, Is.EqualTo(1));
         }
 
         [Test]
@@ -113,7 +112,7 @@ namespace CostOfStaying.Core.Tests
                 out SessionLifecycle session,
                 out CommandAdmissionQueue<string> queue,
                 out PayloadValidator validator,
-                out RunningAlivePolicy policy);
+                out MoveOnlyTechnicalPolicy policy);
 
             Assert.That(pipeline.TryAdmit(CreateEnvelope(session.SessionId, 1, "move")).IsSuccess, Is.True);
             Assert.That(session.TryDisconnect().IsSuccess, Is.True);
@@ -130,29 +129,23 @@ namespace CostOfStaying.Core.Tests
             out SessionLifecycle session,
             out CommandAdmissionQueue<string> queue,
             out PayloadValidator validator,
-            out RunningAlivePolicy policy,
-            out MatchLifecycle match)
+            out MoveOnlyTechnicalPolicy policy,
+            out IMatchMembershipRegistry members)
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(9));
-            var sessions = composition.CreateSessionRegistry(4);
-            match = (MatchLifecycle)composition.CreateMatchLifecycle(composition.MatchId);
-            Assert.That(match.TryTransition(MatchPhase.Waiting).IsSuccess, Is.True);
-            Assert.That(match.TryTransition(MatchPhase.Starting).IsSuccess, Is.True);
-            Assert.That(match.TryTransition(MatchPhase.Running).IsSuccess, Is.True);
-
-            IMatchPlayerRegistry players = composition.CreateMatchPlayerRegistry(composition.MatchId, 4);
+            SessionRegistry sessions = composition.CreateSessionRegistry(4);
+            members = composition.CreateMatchPlayerRegistry(composition.MatchId, 4);
             var actorId = new ActorId(77);
-            Assert.That(players.Register(new VitalityAccount(new MatchId(9), actorId)).IsSuccess, Is.True);
+            Assert.That(members.Register(actorId).IsSuccess, Is.True);
 
             session = new SessionLifecycle(new SessionId(12));
             Assert.That(sessions.Register(session).IsSuccess, Is.True);
             Assert.That(session.TryAuthenticate(actorId).IsSuccess, Is.True);
 
             queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 4);
-            policy = new RunningAlivePolicy();
+            policy = new MoveOnlyTechnicalPolicy();
             IMatchCommandAuthorizationService<string> authorization =
-                composition.CreateMatchCommandAuthorizationService(
-                    sessions, match, players, queue, policy);
+                composition.CreateMatchCommandAuthorizationService(sessions, members, queue, policy);
             validator = new PayloadValidator();
 
             return composition.CreateMatchCommandPayloadValidationService(authorization, validator);
@@ -162,7 +155,7 @@ namespace CostOfStaying.Core.Tests
             out SessionLifecycle session,
             out CommandAdmissionQueue<string> queue,
             out PayloadValidator validator,
-            out RunningAlivePolicy policy)
+            out MoveOnlyTechnicalPolicy policy)
         {
             return CreatePipeline(out session, out queue, out validator, out policy, out _);
         }
