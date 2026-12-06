@@ -6,12 +6,15 @@ namespace CostOfStaying.Core.Domain
     using CostOfStaying.Core.Contracts;
 
     /// <summary>
-    /// Match-scoped, bounded membership registry. Registration order is deterministic.
-    /// Single-writer/server-serialized; removal changes membership only, not player lifecycle.
+    /// Match-scoped, bounded technical membership registry. Membership is keyed only by
+    /// ActorId and registration order is deterministic. Legacy account storage is isolated
+    /// as a temporary migration bridge and is never consulted by membership admission.
+    /// Single-writer/server-serialized.
     /// </summary>
     public sealed class MatchPlayerRegistry : IMatchPlayerRegistry
     {
-        private readonly Dictionary<ActorId, IVitalityAccount> _accounts =
+        private readonly HashSet<ActorId> _members = new HashSet<ActorId>();
+        private readonly Dictionary<ActorId, IVitalityAccount> _legacyAccounts =
             new Dictionary<ActorId, IVitalityAccount>();
         private readonly List<ActorId> _orderedIds = new List<ActorId>();
 
@@ -28,30 +31,50 @@ namespace CostOfStaying.Core.Domain
 
         public MatchId MatchId { get; }
         public int Capacity { get; }
-        public int Count => _accounts.Count;
+        public int Count => _members.Count;
 
+        public Result Register(ActorId actorId)
+        {
+            if (!actorId.IsValid)
+                return Result.Failure(CoreErrorCode.InvalidArgument);
+
+            if (_members.Contains(actorId))
+                return Result.Failure(CoreErrorCode.Conflict);
+
+            if (_members.Count >= Capacity)
+                return Result.Failure(CoreErrorCode.CapacityExceeded);
+
+            _members.Add(actorId);
+            _orderedIds.Add(actorId);
+            return Result.Success();
+        }
+
+        [Obsolete("Register ActorId directly. Core membership must not depend on IVitalityAccount.")]
         public Result Register(IVitalityAccount account)
         {
             if (account is null || !account.PlayerId.IsValid || account.MatchId != MatchId)
                 return Result.Failure(CoreErrorCode.InvalidArgument);
 
-            if (_accounts.ContainsKey(account.PlayerId))
-                return Result.Failure(CoreErrorCode.Conflict);
+            Result registered = Register(account.PlayerId);
+            if (registered.IsFailure)
+                return registered;
 
-            if (_accounts.Count >= Capacity)
-                return Result.Failure(CoreErrorCode.CapacityExceeded);
-
-            _accounts.Add(account.PlayerId, account);
-            _orderedIds.Add(account.PlayerId);
+            _legacyAccounts.Add(account.PlayerId, account);
             return Result.Success();
         }
 
+        public bool Contains(ActorId actorId)
+        {
+            return actorId.IsValid && _members.Contains(actorId);
+        }
+
+        [Obsolete("Use Contains for technical membership; gameplay state belongs to Domain.Match.")]
         public Result<IVitalityAccount> Get(ActorId actorId)
         {
             if (!actorId.IsValid)
                 return Result<IVitalityAccount>.Failure(CoreErrorCode.InvalidArgument);
 
-            return _accounts.TryGetValue(actorId, out IVitalityAccount? account)
+            return _legacyAccounts.TryGetValue(actorId, out IVitalityAccount? account)
                 ? Result<IVitalityAccount>.Success(account!)
                 : Result<IVitalityAccount>.Failure(CoreErrorCode.NotFound);
         }
@@ -61,9 +84,10 @@ namespace CostOfStaying.Core.Domain
             if (!actorId.IsValid)
                 return Result.Failure(CoreErrorCode.InvalidArgument);
 
-            if (!_accounts.Remove(actorId))
+            if (!_members.Remove(actorId))
                 return Result.Failure(CoreErrorCode.NotFound);
 
+            _legacyAccounts.Remove(actorId);
             _orderedIds.Remove(actorId);
             return Result.Success();
         }
