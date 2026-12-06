@@ -86,3 +86,30 @@ The identity-only membership contract and technical-only Core ingress authorizat
 Draft PR #91 also adds a first per-match TrustedMatchRuntime: it privately owns one Domain.Match, one bounded MatchMailbox, one consumer, and match-scoped identity/membership; player registration, start, tick, and actor-scoped operations are serialized. MatchMailbox now reports accepted messages abandoned after consumer termination. This is not yet a multi-match Host manager, transport/session adapter, reconnect policy, durable persistence, immutable Domain projection, or atomic mutation strategy. An unhandled operation fault stops that runtime; no rollback is claimed.
 
 These changes remain in a Draft PR and are not on main. This note does not claim external human sign-off or production readiness.
+
+
+## Community and specialist-forum cross-check
+
+These discussions were reviewed as field experience, not as normative design authority:
+
+- GameDev Stack Exchange, “How do ticks work on game servers?” discusses processing queued messages as part of a tick and distinguishes command-queue cost from simulation cost. Treat this as a hypothesis to validate with this project's own tick/queue measurements, not a universal rule.
+- GameDev Stack Exchange, “How to properly predict movement on a server authoritative game” discusses ordered command application, sequence/timestamp validation, and server-side state validation. Its prediction/latency advice is not directly adopted because this project has no production transport or movement model yet.
+- Stack Overflow DDD discussions on aggregate transaction boundaries emphasize consistency boundaries, partial failure, and eventual consistency tradeoffs. These are community discussions; the project's actual gameplay invariants and persistence model must decide whether a single Match aggregate or multiple aggregates are appropriate.
+- The .NET/actor-model Reddit discussion contains mixed opinions about Channels versus custom actor queues. It reinforces that the important contract is single-consumer ordering, backpressure, and clear ownership—not the Channel type itself.
+
+References:
+- https://gamedev.stackexchange.com/questions/194288/how-do-ticks-work-on-game-servers/194292
+- https://gamedev.stackexchange.com/questions/212252/how-to-properly-predict-movement-on-a-server-authoritative-game
+- https://stackoverflow.com/questions/17758596/why-modifies-only-one-aggregate-instance-per-transaction/57340396
+- https://www.reddit.com/r/softwarearchitecture/comments/1ucog98/implementing_an_inprocess_actor_model_in_net_via/
+
+## Codacy issue-level triage limitation
+
+Codacy's official PR documentation says the Diff view exposes issue type/count on changed lines, while the Files tab exposes new issues, duplication, complexity, and coverage. The GitHub check integration available in this session returns only the aggregate check summary and annotation count; it does not expose the annotation records or Codacy issue payload. Codacy's docs also describe its Cloud CLI/Skills/API for retrieving issue-level records, but no Codacy connector or API credential is available in this session. Therefore the 15 current findings are reported, not guessed at, suppressed, or marked resolved.
+
+References:
+- https://docs.codacy.com/repositories/pull-requests/
+- https://docs.codacy.com/repositories/issues/
+- https://docs.codacy.com/codacy-skills/
+
+No external human specialist was contacted. These sources improve the review basis but do not constitute a human architecture, gameplay, security, or release approval.
