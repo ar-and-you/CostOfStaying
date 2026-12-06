@@ -202,7 +202,7 @@ namespace CostOfStaying.Core.Tests
             IMatchMembershipRegistry members = composition.CreateMatchPlayerRegistry(composition.MatchId, 4);
             var matchQueue = composition.CreateCommandAdmissionQueue<string>(8, 1, 4);
             var cleanupQueue = composition.CreateCommandAdmissionQueue<int>(8, 1, 4);
-            composition.CreateMatchCommandAdmissionService(sessions, players, matchQueue);
+            composition.CreateMatchCommandAdmissionService(sessions, members, matchQueue);
             composition.CreateCommandAdmissionService(sessions, cleanupQueue);
             var first = new SessionLifecycle(new SessionId(30));
             Assert.That(sessions.Register(first).IsSuccess, Is.True);
