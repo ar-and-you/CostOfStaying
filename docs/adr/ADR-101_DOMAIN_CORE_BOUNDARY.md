@@ -54,8 +54,8 @@
 
 ## التنفيذ والتحقق
 
-- **الملفات المتأثرة بهذا السجل:** `docs/adr/ADR-101_DOMAIN_CORE_BOUNDARY.md`، وفهرس [docs/adr/README.md](README.md)، و[سجل الاستقبال](../operations/ADR_INTAKE_2026-12-03.md). لا تغيير في `src/` أو `tests/`، ولا تعديل على [فهرس الوثائق](../README.md) لأن الوصول إليه يمر عبر فهرس ADR المرتبط أصلاً به.
-- **التحقق المنفذ:** `bash tools/docs_audit.sh` محلياً على فرع العمل — النتيجة مسجلة في سجل الاستقبال. لا توجد نتيجة GitHub Actions مرتبطة بـ SHA لهذا التغيير بعد؛ لذلك لا يصح وسم أي فحص بأنه `VERIFIED`.
+- **الملفات المتأثرة في PR #87:** `docs/README.md`، `docs/adr/ADR-101_DOMAIN_CORE_BOUNDARY.md`، `docs/adr/README.md`، `docs/architecture/DOMAIN_CORE.md`، `docs/architecture/HOST_RUNTIME_BOUNDARY.md`، `docs/architecture/MATCH_HOST_ENGINEERING_BLUEPRINT.md`، `docs/governance/OPEN_DECISION_REGISTER.md`، و`docs/operations/ADR_INTAKE_2026-12-03.md`. لا تغيير في `src/` أو `tests/`؛ التعديلات توثيقية/حوكمية ولا تنفذ عقد Host.
+- **التحقق:** سجل الاستقبال يوثق تدقيق الروابط المحلي السابق. على رأس PR #87 السابق `b5ae65c78c1b917c4844e948bae87349bfff8e6b` نجحت فحوص CI المذكورة في تعليق المراجعة، لكن أُلغيت مهمتا Core وDomain/Python ثم أعيد تشغيلهما. يجب ربط أي حكم نهائي بنتائج الرأس الحالي بعد آخر تعديل؛ لا يُستنتج اعتماد ADR أو وسم `VERIFIED` من نجاح CI.
 - **معايير القبول المستقبلية:** (1) اعتماد المالك الصريح لنص ADR-101 النهائي بعد فصل القيد المعتمد عن المسائل المفتوحة؛ (2) حسم بقية D2/D-07 بمصادر حاكمة؛ (3) تحديث `OPEN_DECISION_REGISTER.md` و`POLICY_REGISTER.md` عند انطباقهما؛ (4) أي ترحيل لاحق يحتاج خطة قابلة للتراجع واختبارات contract/regression وCI على SHA التنفيذ.
 
 ## الترحيل والتراجع
