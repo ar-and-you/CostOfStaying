@@ -49,7 +49,7 @@ namespace CostOfStaying.Core.Domain
             return Result.Success();
         }
 
-        public Result Register(IVitalityAccount account)
+        public Result RegisterLegacyAccount(IVitalityAccount account)
         {
             if (account is null || !account.PlayerId.IsValid || account.MatchId != MatchId)
                 return Result.Failure(CoreErrorCode.InvalidArgument);
