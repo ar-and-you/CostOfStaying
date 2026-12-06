@@ -371,83 +371,88 @@ namespace CostOfStaying.Domain
         }
 
         /// <summary>
-        /// Attempt a suffering transfer. All conditions are checked atomically;
-        /// on failure no gameplay state changes; rejection events may be recorded (RULE-02).
+        /// Performs side-effect-free validation for a suffering transfer. This method
+        /// never changes player state, idempotency retention, or Domain events.
+        /// Its result is advisory: a caller that later mutates must revalidate under the
+        /// same single-writer boundary to avoid a time/state-of-check race.
+        /// </summary>
+        public TransferResult ValidateTransfer(Guid sourceId, Guid targetId, double distanceMeters, string requestId)
+        {
+            return EvaluateTransfer(
+                sourceId,
+                targetId,
+                distanceMeters,
+                requestId,
+                Clock.NowSeconds,
+                out _,
+                out _,
+                out _,
+                out _,
+                out _);
+        }
+
+        /// <summary>
+        /// Attempt a suffering transfer. All conditions are checked before mutation;
+        /// rejection events are preserved for existing callers (RULE-02).
         /// distanceMeters is supplied by the caller. A trusted server integration
         /// must measure it; this aggregate validates the supplied value but does not
         /// measure player positions or authenticate the caller.
         /// </summary>
         public TransferResult TryTransfer(Guid sourceId, Guid targetId, double distanceMeters, string requestId)
         {
+            return ExecuteTransfer(sourceId, targetId, distanceMeters, requestId, recordRejectionEvent: true);
+        }
+
+        /// <summary>
+        /// Executes the same transfer validation and mutation as TryTransfer, but does
+        /// not append a TransferRejected event when validation fails. This is intended
+        /// for a trusted command boundary whose rejection contract requires no Domain
+        /// state, idempotency, or event-count changes. Validation and mutation happen in
+        /// one call; the host must still serialize every access to this Match instance.
+        /// Successful transfers emit the same gameplay events as TryTransfer.
+        /// </summary>
+        public TransferResult TryTransferWithoutRejectionEvents(
+            Guid sourceId,
+            Guid targetId,
+            double distanceMeters,
+            string requestId)
+        {
+            return ExecuteTransfer(sourceId, targetId, distanceMeters, requestId, recordRejectionEvent: false);
+        }
+
+        private TransferResult ExecuteTransfer(
+            Guid sourceId,
+            Guid targetId,
+            double distanceMeters,
+            string requestId,
+            bool recordRejectionEvent)
+        {
             double now = Clock.NowSeconds;
+            TransferResult validation = EvaluateTransfer(
+                sourceId,
+                targetId,
+                distanceMeters,
+                requestId,
+                now,
+                out Player? source,
+                out Player? target,
+                out Debuff? candidate,
+                out string requestKey,
+                out string? rejectionDetail);
 
-            if (!IsGameplayActive)
-                return TransferResult.RejectedMatchNotActive;
-            if (IsSimulationCatchUpPending)
-                return TransferResult.RejectedSimulationCatchUpPending;
-            if (double.IsNaN(distanceMeters) || double.IsInfinity(distanceMeters) || distanceMeters < 0)
-                return TransferResult.RejectedInvalidDistance;
-            if (string.IsNullOrWhiteSpace(requestId))
-                return TransferResult.RejectedInvalidRequestId;
-            if (requestId.Length > 128)
-                return TransferResult.RejectedInvalidRequestId;
-
-            string requestKey = $"{sourceId:N}:{requestId}";
-
-            // A duplicate request never repeats gameplay mutation; the rejection is recorded.
-            if (_processedTransferRequestKeys.Contains(requestKey))
+            if (validation != TransferResult.Success)
             {
-                Emit(DomainEventKind.TransferRejected, sourceId, targetId, $"duplicate requestId={requestId}");
-                return TransferResult.RejectedDuplicateRequest;
+                if (recordRejectionEvent && rejectionDetail != null)
+                    Emit(DomainEventKind.TransferRejected, sourceId, targetId, rejectionDetail);
+                return validation;
             }
 
-            if (sourceId == targetId)
-            {
-                Emit(DomainEventKind.TransferRejected, sourceId, targetId, "self-target");
-                return TransferResult.RejectedSelfTarget;
-            }
-
-            if (!Players.TryGetValue(sourceId, out Player? source) ||
-                !Players.TryGetValue(targetId, out Player? target))
-            {
-                Emit(DomainEventKind.TransferRejected, sourceId, targetId, "unknown player");
-                return TransferResult.RejectedNotAlive;
-            }
-
-            if (source.State != PlayerState.Alive || target.State != PlayerState.Alive)
-            {
-                Emit(DomainEventKind.TransferRejected, sourceId, targetId, "not alive");
-                return TransferResult.RejectedNotAlive;
-            }
-
-            Debuff? candidate = source.FindLastTransferableDebuff();
-            if (candidate == null)
-            {
-                Emit(DomainEventKind.TransferRejected, sourceId, targetId, "no transferable debuff");
-                return TransferResult.RejectedNoDebuff;
-            }
-
-            if (distanceMeters > _config.TransferRangeMeters + 1e-9)
-            {
-                Emit(DomainEventKind.TransferRejected, sourceId, targetId, $"out of range {distanceMeters:F2}m > {_config.TransferRangeMeters:F2}m");
-                return TransferResult.RejectedOutOfRange;
-            }
-
-            if (now - source.LastTransferAtSeconds < _config.TransferCooldownSeconds - 1e-9)
-            {
-                Emit(DomainEventKind.TransferRejected, sourceId, targetId, "cooldown");
-                return TransferResult.RejectedCooldown;
-            }
-
-            if (!target.HasDebuffCapacity(_config))
-            {
-                Emit(DomainEventKind.TransferRejected, sourceId, targetId, "target full");
-                return TransferResult.RejectedTargetFull;
-            }
+            if (source == null || target == null || candidate == null)
+                throw new InvalidOperationException("Successful transfer validation did not resolve its source, target, and debuff.");
 
             // ---- Atomic move ----
             source.Debuffs.Remove(candidate);
-            // Preserve remaining duration and bonus
+            // Preserve remaining duration and bonus.
             var moved = new Debuff(candidate.Id, candidate.DecayBonusPerSecond, candidate.RemainingSeconds, candidate.Transferable);
             target.Debuffs.Add(moved);
 
@@ -464,6 +469,88 @@ namespace CostOfStaying.Domain
 
             Emit(DomainEventKind.DebuffTransferred, sourceId, targetId, $"debuff={candidate.Id}");
             Emit(DomainEventKind.BetrayalIncreased, sourceId, null, $"betrayal={source.BetrayalPoints}");
+
+            return TransferResult.Success;
+        }
+
+        private TransferResult EvaluateTransfer(
+            Guid sourceId,
+            Guid targetId,
+            double distanceMeters,
+            string requestId,
+            double now,
+            out Player? source,
+            out Player? target,
+            out Debuff? candidate,
+            out string requestKey,
+            out string? rejectionDetail)
+        {
+            source = null;
+            target = null;
+            candidate = null;
+            requestKey = string.Empty;
+            rejectionDetail = null;
+
+            if (!IsGameplayActive)
+                return TransferResult.RejectedMatchNotActive;
+            if (IsSimulationCatchUpPending)
+                return TransferResult.RejectedSimulationCatchUpPending;
+            if (double.IsNaN(distanceMeters) || double.IsInfinity(distanceMeters) || distanceMeters < 0)
+                return TransferResult.RejectedInvalidDistance;
+            if (string.IsNullOrWhiteSpace(requestId) || requestId.Length > 128)
+                return TransferResult.RejectedInvalidRequestId;
+
+            requestKey = $"{sourceId:N}:{requestId}";
+
+            if (_processedTransferRequestKeys.Contains(requestKey))
+            {
+                rejectionDetail = $"duplicate requestId={requestId}";
+                return TransferResult.RejectedDuplicateRequest;
+            }
+
+            if (sourceId == targetId)
+            {
+                rejectionDetail = "self-target";
+                return TransferResult.RejectedSelfTarget;
+            }
+
+            if (!Players.TryGetValue(sourceId, out source) ||
+                !Players.TryGetValue(targetId, out target))
+            {
+                rejectionDetail = "unknown player";
+                return TransferResult.RejectedNotAlive;
+            }
+
+            if (source.State != PlayerState.Alive || target.State != PlayerState.Alive)
+            {
+                rejectionDetail = "not alive";
+                return TransferResult.RejectedNotAlive;
+            }
+
+            candidate = source.FindLastTransferableDebuff();
+            if (candidate == null)
+            {
+                rejectionDetail = "no transferable debuff";
+                return TransferResult.RejectedNoDebuff;
+            }
+
+            if (distanceMeters > _config.TransferRangeMeters + 1e-9)
+            {
+                rejectionDetail = $"out of range {distanceMeters:F2}m > {_config.TransferRangeMeters:F2}m";
+                return TransferResult.RejectedOutOfRange;
+            }
+
+            if (now - source.LastTransferAtSeconds < _config.TransferCooldownSeconds - 1e-9)
+            {
+                rejectionDetail = "cooldown";
+                return TransferResult.RejectedCooldown;
+            }
+
+            if (!target.HasDebuffCapacity(_config))
+            {
+                rejectionDetail = "target full";
+                return TransferResult.RejectedTargetFull;
+            }
 
             return TransferResult.Success;
         }

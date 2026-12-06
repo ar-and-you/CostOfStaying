@@ -51,6 +51,7 @@
 
 - [المعمارية التقنية المقترحة](architecture/TECHNICAL_ARCHITECTURE.md)
 - [حدود Domain وCore والحالة الفعلية](architecture/DOMAIN_CORE.md)
+- [سجل ربط هويات Host بين Core وDomain — D2 Option A APPROVED](architecture/IDENTITY_MAPPING_REGISTRY.md)
 - [معمارية البيانات](architecture/DATA_ARCHITECTURE.md)
 - [معمارية الشبكة المقترحة](architecture/NETWORK_ARCHITECTURE.md)
 - [عقد حد تشغيل الخادم — مواصفة مقترحة](architecture/HOST_RUNTIME_BOUNDARY.md) — Host/Transport/Match mailbox وingress وcleanup وresource budgets وبوابات التحقق؛ لا يعتمد مزوداً أو سياسة reconnect.

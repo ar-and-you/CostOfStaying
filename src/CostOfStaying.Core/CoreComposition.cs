@@ -13,6 +13,7 @@ namespace CostOfStaying.Core
     public sealed class CoreComposition
     {
         private readonly IBetrayalLedger _betrayalLedger;
+        private readonly MatchExecutionGate _matchExecutionGate;
 
         private CoreComposition(MatchId matchId)
         {
@@ -21,9 +22,19 @@ namespace CostOfStaying.Core
 
             MatchId = matchId;
             _betrayalLedger = new BetrayalLedger(matchId);
+            _matchExecutionGate = new MatchExecutionGate(matchId);
         }
 
         public MatchId MatchId { get; }
+
+        /// <summary>
+        /// Returns the one single-writer guard owned by this match composition.
+        /// The host must use this same instance for Tick and every gameplay command handler.
+        /// </summary>
+        public MatchExecutionGate CreateMatchExecutionGate()
+        {
+            return _matchExecutionGate;
+        }
 
         public IBetrayalLedger BetrayalLedger => _betrayalLedger;
 

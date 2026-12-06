@@ -1,6 +1,6 @@
 # Trusted Match Host Contract
 
-**Status: REQUIRED DESIGN CONTRACT / NOT IMPLEMENTED.** This document defines the minimum adapter responsibilities before the Domain aggregate may be called from an untrusted multiplayer client. It does not claim that a host, transport, authentication provider, or production deployment exists.
+**Status: REQUIRED DESIGN CONTRACT / PARTIALLY IMPLEMENTED.** Core now provides a match-scoped single-writer gate and an admission-to-handler handoff primitive (PR #69). A complete trusted match host, concrete transport, authentication provider, or production deployment does not yet exist.
 
 ## 1. Authority model
 
@@ -23,6 +23,30 @@ The current `Match` aggregate and its mutable collections are not thread-safe. T
 4. Publish resulting Domain events only after the aggregate operation completes.
 
 Do not concurrently call `Tick`, `TryTransfer`, `CastVote`, `CollectEcho`, or `TrySendHint` on the same Match instance. Do not expose the aggregate or its mutable collections to client-facing code.
+
+### Current implementation boundary
+
+The Core `MatchExecutionGate` is a non-blocking exclusive-entry primitive owned once by each `CoreComposition`. Its `TryTakeNextAndExecute` overloads accept either match-membership admission or the explicit gameplay-authorization pipeline. They perform dequeue/revalidation and invoke the handler while holding the same gate used by host-owned operations such as Tick. The handler's `Result` is propagated; a cross-match admission service is rejected before dequeue.
+
+This is a building block, not a running host:
+
+- The application must route every Tick and every aggregate mutation through the same gate instance. Calls that bypass it remain unprotected.
+- There is no dedicated actor loop, background worker, scheduling policy, retry mechanism, or host lifecycle yet.
+- The gate rejects overlapping entry; it does not wait in a FIFO of its own. FIFO ordering remains the responsibility of the existing bounded admission queue and the host's invocation discipline.
+- The gate is not a transaction and cannot roll back Domain mutations if a handler throws or returns failure after mutating state. Handlers must validate before mutation and make their mutation section exception-safe.
+- No concrete gameplay command handlers are supplied by this primitive, and no product policy is inferred.
+
+PR #69 adds tests for shared gate identity, concurrent/reentrant rejection, queue-to-handler serialization, authorization revalidation, cross-match rejection, handler result propagation, and guard release after exceptions. These tests do not establish aggregate rollback or complete no-half-applied-state.
+
+### Cross-assembly integration status (updated after D2 approval)
+
+D2 is now **APPROVED — Option A**. PR #70 implements the first approved slice: a Host-owned, process-local, bidirectional registry mapping Core `MatchId`/`ActorId` values to Domain match/player `Guid` values. It enforces match-scoped uniqueness, rejects missing and duplicate bindings, and supports player unbind/rejoin and match teardown. Core and Domain remain independent; Domain must not reference Core.
+
+This resolves the identity-mapping decision, but it does **not** yet bind a live Domain `Match` instance to the Core execution gate. `MatchExecutionGate` still protects only operations explicitly routed through its shared instance. No claim is made that it currently locks Domain `Match.Tick` or gameplay mutations. The generic Server.Runtime `MatchMailbox<TMessage>` remains a separate bounded single-consumer primitive and is not yet wired to the Domain aggregate.
+
+The next host integration must create and own the Domain aggregate, resolve its approved identity mapping, and route host-owned Tick and every future mutation through one shared serialized execution path. Do not add typed gameplay handlers until the command catalog and authorization contracts are approved. Do not claim atomicity or no-half-applied-state: the Core gate cannot roll back mutations after an exception. The Domain aggregate also currently exposes mutable `Players`, `Events`, `Votes`, and player collections; safe host ownership requires addressing the D-03 encapsulation risk before exposing snapshots or state to external callers.
+
+The remaining implementation boundary for #66 is therefore the concrete Domain-owning host, trusted session-to-actor binding, serialized execution integration, atomic mutation/revision strategy, idempotency and retention policy, and deterministic integration tests. D2 approval does not approve gameplay policy changes or D-06 catch-up semantics.
 
 ## 3. Time contract
 
