@@ -81,4 +81,8 @@ No external human specialist was contacted through this workflow. These are prim
 
 ## Current implementation boundary
 
-The identity-only membership change in this PR is a first technical slice only. MatchCommandAuthorizationService still consumes legacy Core lifecycle/account projections, and MatchRosterSnapshotBuilder still projects Core vitality/lifecycle. The Trusted Match Host is not yet wired to the Domain aggregate and mailbox. This note does not close those gaps or claim production readiness.
+The identity-only membership contract and technical-only Core ingress authorization are implemented as unmerged slices in Draft PR #91. Core authorization no longer reads IVitalityAccount.State or IMatchLifecycle.Phase, and its context contains only authenticated identity, match scope, receive tick, and payload. MatchRosterSnapshotBuilder still projects legacy Core vitality/lifecycle and remains to be migrated.
+
+Draft PR #91 also adds a first per-match TrustedMatchRuntime: it privately owns one Domain.Match, one bounded MatchMailbox, one consumer, and match-scoped identity/membership; player registration, start, tick, and actor-scoped operations are serialized. MatchMailbox now reports accepted messages abandoned after consumer termination. This is not yet a multi-match Host manager, transport/session adapter, reconnect policy, durable persistence, immutable Domain projection, or atomic mutation strategy. An unhandled operation fault stops that runtime; no rollback is claimed.
+
+These changes remain in a Draft PR and are not on main. This note does not claim external human sign-off or production readiness.
