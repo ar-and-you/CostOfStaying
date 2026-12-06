@@ -54,7 +54,7 @@
 - [سجل ربط هويات Host بين Core وDomain — D2 Option A APPROVED](architecture/IDENTITY_MAPPING_REGISTRY.md)
 - [معمارية البيانات](architecture/DATA_ARCHITECTURE.md)
 - [معمارية الشبكة المقترحة](architecture/NETWORK_ARCHITECTURE.md)
-- [عقد حد تشغيل الخادم — مواصفة مقترحة](architecture/HOST_RUNTIME_BOUNDARY.md) — Host/Transport/Match mailbox وingress وcleanup وresource budgets وبوابات التحقق؛ لا يعتمد مزوداً أو سياسة reconnect.
+- [عقد حد تشغيل الخادم — خط أساس حي وتصميم تكامل مقترح](architecture/HOST_RUNTIME_BOUNDARY.md) — يميز Host identity mapping وCore gate وServer.Runtime mailbox المدمجة عن Domain-owning Host والـactor loop والـauth/transport providers غير المنفذة؛ ويحدد شرائح H0–H7 وبوابات القرار.
 - [الخلفية والاستضافة](architecture/BACKEND_AND_HOSTING.md)
 - [معمارية النشر](architecture/DEPLOYMENT_ARCHITECTURE.md)
 - [تخطيط المستودع — مسودة غير ملزمة](architecture/REPO_LAYOUT.md)
