@@ -271,6 +271,16 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         )
         validate_msbuild_dependency_only(["src/App/App.csproj"])
 
+    def test_rejects_dtd_declaration_in_msbuild_file(self):
+        project = self.root / "src/App/App.csproj"
+        project.write_text(
+            "<!DOCTYPE Project [<!ENTITY xxe SYSTEM 'file:///etc/passwd'>]>\n"
+            "<Project>&xxe;</Project>",
+            encoding="utf-8",
+        )
+        with self.assertRaises(PatchValidationError):
+            validate_msbuild_dependency_only(["src/App/App.csproj"])
+
     def test_rejects_injected_msbuild_target(self):
         project = self.root / "src/App/App.csproj"
         project.write_text(

@@ -190,6 +190,26 @@ def reject_sensitive_paths(files: list[str]) -> None:
             fail(f"Unrelated JSON file is forbidden: {value}")
 
 
+def reject_xml_dtd(data: bytes, label: str) -> None:
+    """Refuse DTD/entity declarations before parsing untrusted-patch-adjacent XML."""
+    lowered = data.lower()
+    if b"<!doctype" in lowered or b"<!entity" in lowered:
+        fail(f"MSBuild XML must not declare a DTD or entities: {label}")
+
+
+def parse_msbuild_xml(data: bytes, label: str) -> ET.Element:
+    reject_xml_dtd(data, label)
+    try:
+        return ET.fromstring(
+            data,
+            parser=ET.XMLParser(
+                target=ET.TreeBuilder(insert_comments=True, insert_pis=True)
+            ),
+        )
+    except ET.ParseError as exc:
+        fail(f"Invalid MSBuild XML in {label}: {exc}")
+
+
 def run_git(*args: str) -> str:
     result = subprocess.run(
         ["git", *args],
@@ -230,8 +250,13 @@ def lock_enabled(project: Path, repo_root: Path) -> bool:
     ambiguous = False
     for candidate in dict.fromkeys(candidates):
         try:
-            xml_root = ET.parse(candidate).getroot()
-        except (ET.ParseError, OSError) as exc:
+            candidate_bytes = candidate.read_bytes()
+        except OSError as exc:
+            fail(f"Cannot safely inspect MSBuild file {candidate}: {exc}")
+        try:
+            reject_xml_dtd(candidate_bytes, str(candidate))
+            xml_root = ET.fromstring(candidate_bytes)
+        except ET.ParseError as exc:
             fail(f"Cannot safely inspect MSBuild file {candidate}: {exc}")
         if xml_root.findall(".//Import") or xml_root.findall(".//ImportGroup"):
             ambiguous = True
@@ -301,15 +326,7 @@ def validate_msbuild_dependency_only(files: list[str]) -> None:
     root = Path.cwd().resolve()
 
     def parse(data: bytes, label: str) -> ET.Element:
-        try:
-            return ET.fromstring(
-                data,
-                parser=ET.XMLParser(
-                    target=ET.TreeBuilder(insert_comments=True, insert_pis=True)
-                ),
-            )
-        except ET.ParseError as exc:
-            fail(f"Invalid MSBuild XML in {label}: {exc}")
+        return parse_msbuild_xml(data, label)
 
     for relative in files:
         path = PurePosixPath(relative)
