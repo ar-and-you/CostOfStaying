@@ -12,7 +12,7 @@ This note records specialist primary-source guidance relevant to the remaining H
 
 Microsoft Orleans documents a non-reentrant, turn-based default in which a grain processes one request at a time. Its scheduler executes one work item at a time, while reentrancy permits interleaving and therefore requires stronger invariant reasoning. The relevant lesson is the execution invariant, not a requirement to adopt Orleans.
 
-**Project recommendation:** retain the existing MatchMailbox<TMessage> as the lightweight in-process primitive for now. Wire one mailbox consumer to one Host-owned Domain.Match; route every mutation, including Tick, through that consumer. Do not expose the mutable aggregate to transport or other application services. Do not add Orleans merely to obtain a single-writer abstraction; first benchmark the existing implementation and define a distribution requirement.
+**Project recommendation:** retain the existing `MatchMailbox<TMessage>` as the lightweight in-process primitive for now. Wire one mailbox consumer to one Host-owned Domain.Match; route every mutation, including Tick, through that consumer. Do not expose the mutable aggregate to transport or other application services. Do not add Orleans merely to obtain a single-writer abstraction; first benchmark the existing implementation and define a distribution requirement.
 
 Sources:
 
