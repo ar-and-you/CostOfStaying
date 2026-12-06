@@ -27,6 +27,14 @@ namespace CostOfStaying.Core
 
         public MatchId MatchId { get; }
 
+        private static void ThrowIfNull(object? value, string parameterName)
+        {
+#pragma warning disable CA1510 // ThrowIfNull is unavailable on the netstandard2.1 target.
+            if (value is null)
+                throw new ArgumentNullException(parameterName);
+#pragma warning restore CA1510
+        }
+
         /// <summary>
         /// Returns the one single-writer guard owned by this match composition.
         /// The host must use this same instance for Tick and every gameplay command handler.
@@ -77,10 +85,8 @@ namespace CostOfStaying.Core
             IMatchMembershipRegistry membership,
             IMatchGameplayProjection gameplay)
         {
-            if (membership is null)
-                throw new ArgumentNullException(nameof(membership));
-            if (gameplay is null)
-                throw new ArgumentNullException(nameof(gameplay));
+            ThrowIfNull(membership, nameof(membership));
+            ThrowIfNull(gameplay, nameof(gameplay));
 
             EnsureMatchScope(membership.MatchId);
             EnsureMatchScope(gameplay.MatchId);
@@ -115,8 +121,7 @@ namespace CostOfStaying.Core
         {
             EnsureNotGameplaySensitive<TCommand>();
             EnsureSessionRegistryScope(sessions);
-            if (players is null)
-                throw new ArgumentNullException(nameof(players));
+            ThrowIfNull(players, nameof(players));
 
             EnsureMatchScope(players.MatchId);
             EnsureQueueScope(queue);
@@ -139,13 +144,11 @@ namespace CostOfStaying.Core
             IMatchCommandAuthorizationPolicy<TCommand> policy)
         {
             EnsureSessionRegistryScope(sessions);
-            if (members is null)
-                throw new ArgumentNullException(nameof(members));
+            ThrowIfNull(members, nameof(members));
 
             EnsureMatchScope(members.MatchId);
             EnsureQueueScope(queue);
-            if (policy is null)
-                throw new ArgumentNullException(nameof(policy));
+            ThrowIfNull(policy, nameof(policy));
 
             IMatchCommandAdmissionService<TCommand> admission =
                 CreateMatchCommandAdmissionServiceForAuthorizedPipeline(sessions, members, queue);
@@ -163,8 +166,7 @@ namespace CostOfStaying.Core
             IMatchCommandAuthorizationService<TCommand> authorization,
             ICommandPayloadValidator<TCommand> validator)
         {
-            if (authorization is null)
-                throw new ArgumentNullException(nameof(authorization));
+            ThrowIfNull(authorization, nameof(authorization));
 
             EnsureMatchScope(authorization.MatchId);
             return new MatchCommandPayloadValidationService<TCommand>(authorization, validator);
@@ -230,8 +232,7 @@ namespace CostOfStaying.Core
 
         private void EnsureSessionRegistryScope(ISessionRegistry sessions)
         {
-            if (sessions is null)
-                throw new ArgumentNullException(nameof(sessions));
+            ThrowIfNull(sessions, nameof(sessions));
 
             if (!(sessions is SessionRegistry))
             {
@@ -245,8 +246,7 @@ namespace CostOfStaying.Core
 
         private void EnsureQueueScope<TCommand>(CommandAdmissionQueue<TCommand> queue)
         {
-            if (queue is null)
-                throw new ArgumentNullException(nameof(queue));
+            ThrowIfNull(queue, nameof(queue));
 
             EnsureMatchScope(queue.MatchId);
         }

@@ -1,6 +1,7 @@
 namespace CostOfStaying.Server.Runtime
 {
     using System;
+    using System.Runtime.CompilerServices;
     using System.Threading;
     using System.Threading.Channels;
     using System.Threading.Tasks;
@@ -155,7 +156,6 @@ namespace CostOfStaying.Server.Runtime
             catch (Exception exception)
             {
                 terminalError = exception;
-                throw;
             }
             finally
             {
@@ -182,6 +182,9 @@ namespace CostOfStaying.Server.Runtime
                 }
                 _consumerStopped.TrySetResult(true);
             }
+
+            if (terminalError is not null)
+                ExceptionDispatchInfo.Capture(terminalError).Throw();
         }
 
         private sealed class QueuedMessage

@@ -15,9 +15,10 @@ Microsoft Orleans documents a non-reentrant, turn-based default in which a grain
 **Project recommendation:** retain the existing MatchMailbox<TMessage> as the lightweight in-process primitive for now. Wire one mailbox consumer to one Host-owned Domain.Match; route every mutation, including Tick, through that consumer. Do not expose the mutable aggregate to transport or other application services. Do not add Orleans merely to obtain a single-writer abstraction; first benchmark the existing implementation and define a distribution requirement.
 
 Sources:
-- https://learn.microsoft.com/en-us/dotnet/orleans/grains/request-scheduling
-- https://learn.microsoft.com/en-us/dotnet/orleans/implementation/scheduler
-- https://dotnet.github.io/orleans/docs/resources/best-practices/
+
+- <https://learn.microsoft.com/en-us/dotnet/orleans/grains/request-scheduling>
+- <https://learn.microsoft.com/en-us/dotnet/orleans/implementation/scheduler>
+- <https://dotnet.github.io/orleans/docs/resources/best-practices/>
 
 ### 2. Preserve explicit backpressure; do not silently drop gameplay commands
 
@@ -26,7 +27,8 @@ Sources:
 **Project recommendation:** the current mailbox's bounded capacity plus non-blocking TryPost outcomes (Accepted, Full, ResourceLimit, Completed) is an appropriate fail-explicit contract for gameplay commands. Do not use DropNewest, DropOldest, or DropWrite for authoritative gameplay commands: a dropped command can desynchronize command sequence, acknowledgement, and client expectations. Define caller-visible retry/rejection semantics and telemetry before changing queue policy.
 
 Source:
-- https://learn.microsoft.com/en-us/dotnet/core/extensions/channels
+
+- <https://learn.microsoft.com/en-us/dotnet/core/extensions/channels>
 
 ### 3. Keep consistency inside the Domain aggregate boundary
 
@@ -35,7 +37,8 @@ Microsoft's tactical DDD guidance describes an aggregate as a transactional cons
 **Project recommendation:** final gameplay eligibility validation and mutation must happen in one Domain operation while the match mailbox owns the turn. Core session/membership checks are technical gates only. Do not translate PlayerState, MatchState, or Domain Vitality into parallel Core eligibility state. Do not claim rollback merely because execution is serialized.
 
 Source:
-- https://learn.microsoft.com/en-us/azure/architecture/microservices/model/tactical-ddd
+
+- <https://learn.microsoft.com/en-us/azure/architecture/microservices/model/tactical-ddd>
 
 ### 4. Retries require application-level idempotency
 
@@ -44,8 +47,9 @@ Orleans' best-practice and FAQ material explicitly warns that at-most-once deliv
 **Project recommendation:** preserve the existing per-session command sequence checks, but do not treat them as durable command idempotency. Before enabling retry across reconnect or process restart, decide request identity scope, result retention, persistence, and unknown-outcome reconciliation (D-04 / F-003). A timeout must not trigger an unsafe blind retry.
 
 Sources:
-- https://dotnet.github.io/orleans/docs/resources/best-practices/
-- https://dotnet.github.io/orleans/docs/resources/frequently-asked-questions/
+
+- <https://dotnet.github.io/orleans/docs/resources/best-practices/>
+- <https://dotnet.github.io/orleans/docs/resources/frequently-asked-questions/>
 
 ### 5. Quality findings must be tied to the exact PR head
 
@@ -54,7 +58,8 @@ Codacy's PR documentation describes analysis against PR commits and notes that i
 **Project recommendation:** record the exact head SHA for every Codacy/CodeFactor/CodeQL disposition. A historical 0 new issues comment is not evidence for a later head unless the report explicitly identifies that head. Triage critical/high findings individually; do not suppress or mass-fix without review.
 
 Source:
-- https://docs.codacy.com/repositories/pull-requests/
+
+- <https://docs.codacy.com/repositories/pull-requests/>
 
 ## Architecture decisions recommended for implementation (not new product decisions)
 
@@ -100,18 +105,20 @@ These discussions were reviewed as field experience, not as normative design aut
 - The .NET/actor-model Reddit discussion contains mixed opinions about Channels versus custom actor queues. It reinforces that the important contract is single-consumer ordering, backpressure, and clear ownership—not the Channel type itself.
 
 References:
-- https://gamedev.stackexchange.com/questions/194288/how-do-ticks-work-on-game-servers/194292
-- https://gamedev.stackexchange.com/questions/212252/how-to-properly-predict-movement-on-a-server-authoritative-game
-- https://stackoverflow.com/questions/17758596/why-modifies-only-one-aggregate-instance-per-transaction/57340396
-- https://www.reddit.com/r/softwarearchitecture/comments/1ucog98/implementing_an_inprocess_actor_model_in_net_via/
+
+- <https://gamedev.stackexchange.com/questions/194288/how-do-ticks-work-on-game-servers/194292>
+- <https://gamedev.stackexchange.com/questions/212252/how-to-properly-predict-movement-on-a-server-authoritative-game>
+- <https://stackoverflow.com/questions/17758596/why-modifies-only-one-aggregate-instance-per-transaction/57340396>
+- <https://www.reddit.com/r/softwarearchitecture/comments/1ucog98/implementing_an_inprocess_actor_model_in_net_via/>
 
 ## Codacy issue-level triage limitation
 
 Codacy's official PR documentation says the Diff view exposes issue type/count on changed lines, while the Files tab exposes new issues, duplication, complexity, and coverage. The GitHub check integration available in this session returns only the aggregate check summary and annotation count; it does not expose the annotation records or Codacy issue payload. Codacy's docs also describe its Cloud CLI/Skills/API for retrieving issue-level records, but no Codacy connector or API credential is available in this session. Therefore the 15 current findings are reported, not guessed at, suppressed, or marked resolved.
 
 References:
-- https://docs.codacy.com/repositories/pull-requests/
-- https://docs.codacy.com/repositories/issues/
-- https://docs.codacy.com/codacy-skills/
+
+- <https://docs.codacy.com/repositories/pull-requests/>
+- <https://docs.codacy.com/repositories/issues/>
+- <https://docs.codacy.com/codacy-skills/>
 
 No external human specialist was contacted. These sources improve the review basis but do not constitute a human architecture, gameplay, security, or release approval.

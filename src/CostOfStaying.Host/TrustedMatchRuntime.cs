@@ -75,10 +75,8 @@ namespace CostOfStaying.Host
                 throw new ArgumentException("Core match identity must be non-zero.", nameof(coreMatchId));
             if (domainMatchId == Guid.Empty)
                 throw new ArgumentException("Domain match identity must not be empty.", nameof(domainMatchId));
-            if (membership is null)
-                throw new ArgumentNullException(nameof(membership));
-            if (identityMappings is null)
-                throw new ArgumentNullException(nameof(identityMappings));
+            ArgumentNullException.ThrowIfNull(membership);
+            ArgumentNullException.ThrowIfNull(identityMappings);
             if (membership.MatchId != coreMatchId)
                 throw new ArgumentException("Membership registry must belong to the Core match.", nameof(membership));
             if (membership.Count != 0)
@@ -208,8 +206,7 @@ namespace CostOfStaying.Host
         {
             if (!actorId.IsValid)
                 throw new ArgumentException("Actor identity must be non-zero.", nameof(actorId));
-            if (operation is null)
-                throw new ArgumentNullException(nameof(operation));
+            ArgumentNullException.ThrowIfNull(operation);
 
             return TryPost(
                 match =>
