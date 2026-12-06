@@ -11,7 +11,7 @@
 | `tests/CostOfStaying.Domain.Tests/` | اختبارات Domain | `.NET 10` |
 | `tests/CostOfStaying.Core.Tests/` | اختبارات Core | `.NET 10` عبر `global.json` الجذري |
 
-المشروعان منفصلان. Core لا يحتوي حالياً `Match` gameplay aggregate من Domain، ولا توجد هجرة كاملة. لا تنفذ النقل أو توحيد المشروعين اعتماداً على وثيقة أرشيفية.
+المشروعان منفصلان. Core لا يحتوي حالياً `Match` gameplay aggregate من Domain، ولا توجد هجرة كاملة. قرار D2 Option A لربط الهوية اعتمده المالك في Issue #66؛ يضيف Draft PR #70 سجل mapping في طبقة Host/Application، لكنه لم يُدمج بعد ولا يعني وجود Domain host أو gameplay composition. لا تنفذ النقل أو توحيد المشروعين اعتماداً على وثيقة أرشيفية.
 
 ## 2. ملاحظات تنفيذ موثقة
 
@@ -27,8 +27,8 @@
 
 | البعد | Domain | Core | فجوة الدمج |
 |---|---|---|---|
-| هوية المباراة | Match.Id: Guid | MatchId: ulong typed؛ الصفر invalid sentinel | يلزم mapping/registry ثابت؛ لا cast أو تحويل ضمني |
-| هوية اللاعب | Player.Id: Guid | ActorId: ulong typed؛ الصفر invalid sentinel | يلزم mapping يحافظ على الهوية عبر الجلسات والاستعادة |
+| هوية المباراة | Match.Id: Guid | MatchId: ulong typed؛ الصفر invalid sentinel | Option A: Host-owned bidirectional registry approved; PR #70 adds process-local implementation (not merged) |
+| هوية اللاعب | Player.Id: Guid | ActorId: ulong typed؛ الصفر invalid sentinel | Match-scoped one-to-one mapping approved; session binding and restart persistence remain open |
 | Vitality | double مع decay per-second وDebuff contributions | uint Current/Maximum مع Lose/Restore | يلزم تحديد precision/rounding/units/max؛ لا تكافؤ تلقائي |
 | Lifecycle | Connecting/Alive/Dead/Spirit/Disconnected/Spectating | Alive/Spirit/Eliminated | لا تطابق كامل؛ Dead enum في Domain غير مستخدم كمسار active، وEliminated Core terminal |
 | Resurrection/Elimination | لا يوجد Domain operation موحد | TryResurrect وTryEliminate في VitalityAccount | قرار منتج مطلوب قبل إدخال هذه الانتقالات في Domain |
@@ -41,7 +41,7 @@ Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي 
 
 ### متطلبات قرار الترحيل
 
-1. اختيار canonical identity strategy وmapping persistence لـGuid/ulong.
+1. تم اعتماد Option A: إبقاء Guid وulong مستقلين وربطهما بسجل Host موثوق؛ persistence/recovery للمابّينغ عبر restart ما زالت مفتوحة.
 2. تحديد Vitality unit/precision/rounding/max والحدود المقبولة.
 3. تحديد mapping lifecycle بما يشمل Dead/Eliminated/Spirit وقرار resurrection.
 4. تعريف clock adapter من monotonic seconds إلى ServerTick، وتحديد من يملك الوقت.
