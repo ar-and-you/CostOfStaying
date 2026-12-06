@@ -75,6 +75,9 @@ jobs:
       - name: Run Server Runtime NUnit tests
         run: dotnet test tests/CostOfStaying.Server.Runtime.Tests/CostOfStaying.Server.Runtime.Tests.csproj --configuration Release
 
+      - name: Run Host identity mapping registry tests
+        run: dotnet test tests/CostOfStaying.Host.Tests/CostOfStaying.Host.Tests.csproj --configuration Release
+
       - name: Run Python simulator regression tests
         run: python3 tools/balance_simulator/test_parity.py
 
