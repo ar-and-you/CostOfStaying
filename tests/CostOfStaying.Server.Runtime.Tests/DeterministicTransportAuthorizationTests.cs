@@ -10,45 +10,36 @@ namespace CostOfStaying.Server.Runtime.Tests
     [TestFixture]
     public sealed class DeterministicTransportAuthorizationTests
     {
-        private sealed class MoveOnlyPolicy : IMatchCommandAuthorizationPolicy<string>
+        private sealed class MoveOnlyTechnicalPolicy : IMatchCommandAuthorizationPolicy<string>
         {
             public Result Authorize(MatchCommandAuthorizationContext<string> context)
             {
-                return context.MatchPhase == MatchPhase.Running &&
-                       context.PlayerState == PlayerLifecycleState.Alive &&
-                       context.Command == "move"
+                return context.Command == "move"
                     ? Result.Success()
                     : Result.Failure(CoreErrorCode.Unauthorized);
             }
         }
 
         [Test]
-        public void DeliveredCommand_IsAuthorizedBeforeAdmission_AndRecheckedBeforeHandoff()
+        public void DeliveredCommand_UsesTechnicalIngressPolicyAndRechecksMembershipBeforeHandoff()
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(70));
             SessionRegistry sessions = composition.CreateSessionRegistry(4);
-            IMatchPlayerRegistry players = composition.CreateMatchPlayerRegistry(new MatchId(70), 4);
+            IMatchMembershipRegistry members = composition.CreateMatchPlayerRegistry(new MatchId(70), 4);
             CommandAdmissionQueue<string> queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 4);
-            IMatchLifecycle match = composition.CreateMatchLifecycle(new MatchId(70));
-            Assert.That(match.TryTransition(MatchPhase.Waiting).IsSuccess, Is.True);
-            Assert.That(match.TryTransition(MatchPhase.Starting).IsSuccess, Is.True);
-            Assert.That(match.TryTransition(MatchPhase.Running).IsSuccess, Is.True);
 
             var actorId = new ActorId(70);
+            Assert.That(members.Register(actorId).IsSuccess, Is.True);
             var session = composition.CreateSessionLifecycle(new SessionId(70));
             Assert.That(sessions.Register(session).IsSuccess, Is.True);
             Assert.That(session.TryAuthenticate(actorId).IsSuccess, Is.True);
 
-            IVitalityAccount player = composition.CreateVitalityAccount(actorId);
-            Assert.That(players.Register(player).IsSuccess, Is.True);
-
             IMatchCommandAuthorizationService<string> authorization =
                 composition.CreateMatchCommandAuthorizationService(
                     sessions,
-                    match,
-                    players,
+                    members,
                     queue,
-                    new MoveOnlyPolicy());
+                    new MoveOnlyTechnicalPolicy());
 
             var link = new DeterministicTransportLink(
                 new TransportImpairmentProfile(0, 0, 0, 0, 4, 16),
@@ -70,9 +61,6 @@ namespace CostOfStaying.Server.Runtime.Tests
             Assert.That(authorization.TryAdmit(rejectedEnvelope).ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
             Assert.That(queue.PendingCount, Is.Zero);
             Assert.That(authorization.TryTakeNext().ErrorCode, Is.EqualTo(CoreErrorCode.Unavailable));
-            Assert.That(player.Current, Is.EqualTo(player.Maximum));
-            Assert.That(player.State, Is.EqualTo(PlayerLifecycleState.Alive));
-            Assert.That(match.Phase, Is.EqualTo(MatchPhase.Running));
 
             Assert.That(
                 link.Schedule(1, Encoding.UTF8.GetBytes("move")),
@@ -90,15 +78,12 @@ namespace CostOfStaying.Server.Runtime.Tests
             Assert.That(authorization.TryAdmit(acceptedEnvelope).IsSuccess, Is.True);
             Assert.That(queue.PendingCount, Is.EqualTo(1));
 
-            Assert.That(match.TryTransition(MatchPhase.Ending).IsSuccess, Is.True);
+            Assert.That(members.Remove(actorId).IsSuccess, Is.True);
             Result<AuthenticatedCommand<string>> handoff = authorization.TryTakeNext();
 
             Assert.That(handoff.IsFailure, Is.True);
             Assert.That(handoff.ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
             Assert.That(queue.PendingCount, Is.Zero);
-            Assert.That(player.Current, Is.EqualTo(player.Maximum));
-            Assert.That(player.State, Is.EqualTo(PlayerLifecycleState.Alive));
-            Assert.That(match.Phase, Is.EqualTo(MatchPhase.Ending));
         }
     }
 }
