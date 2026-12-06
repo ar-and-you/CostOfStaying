@@ -82,7 +82,6 @@ namespace CostOfStaying.Core.Tests
                 out IMatchMembershipRegistry members,
                 out CommandAdmissionQueue<MutablePayload> queue,
                 out _,
-                out _,
                 _ => default);
             SessionLifecycle session = RegisterAuthenticated(sessions, new SessionId(10), new ActorId(7));
             members.Register(new ActorId(7));
@@ -100,7 +99,6 @@ namespace CostOfStaying.Core.Tests
                 out SessionRegistry sessions,
                 out IMatchMembershipRegistry members,
                 out CommandAdmissionQueue<MutablePayload> queue,
-                out _,
                 out _,
                 _ =>
                 {
@@ -150,7 +148,6 @@ namespace CostOfStaying.Core.Tests
                 out IMatchMembershipRegistry members,
                 out CommandAdmissionQueue<MutablePayload> queue,
                 out _,
-                out _,
                 payload => payload.IsValid ? Result.Success() : Result.Failure(CoreErrorCode.InvalidArgument));
             SessionLifecycle session = RegisterAuthenticated(sessions, new SessionId(10), new ActorId(7));
             members.Register(new ActorId(7));
@@ -173,7 +170,6 @@ namespace CostOfStaying.Core.Tests
                 out SessionRegistry sessions,
                 out IMatchMembershipRegistry members,
                 out CommandAdmissionQueue<MutablePayload> queue,
-                out _,
                 out _,
                 _ =>
                 {
