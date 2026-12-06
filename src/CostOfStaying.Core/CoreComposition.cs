@@ -128,6 +128,39 @@ namespace CostOfStaying.Core
 
         public IMatchCommandAuthorizationService<TCommand> CreateMatchCommandAuthorizationService<TCommand>(
             ISessionRegistry sessions,
+            IMatchMembershipRegistry members,
+            CommandAdmissionQueue<TCommand> queue,
+            IMatchCommandAuthorizationPolicy<TCommand> policy)
+        {
+            EnsureSessionRegistryScope(sessions);
+            if (members is null)
+                throw new ArgumentNullException(nameof(members));
+
+            EnsureMatchScope(members.MatchId);
+            EnsureQueueScope(queue);
+            if (policy is null)
+                throw new ArgumentNullException(nameof(policy));
+
+            IMatchCommandAdmissionService<TCommand> admission =
+                CreateMatchCommandAdmissionServiceForAuthorizedPipeline(sessions, members, queue);
+            IMatchCommandAuthorizationService<TCommand> service =
+                new MatchCommandAuthorizationService<TCommand>(
+                    sessions,
+                    members,
+                    admission,
+                    policy);
+            RegisterReplayQueue(sessions, queue);
+            return service;
+        }
+
+        /// <summary>
+        /// Transitional compatibility overload. The lifecycle is used only to verify
+        /// match scope; its Phase and the player's VitalityAccount are never read.
+        /// Prefer the identity-only overload.
+        /// </summary>
+        [Obsolete("Use the overload accepting IMatchMembershipRegistry; Core authorization is technical ingress only.")]
+        public IMatchCommandAuthorizationService<TCommand> CreateMatchCommandAuthorizationService<TCommand>(
+            ISessionRegistry sessions,
             IMatchLifecycle match,
             IMatchPlayerRegistry players,
             CommandAdmissionQueue<TCommand> queue,
@@ -135,27 +168,14 @@ namespace CostOfStaying.Core
         {
             if (match is null)
                 throw new ArgumentNullException(nameof(match));
-            EnsureSessionRegistryScope(sessions);
             if (players is null)
                 throw new ArgumentNullException(nameof(players));
-
             EnsureMatchScope(match.MatchId);
             EnsureMatchScope(players.MatchId);
-            EnsureQueueScope(queue);
-            if (policy is null)
-                throw new ArgumentNullException(nameof(policy));
+            if (match.MatchId != players.MatchId)
+                throw new ArgumentException("Lifecycle and membership must use the same MatchId.");
 
-            IMatchCommandAdmissionService<TCommand> admission =
-                CreateMatchCommandAdmissionServiceForAuthorizedPipeline(sessions, players, queue);
-            IMatchCommandAuthorizationService<TCommand> service =
-                new MatchCommandAuthorizationService<TCommand>(
-                    sessions,
-                    match,
-                    players,
-                    admission,
-                    policy);
-            RegisterReplayQueue(sessions, queue);
-            return service;
+            return CreateMatchCommandAuthorizationService(sessions, (IMatchMembershipRegistry)players, queue, policy);
         }
 
         public IMatchCommandPayloadValidationService<TCommand> CreateMatchCommandPayloadValidationService<TCommand>(
