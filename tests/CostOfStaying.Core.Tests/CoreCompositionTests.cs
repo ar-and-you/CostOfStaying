@@ -193,7 +193,7 @@ namespace CostOfStaying.Core.Tests
             var firstMatchQueue = first.CreateCommandAdmissionQueue<string>(8, 4, 8);
 
             Assert.Throws<System.ArgumentException>(() =>
-                second.CreateMatchCommandAdmissionService(sessions, players, firstMatchQueue));
+                second.CreateMatchCommandAdmissionService(sessions, members, firstMatchQueue));
         }
 
         [Test]
