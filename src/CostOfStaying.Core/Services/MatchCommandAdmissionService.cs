@@ -6,41 +6,35 @@ namespace CostOfStaying.Core.Services
     using CostOfStaying.Core.Domain;
 
     /// <summary>
-    /// Adds match-roster membership validation to the authenticated-session admission gate.
-    /// The wrapped admission service must be composed from the same SessionRegistry instance.
-    /// One instance is created per match-scoped Core composition.
+    /// Adds identity-only match membership validation to authenticated-session admission.
+    /// No player account, vitality, lifecycle, or gameplay phase is available to this service.
+    /// The wrapped admission service must share the same SessionRegistry instance.
     /// Single-writer/server-serialized; not thread-safe.
-    ///
-    /// This service checks membership only. Match phase, player lifecycle permissions,
-    /// command payload rules and account-level multi-session policy remain application decisions.
     /// </summary>
     public sealed class MatchCommandAdmissionService<TCommand> : IMatchCommandAdmissionService<TCommand>
     {
         private readonly ISessionRegistry _sessions;
-        private readonly IMatchPlayerRegistry _players;
+        private readonly IMatchMembershipRegistry _members;
         private readonly ICommandAdmissionService<TCommand> _inner;
 
         internal MatchCommandAdmissionService(
             ISessionRegistry sessions,
-            IMatchPlayerRegistry players,
+            IMatchMembershipRegistry members,
             ICommandAdmissionService<TCommand> inner)
         {
             _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
-            _players = players ?? throw new ArgumentNullException(nameof(players));
+            _members = members ?? throw new ArgumentNullException(nameof(members));
             _inner = inner ?? throw new ArgumentNullException(nameof(inner));
 
-            if (!_players.MatchId.IsValid)
-                throw new ArgumentException("Match player registry must have a valid MatchId.", nameof(players));
+            if (!_members.MatchId.IsValid)
+                throw new ArgumentException("Match membership registry must have a valid MatchId.", nameof(members));
 
-            MatchId = _players.MatchId;
+            MatchId = _members.MatchId;
         }
 
         public MatchId MatchId { get; }
 
-        /// <summary>
-        /// Rejects authenticated sessions whose server-resolved ActorId is not a member
-        /// of this match before consuming sequence/replay capacity or queue space.
-        /// </summary>
+        /// <summary>Checks authenticated identity membership before sequence/replay and queue mutation.</summary>
         public Result TryAdmit(CommandEnvelope<TCommand> envelope)
         {
             if (!envelope.IsValid)
@@ -49,22 +43,14 @@ namespace CostOfStaying.Core.Services
             Result<ISessionLifecycle> lookup = _sessions.Get(envelope.SessionId);
             if (lookup.IsFailure)
                 return Result.Failure(lookup.ErrorCode);
-
             if (!IsAuthenticatedBinding(lookup.Value, envelope.SessionId))
                 return Result.Failure(CoreErrorCode.Unauthorized);
 
             Result membership = ValidateMembership(lookup.Value.ActorId!.Value);
-            if (membership.IsFailure)
-                return membership;
-
-            return _inner.TryAdmit(envelope);
+            return membership.IsFailure ? membership : _inner.TryAdmit(envelope);
         }
 
-        /// <summary>
-        /// Rechecks match membership after dequeue. A player removed from the match
-        /// after admission cannot have the pending command handed to a gameplay handler.
-        /// The dequeued command's sequence remains consumed.
-        /// </summary>
+        /// <summary>Rechecks identity membership after dequeue before gameplay handoff.</summary>
         public Result<AuthenticatedCommand<TCommand>> TryTakeNext()
         {
             Result<AuthenticatedCommand<TCommand>> admitted = _inner.TryTakeNext();
@@ -72,20 +58,14 @@ namespace CostOfStaying.Core.Services
                 return admitted;
 
             Result membership = ValidateMembership(admitted.Value.ActorId);
-            if (membership.IsFailure)
-                return Result<AuthenticatedCommand<TCommand>>.Failure(membership.ErrorCode);
-
-            return admitted;
+            return membership.IsFailure
+                ? Result<AuthenticatedCommand<TCommand>>.Failure(membership.ErrorCode)
+                : admitted;
         }
 
         private Result ValidateMembership(ActorId actorId)
         {
-            if (!actorId.IsValid)
-                return Result.Failure(CoreErrorCode.Unauthorized);
-
-            // Admission depends only on technical identity membership. Do not inspect a
-            // Vitality account or infer any gameplay lifecycle/eligibility state here.
-            return _players.Contains(actorId)
+            return actorId.IsValid && _members.Contains(actorId)
                 ? Result.Success()
                 : Result.Failure(CoreErrorCode.Unauthorized);
         }
