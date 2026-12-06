@@ -56,6 +56,11 @@ namespace CostOfStaying.Core.Domain
                 : Result<IVitalityAccount>.Failure(CoreErrorCode.NotFound);
         }
 
+        public bool Contains(ActorId actorId)
+        {
+            return actorId.IsValid && _accounts.ContainsKey(actorId);
+        }
+
         public Result Remove(ActorId actorId)
         {
             if (!actorId.IsValid)
