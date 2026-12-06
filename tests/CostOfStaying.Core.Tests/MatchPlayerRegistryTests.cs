@@ -131,6 +131,20 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
+        public void Contains_UsesActorIdentityOnlyAndTracksMembershipChanges()
+        {
+            var registry = new MatchPlayerRegistry(new MatchId(1), 2);
+            var actorId = new ActorId(10);
+
+            Assert.That(registry.Contains(default), Is.False);
+            Assert.That(registry.Contains(actorId), Is.False);
+            Assert.That(registry.Register(new VitalityAccount(new MatchId(1), actorId)).IsSuccess, Is.True);
+            Assert.That(registry.Contains(actorId), Is.True);
+            Assert.That(registry.Remove(actorId).IsSuccess, Is.True);
+            Assert.That(registry.Contains(actorId), Is.False);
+        }
+
+        [Test]
         public void Registries_AreMatchScopedAndIndependent()
         {
             var first = new MatchPlayerRegistry(new MatchId(1), 4);
