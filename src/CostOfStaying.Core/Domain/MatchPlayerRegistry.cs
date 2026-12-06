@@ -49,7 +49,6 @@ namespace CostOfStaying.Core.Domain
             return Result.Success();
         }
 
-        [Obsolete("Register ActorId directly. Core membership must not depend on IVitalityAccount.")]
         public Result Register(IVitalityAccount account)
         {
             if (account is null || !account.PlayerId.IsValid || account.MatchId != MatchId)
@@ -68,7 +67,6 @@ namespace CostOfStaying.Core.Domain
             return actorId.IsValid && _members.Contains(actorId);
         }
 
-        [Obsolete("Use Contains for technical membership; gameplay state belongs to Domain.Match.")]
         public Result<IVitalityAccount> Get(ActorId actorId)
         {
             if (!actorId.IsValid)
