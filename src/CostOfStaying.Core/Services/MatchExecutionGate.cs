@@ -32,8 +32,7 @@ namespace CostOfStaying.Core.Services
         /// <summary>Runs a host-owned operation such as Match.Tick under the match writer guard.</summary>
         public Result TryExecute(Action operation)
         {
-            if (operation is null)
-                throw new ArgumentNullException(nameof(operation));
+            ArgumentNullException.ThrowIfNull(operation);
 
             if (Interlocked.CompareExchange(ref _isExecuting, 1, 0) != 0)
                 return Result.Failure(CoreErrorCode.Conflict);
@@ -63,8 +62,7 @@ namespace CostOfStaying.Core.Services
         {
             if (!command.ActorId.IsValid || !command.Envelope.IsValid)
                 return Result.Failure(CoreErrorCode.InvalidArgument);
-            if (handler is null)
-                throw new ArgumentNullException(nameof(handler));
+            ArgumentNullException.ThrowIfNull(handler);
 
             return TryExecute(() => handler(command));
         }
@@ -78,8 +76,7 @@ namespace CostOfStaying.Core.Services
             IMatchCommandAdmissionService<TCommand> admission,
             Func<AuthenticatedCommand<TCommand>, Result> handler)
         {
-            if (admission is null)
-                throw new ArgumentNullException(nameof(admission));
+            ArgumentNullException.ThrowIfNull(admission);
 
             return TryTakeNextAndExecute(admission.MatchId, admission.TryTakeNext, handler);
         }
@@ -92,8 +89,7 @@ namespace CostOfStaying.Core.Services
             IMatchCommandAuthorizationService<TCommand> authorization,
             Func<AuthenticatedCommand<TCommand>, Result> handler)
         {
-            if (authorization is null)
-                throw new ArgumentNullException(nameof(authorization));
+            ArgumentNullException.ThrowIfNull(authorization);
 
             return TryTakeNextAndExecute(authorization.MatchId, authorization.TryTakeNext, handler);
         }
@@ -105,8 +101,7 @@ namespace CostOfStaying.Core.Services
         {
             if (sourceMatchId != MatchId)
                 return Result.Failure(CoreErrorCode.InvalidArgument);
-            if (handler is null)
-                throw new ArgumentNullException(nameof(handler));
+            ArgumentNullException.ThrowIfNull(handler);
 
             Result handlerResult = Result.Failure(CoreErrorCode.Unavailable);
             Result execution = TryExecute(() =>
