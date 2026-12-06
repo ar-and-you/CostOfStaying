@@ -6,12 +6,12 @@ namespace CostOfStaying.Core.Services
     using CostOfStaying.Core.Domain;
 
     /// <summary>
-    /// Adds match-roster membership validation to the authenticated-session admission gate.
+    /// Adds identity-only match membership validation to authenticated-session admission.
     /// The wrapped admission service must be composed from the same SessionRegistry instance.
     /// One instance is created per match-scoped Core composition.
     /// Single-writer/server-serialized; not thread-safe.
     ///
-    /// This service checks membership only. Match phase, player lifecycle permissions,
+    /// This service checks session binding and membership only. Match phase, player lifecycle,
     /// command payload rules and account-level multi-session policy remain application decisions.
     /// </summary>
     public sealed class MatchCommandAdmissionService<TCommand> : IMatchCommandAdmissionService<TCommand>
@@ -39,7 +39,7 @@ namespace CostOfStaying.Core.Services
 
         /// <summary>
         /// Rejects authenticated sessions whose server-resolved ActorId is not a member
-        /// of this match before consuming sequence/replay capacity or queue space.
+        /// before consuming sequence/replay capacity or queue space.
         /// </summary>
         public Result TryAdmit(CommandEnvelope<TCommand> envelope)
         {
@@ -61,9 +61,9 @@ namespace CostOfStaying.Core.Services
         }
 
         /// <summary>
-        /// Rechecks match membership after dequeue. A player removed from the match
-        /// after admission cannot have the pending command handed to a gameplay handler.
-        /// The dequeued command's sequence remains consumed.
+        /// Rechecks identity membership after dequeue. A player removed after admission
+        /// cannot have the pending command handed to a gameplay handler. The dequeued
+        /// command's sequence remains consumed.
         /// </summary>
         public Result<AuthenticatedCommand<TCommand>> TryTakeNext()
         {
@@ -80,20 +80,8 @@ namespace CostOfStaying.Core.Services
 
         private Result ValidateMembership(ActorId actorId)
         {
-            if (!actorId.IsValid)
+            if (!actorId.IsValid || !_players.Contains(actorId))
                 return Result.Failure(CoreErrorCode.Unauthorized);
-
-            Result<IVitalityAccount> player = _players.Get(actorId);
-            if (player.IsFailure)
-            {
-                return player.ErrorCode == CoreErrorCode.NotFound ||
-                    player.ErrorCode == CoreErrorCode.InvalidArgument
-                    ? Result.Failure(CoreErrorCode.Unauthorized)
-                    : Result.Failure(player.ErrorCode);
-            }
-
-            if (player.Value is null || player.Value.MatchId != MatchId || player.Value.PlayerId != actorId)
-                return Result.Failure(CoreErrorCode.InvalidState);
 
             return Result.Success();
         }
