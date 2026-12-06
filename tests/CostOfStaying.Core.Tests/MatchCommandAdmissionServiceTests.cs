@@ -215,7 +215,7 @@ namespace CostOfStaying.Core.Tests
             Assert.That(queue.PendingCount, Is.Zero);
         }
 
-        private sealed class IdentityOnlyRegistry : IMatchPlayerRegistry
+        private sealed class IdentityOnlyRegistry : IMatchMembershipRegistry
         {
             private readonly ActorId _member;
 
@@ -228,9 +228,7 @@ namespace CostOfStaying.Core.Tests
             public MatchId MatchId { get; }
             public int Capacity => 1;
             public int Count => 1;
-            public Result Register(IVitalityAccount account) => throw new System.NotSupportedException();
-            public Result<IVitalityAccount> Get(ActorId actorId) =>
-                throw new System.InvalidOperationException("Technical admission must not read gameplay account state.");
+            public Result Register(ActorId actorId) => throw new System.NotSupportedException();
             public bool Contains(ActorId actorId) => actorId.IsValid && actorId == _member;
             public Result Remove(ActorId actorId) => throw new System.NotSupportedException();
             public System.Collections.Generic.IReadOnlyList<ActorId> GetPlayerIdsSnapshot() =>
