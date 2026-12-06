@@ -32,6 +32,7 @@
 ### 3.1 الهوية
 
 **المعتمد — Option A (نطاق محدود):**
+
 - تبقى Guid هوية Domain الداخلية، وتبقى `MatchId` و`ActorId` هويات Core typed كما هي.
 - يملك Host/Application سجل ربط ثنائي الاتجاه؛ لا يعتمد Domain على Core ولا يعتمد Core على Domain.
 - إنشاء الربط وإزالته مسؤولية lifecycle خادمي موثوق، ولا تقبل أي mapping من payload العميل.
@@ -39,6 +40,7 @@
 - PR #70 يضيف تطبيقاً process-local لهذه القواعد واختبارات له؛ لا يثبت persistence أو الاستعادة بعد restart.
 
 **ما يزال مفتوحاً:**
+
 - ربط Account/Session بالـActor، وسياسات تعدد الجلسات وreconnect والاستعادة.
 - استمرار mapping عبر restart أو storage؛ التنفيذ الحالي في الذاكرة فقط.
 - العلاقة الدقيقة بين `VictimId` و`ActorId`.
@@ -71,6 +73,7 @@
 ## 4. بوابة الترحيل المقترحة
 
 قبل أي تكامل، يلزم:
+
 1. تم اعتماد استراتيجية ربط الهوية Option A وملكية Host للسجل؛ تبقى ملكية بقية الحالة والـaggregate composition مفتوحة.
 2. عقد time/tick موثق مع اختبارات monotonicity والدقة.
 3. جدول lifecycle/vitality mapping مع حالات الرفض والانتقالات الحدية.

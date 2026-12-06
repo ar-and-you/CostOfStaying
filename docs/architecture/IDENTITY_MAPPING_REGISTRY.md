@@ -24,6 +24,7 @@ The Host IdentityMappingRegistry implements the bidirectional, match-scoped regi
 ## Not yet implemented
 
 This registry is a translation primitive, not a complete Trusted Match Host. It does not yet:
+
 - bind authenticated sessions to Core ActorIds;
 - own Domain Match instances or their lifecycle;
 - serialize Domain Tick and gameplay mutations;
