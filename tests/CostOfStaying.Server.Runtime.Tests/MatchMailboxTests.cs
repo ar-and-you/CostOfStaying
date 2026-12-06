@@ -93,15 +93,19 @@ namespace CostOfStaying.Server.Runtime.Tests
             var budget = new ServerResourceBudget(1, 1, 1, 2);
             var mailbox = new MatchMailbox<int>(2, budget);
             var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var abandoned = new List<(int Message, Exception Reason)>();
             using var cancellation = new CancellationTokenSource();
 
             Assert.That(mailbox.TryPost(1), Is.EqualTo(MailboxPostResult.Accepted));
 
-            Task runner = mailbox.RunAsync(async (_, token) =>
-            {
-                entered.TrySetResult(true);
-                await Task.Delay(Timeout.Infinite, token).ConfigureAwait(false);
-            }, cancellation.Token);
+            Task runner = mailbox.RunAsync(
+                async (_, token) =>
+                {
+                    entered.TrySetResult(true);
+                    await Task.Delay(Timeout.Infinite, token).ConfigureAwait(false);
+                },
+                (message, reason) => abandoned.Add((message, reason)),
+                cancellation.Token);
 
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.That(mailbox.TryPost(2), Is.EqualTo(MailboxPostResult.Accepted));
@@ -114,6 +118,9 @@ namespace CostOfStaying.Server.Runtime.Tests
 
             Assert.That(mailbox.PendingCount, Is.Zero);
             Assert.That(budget.PendingCommands, Is.Zero);
+            Assert.That(abandoned, Has.Count.EqualTo(1));
+            Assert.That(abandoned[0].Message, Is.EqualTo(2));
+            Assert.That(abandoned[0].Reason, Is.TypeOf<TaskCanceledException>());
             Assert.That(mailbox.TryPost(3), Is.EqualTo(MailboxPostResult.Completed));
         }
 
@@ -153,13 +160,16 @@ namespace CostOfStaying.Server.Runtime.Tests
             var mailbox = new MatchMailbox<int>(2, budget);
             var entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             var fail = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var abandoned = new List<(int Message, Exception Reason)>();
 
-            Task runner = mailbox.RunAsync(async (_, _) =>
-            {
-                entered.TrySetResult(true);
-                await fail.Task.ConfigureAwait(false);
-                throw new InvalidOperationException("handler failed");
-            });
+            Task runner = mailbox.RunAsync(
+                async (_, _) =>
+                {
+                    entered.TrySetResult(true);
+                    await fail.Task.ConfigureAwait(false);
+                    throw new InvalidOperationException("handler failed");
+                },
+                (message, reason) => abandoned.Add((message, reason)));
 
             Assert.That(mailbox.TryPost(1), Is.EqualTo(MailboxPostResult.Accepted));
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -170,6 +180,9 @@ namespace CostOfStaying.Server.Runtime.Tests
             await Assert.ThrowsAsync<InvalidOperationException>(async () => await runner);
             Assert.That(budget.PendingCommands, Is.Zero);
             Assert.That(mailbox.PendingCount, Is.Zero);
+            Assert.That(abandoned, Has.Count.EqualTo(1));
+            Assert.That(abandoned[0].Message, Is.EqualTo(2));
+            Assert.That(abandoned[0].Reason, Is.TypeOf<InvalidOperationException>());
         }
 
         private static void UpdateMaximum(ref int maximum, int value)
