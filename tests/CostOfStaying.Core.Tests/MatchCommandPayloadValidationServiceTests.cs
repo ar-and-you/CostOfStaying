@@ -44,7 +44,7 @@ namespace CostOfStaying.Core.Tests
         [Test]
         public void TryAdmit_RejectsDefaultEnvelopeWithoutInvokingValidator()
         {
-            var service = CreateService(out _, out _, out _, out _, out DelegateValidator validator, _ => Result.Success());
+            var service = CreateService(out _, out _, out _, out DelegateValidator validator, _ => Result.Success());
 
             Assert.That(service.TryAdmit(default).ErrorCode, Is.EqualTo(CoreErrorCode.InvalidArgument));
             Assert.That(validator.Calls, Is.Zero);
