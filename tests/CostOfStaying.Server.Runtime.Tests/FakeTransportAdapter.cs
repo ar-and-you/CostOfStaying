@@ -20,10 +20,8 @@ namespace CostOfStaying.Server.Runtime.Tests
 
         public FakeTransportAdapter(int queueCapacity, int maxFrameBytes)
         {
-            if (queueCapacity <= 0)
-                throw new ArgumentOutOfRangeException(nameof(queueCapacity));
-            if (maxFrameBytes <= 0)
-                throw new ArgumentOutOfRangeException(nameof(maxFrameBytes));
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(queueCapacity);
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxFrameBytes);
 
             _queueCapacity = queueCapacity;
             _maxFrameBytes = maxFrameBytes;
@@ -77,8 +75,7 @@ namespace CostOfStaying.Server.Runtime.Tests
         {
             if (!IsRunning)
                 throw new InvalidOperationException("The adapter must be running before opening a connection.");
-            if (connectionId == 0UL)
-                throw new ArgumentOutOfRangeException(nameof(connectionId));
+            ArgumentOutOfRangeException.ThrowIfEqual(connectionId, 0UL);
             if (_outbound.ContainsKey(connectionId))
                 throw new InvalidOperationException("The connection is already open.");
 

@@ -172,10 +172,8 @@ namespace CostOfStaying.Server.Runtime.Tests
                 throw new ArgumentOutOfRangeException(nameof(lossPermille));
             if (duplicatePermille < 0 || duplicatePermille > 1000)
                 throw new ArgumentOutOfRangeException(nameof(duplicatePermille));
-            if (maxPendingFrames <= 0)
-                throw new ArgumentOutOfRangeException(nameof(maxPendingFrames));
-            if (maxFrameBytes <= 0)
-                throw new ArgumentOutOfRangeException(nameof(maxFrameBytes));
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxPendingFrames);
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxFrameBytes);
 
             MinLatencyTicks = minLatencyTicks;
             MaxLatencyTicks = maxLatencyTicks;
