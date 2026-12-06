@@ -362,6 +362,7 @@ namespace CostOfStaying.Host
             }
             finally
             {
+                CleanupResources();
                 lock (_stateGate)
                 {
                     if (_state == TrustedMatchRuntimeState.Running ||
