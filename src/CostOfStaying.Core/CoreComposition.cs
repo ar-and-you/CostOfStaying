@@ -109,7 +109,7 @@ namespace CostOfStaying.Core
         /// </summary>
         public IMatchCommandAdmissionService<TCommand> CreateMatchCommandAdmissionService<TCommand>(
             ISessionRegistry sessions,
-            IMatchPlayerRegistry players,
+            IMatchMembershipRegistry players,
             CommandAdmissionQueue<TCommand> queue)
         {
             EnsureNotGameplaySensitive<TCommand>();
@@ -271,7 +271,7 @@ namespace CostOfStaying.Core
 
         private static IMatchCommandAdmissionService<TCommand> CreateMatchCommandAdmissionServiceForAuthorizedPipeline<TCommand>(
             ISessionRegistry sessions,
-            IMatchPlayerRegistry players,
+            IMatchMembershipRegistry players,
             CommandAdmissionQueue<TCommand> queue)
         {
             ICommandAdmissionService<TCommand> inner = new CommandAdmissionService<TCommand>(sessions, queue, allowGameplaySensitiveCommands: true);
