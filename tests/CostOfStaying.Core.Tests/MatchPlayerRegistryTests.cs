@@ -36,10 +36,42 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
+        public void Contains_ReportsIdentityMembershipWithoutReturningAccountState()
+        {
+            var registry = new MatchPlayerRegistry(new MatchId(1), 4);
+            var actorId = new ActorId(10);
+
+            Assert.That(registry.Contains(default), Is.False);
+            Assert.That(registry.Contains(actorId), Is.False);
+
+            Assert.That(registry.Register(new VitalityAccount(new MatchId(1), actorId)).IsSuccess, Is.True);
+            Assert.That(registry.Contains(actorId), Is.True);
+
+            Assert.That(registry.Remove(actorId).IsSuccess, Is.True);
+            Assert.That(registry.Contains(actorId), Is.False);
+        }
+
+        [Test]
+        public void Register_ActorIdCreatesMembershipWithoutCreatingVitalityAccount()
+        {
+            var registry = new MatchPlayerRegistry(new MatchId(1), 1);
+            var actorId = new ActorId(10);
+
+            Assert.That(registry.Register(default(ActorId)).ErrorCode, Is.EqualTo(CoreErrorCode.InvalidArgument));
+            Assert.That(registry.Register(actorId).IsSuccess, Is.True);
+            Assert.That(registry.Contains(actorId), Is.True);
+            Assert.That(registry.Count, Is.EqualTo(1));
+            Assert.That(registry.Get(actorId).ErrorCode, Is.EqualTo(CoreErrorCode.NotFound));
+            Assert.That(registry.Register(new ActorId(20)).ErrorCode, Is.EqualTo(CoreErrorCode.CapacityExceeded));
+            Assert.That(registry.Remove(actorId).IsSuccess, Is.True);
+            Assert.That(registry.Contains(actorId), Is.False);
+        }
+
+        [Test]
         public void Register_RejectsNullAccount()
         {
             var registry = new MatchPlayerRegistry(new MatchId(1), 4);
-            Assert.That(registry.Register(null!).ErrorCode, Is.EqualTo(CoreErrorCode.InvalidArgument));
+            Assert.That(registry.Register((CostOfStaying.Core.Contracts.IVitalityAccount)null!).ErrorCode, Is.EqualTo(CoreErrorCode.InvalidArgument));
             Assert.That(registry.Count, Is.Zero);
         }
 
@@ -128,20 +160,6 @@ namespace CostOfStaying.Core.Tests
             Assert.Throws<System.NotSupportedException>(() =>
                 ((System.Collections.Generic.IList<ActorId>)snapshot)[0] = new ActorId(99));
             Assert.That(registry.GetPlayerIdsSnapshot()[0], Is.EqualTo(new ActorId(20)));
-        }
-
-        [Test]
-        public void Contains_UsesActorIdentityOnlyAndTracksMembershipChanges()
-        {
-            var registry = new MatchPlayerRegistry(new MatchId(1), 2);
-            var actorId = new ActorId(10);
-
-            Assert.That(registry.Contains(default), Is.False);
-            Assert.That(registry.Contains(actorId), Is.False);
-            Assert.That(registry.Register(new VitalityAccount(new MatchId(1), actorId)).IsSuccess, Is.True);
-            Assert.That(registry.Contains(actorId), Is.True);
-            Assert.That(registry.Remove(actorId).IsSuccess, Is.True);
-            Assert.That(registry.Contains(actorId), Is.False);
         }
 
         [Test]
