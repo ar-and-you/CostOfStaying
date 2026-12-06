@@ -77,7 +77,7 @@ The current aggregate exposes collections whose growth is not bounded by an adap
 - `Match.Votes`;
 - `Player.Debuffs` and `Player.CollectedEchoIds`.
 
-The host must apply bounded ingress, request-id limits, active-match limits, match lifetime limits, and an explicit event/idempotency retention policy. Do not clear or evict idempotency/event state while a request can still be replayed. Define persistence/recovery semantics before enabling process restart or reconnect. The mutable collection exposure is separately tracked by D-03; read-only wrappers alone are insufficient if callers can recover the backing collection by casting.
+The host must apply bounded ingress, request-id limits, active-match limits, match lifetime limits, and an explicit event/idempotency retention policy. Do not clear or evict idempotency/event state while a request can still be replayed. Define persistence/recovery semantics before enabling process restart or reconnect. The five genuinely mutable public collections (`Match.Players`, `Match.Events`, `Match.Votes`, `Player.Debuffs`, and `Player.CollectedEchoIds`) are tracked by D-03. `Match.ProcessedRequestIds` is not publicly mutable: its property returns a snapshot over a private set. Read-only wrappers for the other collections alone are insufficient if callers can recover their backing collections by casting.
 
 ## 6. Command-specific authorization
 
