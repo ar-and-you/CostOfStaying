@@ -86,7 +86,7 @@ namespace CostOfStaying.Core.Tests
             var match = composition.CreateMatchLifecycle(new MatchId(7));
             var roster = composition.CreateMatchPlayerRegistry(new MatchId(7), 2);
             var account = composition.CreateVitalityAccount(new ActorId(1), 100);
-            roster.Register(account);
+            roster.RegisterLegacyAccount(account);
             IMatchRosterSnapshotBuilder builder = composition.CreateMatchRosterSnapshotBuilder(match, roster);
 
             MatchRosterSnapshot snapshot = builder.Build(new ServerTick(3), new StateRevision(4)).Value;
