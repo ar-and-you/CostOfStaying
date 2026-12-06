@@ -10,7 +10,7 @@
 
 | الملف | النوع | الحالة | الغرض |
 |---|---|---|---|
-| `docs/adr/ADR-101_DOMAIN_CORE_BOUNDARY.md` | ADR | PROPOSED | يثبت الانفصال مؤقتاً ويحدد مسؤولية Domain/Core/host ويعلّق أي ترحيل (`D2`/`D-07`) |
+| `docs/adr/ADR-101_DOMAIN_CORE_BOUNDARY.md` | ADR | PROPOSED؛ قيد ملكية الحالة أُقرّ جزئياً في 2026-12-06 | يثبت الانفصال ويحدد مسؤولية Domain/Core/Host؛ المبدأ المحدود لمصدر الحقيقة موثق، والمتبقي من (`D2`/`D-07`) مفتوح |
 | `docs/adr/ADR-102_ADR_NUMBERING_AND_ARCHIVE_CONFLICTS.md` | ADR | PROPOSED | مخطط ترقيم حي `101+` وسجل تعارضات الأرشيف (`ADR-005` المكرر، فجوة `ADR-024`، حالات `APPROVED` الأرشيفية، `ADR-028`) |
 | `docs/adr/ADR-103_BRANCH_AND_PR_POLICY.md` | ADR | PROPOSED (يسجل قراراً نافذاً) | يوثق `GOV-02` (فروع + PR + `main` محمي) بصيغة ADR ويعرّف معنى `VERIFIED` |
 | `docs/adr/README.md` | تعديل | — | جدول سجلات الاستقبال الحية |
@@ -22,7 +22,7 @@
 
 وفق [PROJECT_GOVERNANCE.md](../governance/PROJECT_GOVERNANCE.md) و[docs/adr/README.md](../adr/README.md) و[OPEN_DECISION_REGISTER.md](../governance/OPEN_DECISION_REGISTER.md): سلطة الاعتماد لمالك المشروع وحدها، ولا يُنقل عنوان إلى `ACCEPTED` استناداً إلى نص أرشيفي أو إلى وجود تنفيذ واختبارات. لذلك:
 
-- `ADR-101` و`ADR-102` مسودتان بلا سلطة حتى توقيع المالك.
+- `ADR-101` ما زال مسودة؛ أقرّ المالك قيد ملكية الحالة المحدود في 2026-12-06 كما هو موضح في القسم 11، لكن لم يعتمد نص ADR كاملاً. `ADR-102` ما زال مسودة بلا اعتماد.
 - `ADR-103` يسجل سياسة **نافذة فعلاً** بموجب `GOV-02`، لكن السجل نفسه يبقى `PROPOSED` حتى يوقّعه المالك بصيغة ADR؛ سياسة Git لا تتغير بانشائه.
 - الرقم `101` وما بعده **غير ملزم** قبل اعتماد ADR-102.
 
@@ -118,3 +118,18 @@
 لا تتعلق أي من الملاحظات الثلاث بواقعة مادية خاطئة؛ كلها تتعلق بحدود الصياغة: اعتماد مقابل اقتراح، ولقطة مقابل حالة مستمرة. لم تُغيَّر حالة أي سجل أو بوابة.
 
 **الحالة:** ADR INTAKE DRAFT (REVISED 2026-12-03, REV 3) — THREE PROPOSED RECORDS; DRAFTS REVIEWED AGAINST THE TREE (SECTION 9); POST-SUBMISSION REVIEW ADDRESSED (SECTION 10); NO ACCEPTED ADR; GATES UNCHANGED; C-06 CLOSED AS FALSE ALARM; CI GREEN ON BRANCH HEAD BUT NO `VERIFIED` TAG.
+
+
+## 11. تحديث قرار المالك — 2026-12-06
+
+وافق المالك صراحة على المبدأ المعماري المحدود التالي:
+
+1. `Domain.Match` هو المصدر الوحيد لحالة اللعب، بما فيها Vitality وLifecycle.
+2. `Core` يملك الجلسات والاتصالات والعضوية التقنية والتسلسل والقبول التقني، ولا ينشئ نسخة موازية من حالة اللعب.
+3. `Host` ينسق Match runtime ويربط الهويات والجلسات التقنية بـDomain، وتُفحص أهلية Gameplay من حالة Domain داخل مسار التنفيذ المملوك للمباراة.
+
+**الأثر:** أُدرج القيد في ADR-101 بوصفه قيداً أقرّه المالك، وحُدّث صف D2 في `OPEN_DECISION_REGISTER.md` والمرجع المعماري. لا يعني ذلك أن ADR-101 أصبح `ACCEPTED`، ولا يغلق D2 أو D-07؛ تبقى وحدات/دقة Vitality وLifecycle mapping والوقت وevents/sequence/replay وpersistence وعقد Core admission التفصيلي مفتوحة.
+
+**حدود التنفيذ:** لا تغيير في `src/` أو`tests/` في هذه الدفعة. لا يُنفذ تعديل Core الذي يفصل gameplay authorization عن technical admission قبل استكمال ADR/العقد واختبارات التوافق. ولا يبدأ Gameplay Handlers قبل اعتماد F-001-B.
+
+**مرجع التغيير:** PR #87، فرع `docs/match-host-engineering-design-2026-12-06`. حالة السجل تظل `PROPOSED` حتى اعتماد المالك للنص الكامل وفق الحوكمة.
