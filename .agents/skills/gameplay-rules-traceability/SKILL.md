@@ -46,6 +46,7 @@ Maintain an auditable chain from rule statement and owner decision to implementa
 ## Output format
 
 Provide:
+
 1. baseline SHA and rules reviewed;
 2. rule-to-decision-to-code-to-test evidence matrix;
 3. contradictions, missing links, and status mismatches;

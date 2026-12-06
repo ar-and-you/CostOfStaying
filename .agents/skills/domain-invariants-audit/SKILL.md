@@ -47,6 +47,7 @@ Produce an evidence-backed inventory of state and behavioral invariants for the 
 ## Output format
 
 Return:
+
 1. baseline SHA and inspected scope;
 2. invariant register with source/test evidence;
 3. mismatches and untested invariants ranked by severity/confidence;

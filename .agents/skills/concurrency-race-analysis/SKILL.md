@@ -45,6 +45,7 @@ Identify whether concurrent access can violate state ownership, ordering, idempo
 ## Output format
 
 Return:
+
 1. baseline SHA and execution model evidence;
 2. object ownership/mutation inventory;
 3. concrete interleaving scenarios with expected versus possible outcomes;

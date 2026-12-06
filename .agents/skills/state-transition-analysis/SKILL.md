@@ -45,6 +45,7 @@ Build a source-grounded model of state transitions and time-dependent behavior. 
 ## Output format
 
 Provide:
+
 1. baseline SHA and state machines inspected;
 2. transition tables and state diagrams in text/mermaid only if they preserve exact behavior;
 3. temporal boundary matrix;
