@@ -6,6 +6,7 @@ namespace CostOfStaying.Core.Tests
     using CostOfStaying.Core;
     using CostOfStaying.Core.Contracts;
     using CostOfStaying.Core.Domain;
+    using CostOfStaying.Core.Services;
     using NUnit.Framework;
 
     [TestFixture]
