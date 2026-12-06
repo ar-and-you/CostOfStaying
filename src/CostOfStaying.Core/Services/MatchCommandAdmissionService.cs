@@ -83,19 +83,11 @@ namespace CostOfStaying.Core.Services
             if (!actorId.IsValid)
                 return Result.Failure(CoreErrorCode.Unauthorized);
 
-            // Admission depends only on technical match membership. Do not inspect a
+            // Admission depends only on technical identity membership. Do not inspect a
             // Vitality account or infer any gameplay lifecycle/eligibility state here.
-            System.Collections.Generic.IReadOnlyList<ActorId> members = _players.GetPlayerIdsSnapshot();
-            if (members is null)
-                return Result.Failure(CoreErrorCode.InvalidState);
-
-            for (int index = 0; index < members.Count; index++)
-            {
-                if (members[index] == actorId)
-                    return Result.Success();
-            }
-
-            return Result.Failure(CoreErrorCode.Unauthorized);
+            return _players.Contains(actorId)
+                ? Result.Success()
+                : Result.Failure(CoreErrorCode.Unauthorized);
         }
 
         private static bool IsAuthenticatedBinding(ISessionLifecycle session, SessionId expectedSessionId)
