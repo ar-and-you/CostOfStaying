@@ -29,6 +29,7 @@ Do not concurrently call `Tick`, `TryTransfer`, `CastVote`, `CollectEcho`, or `T
 The Core `MatchExecutionGate` is a non-blocking exclusive-entry primitive owned once by each `CoreComposition`. Its `TryTakeNextAndExecute` overloads accept either match-membership admission or the explicit gameplay-authorization pipeline. They perform dequeue/revalidation and invoke the handler while holding the same gate used by host-owned operations such as Tick. The handler's `Result` is propagated; a cross-match admission service is rejected before dequeue.
 
 This is a building block, not a running host:
+
 - The application must route every Tick and every aggregate mutation through the same gate instance. Calls that bypass it remain unprotected.
 - There is no dedicated actor loop, background worker, scheduling policy, retry mechanism, or host lifecycle yet.
 - The gate rejects overlapping entry; it does not wait in a FIFO of its own. FIFO ordering remains the responsibility of the existing bounded admission queue and the host's invocation discipline.
@@ -46,7 +47,6 @@ This resolves the identity-mapping decision, but it does **not** yet bind a live
 The next host integration must create and own the Domain aggregate, resolve its approved identity mapping, and route host-owned Tick and every future mutation through one shared serialized execution path. Do not add typed gameplay handlers until the command catalog and authorization contracts are approved. Do not claim atomicity or no-half-applied-state: the Core gate cannot roll back mutations after an exception. The Domain aggregate also currently exposes mutable `Players`, `Events`, `Votes`, and player collections; safe host ownership requires addressing the D-03 encapsulation risk before exposing snapshots or state to external callers.
 
 The remaining implementation boundary for #66 is therefore the concrete Domain-owning host, trusted session-to-actor binding, serialized execution integration, atomic mutation/revision strategy, idempotency and retention policy, and deterministic integration tests. D2 approval does not approve gameplay policy changes or D-06 catch-up semantics.
-
 
 ## 3. Time contract
 
