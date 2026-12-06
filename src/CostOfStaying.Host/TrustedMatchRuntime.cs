@@ -392,28 +392,13 @@ namespace CostOfStaying.Host
             Interlocked.Exchange(ref _matchLease, null)?.Dispose();
         }
 
-        private interface IWorkItem
+        private abstract class WorkItem
         {
-            void Execute(DomainMatch match);
-            void Abandon(Exception reason);
+            public abstract void Execute(DomainMatch match);
+            public abstract void Abandon(Exception reason);
         }
 
-        private sealed class WorkItem : IWorkItem
-        {
-            private readonly Action<DomainMatch> _execute;
-            private readonly Action<Exception> _abandon;
-
-            public WorkItem(Action<DomainMatch> execute, Action<Exception> abandon)
-            {
-                _execute = execute;
-                _abandon = abandon;
-            }
-
-            public void Execute(DomainMatch match) => _execute(match);
-            public void Abandon(Exception reason) => _abandon(reason);
-        }
-
-        private sealed class WorkItem<T> : IWorkItem
+        private sealed class WorkItem<T> : WorkItem
         {
             private readonly Func<DomainMatch, T> _operation;
             private readonly TaskCompletionSource<T> _completion =
@@ -426,7 +411,7 @@ namespace CostOfStaying.Host
 
             public Task<T> Completion => _completion.Task;
 
-            public void Execute(DomainMatch match)
+            public override void Execute(DomainMatch match)
             {
                 try
                 {
@@ -439,7 +424,7 @@ namespace CostOfStaying.Host
                 }
             }
 
-            public void Abandon(Exception reason)
+            public override void Abandon(Exception reason)
             {
                 _completion.TrySetException(new MatchOperationAbandonedException(reason));
             }
