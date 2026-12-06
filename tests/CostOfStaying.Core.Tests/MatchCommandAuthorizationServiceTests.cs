@@ -216,7 +216,7 @@ namespace CostOfStaying.Core.Tests
 
             Assert.That(service.TryAdmit(envelope).ErrorCode, Is.EqualTo(CoreErrorCode.Conflict));
             Assert.That(queue.PendingCount, Is.Zero);
-            Assert.That(policyCalls, Is.EqualTo(2));
+            Assert.That(policyCalls, Is.EqualTo(3));
         }
 
         private static IMatchCommandAuthorizationService<string> CreateService(
