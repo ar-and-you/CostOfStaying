@@ -254,7 +254,7 @@ namespace CostOfStaying.Core.Tests
             var session = new SessionLifecycle(new SessionId(72));
             Assert.That(sessions.Register(session).IsSuccess, Is.True);
             Assert.That(session.TryAuthenticate(actorId).IsSuccess, Is.True);
-            Assert.That(players.Register(second.CreateVitalityAccount(actorId)).IsSuccess, Is.True);
+            Assert.That(players.RegisterLegacyAccount(second.CreateVitalityAccount(actorId)).IsSuccess, Is.True);
             Assert.That(admission.TryAdmit(new CommandEnvelope<string>(
                 session.SessionId, new CommandSequenceId(1), new ServerTick(1), "move")).IsSuccess, Is.True);
 
