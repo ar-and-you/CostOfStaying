@@ -14,7 +14,7 @@
 7. Parallelize independent read-only investigations; serialize edits to shared files and integrate through one accountable coordinator.
 8. Never expand scope or permission without explicit authorization.
 
-## 2. Roles and accountability
+## 2. Core roles and accountability
 
 | Role | Responsibility | Default permission | Required output |
 |---|---|---:|---|
@@ -27,6 +27,8 @@
 | IMPLEMENTER | Applies a narrowly scoped approved patch | P0 by default; P3/P4 only when granted | Minimal diff and change log |
 | QA_REVIEWER | Independently checks acceptance criteria and runs approved tests | P1; P5 only when granted | Pass/fail evidence and limitations |
 | SECURITY_REVIEWER | Reviews threats, secrets, permissions, dependencies, workflows | P1/P2 | Threat findings and mitigations |
+
+The specialist roles, activation triggers, inputs/outputs, handoffs, non-goals, and role-to-skill mapping are maintained in the [role catalog](AGENT_ROLE_CATALOG.md) and [capability matrix](AGENT_CAPABILITY_MATRIX.md). Specialists are activated selectively; this table is the minimum accountable core, not a requirement to instantiate every role.
 
 ## 3. Permission levels
 
