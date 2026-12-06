@@ -159,31 +159,6 @@ namespace CostOfStaying.Core
             return service;
         }
 
-        /// <summary>
-        /// Transitional compatibility overload. The lifecycle is used only to verify
-        /// match scope; its Phase and the player's VitalityAccount are never read.
-        /// Prefer the identity-only overload.
-        /// </summary>
-        [Obsolete("Use the overload accepting IMatchMembershipRegistry; Core authorization is technical ingress only.")]
-        public IMatchCommandAuthorizationService<TCommand> CreateMatchCommandAuthorizationService<TCommand>(
-            ISessionRegistry sessions,
-            IMatchLifecycle match,
-            IMatchPlayerRegistry players,
-            CommandAdmissionQueue<TCommand> queue,
-            IMatchCommandAuthorizationPolicy<TCommand> policy)
-        {
-            if (match is null)
-                throw new ArgumentNullException(nameof(match));
-            if (players is null)
-                throw new ArgumentNullException(nameof(players));
-            EnsureMatchScope(match.MatchId);
-            EnsureMatchScope(players.MatchId);
-            if (match.MatchId != players.MatchId)
-                throw new ArgumentException("Lifecycle and membership must use the same MatchId.");
-
-            return CreateMatchCommandAuthorizationService(sessions, (IMatchMembershipRegistry)players, queue, policy);
-        }
-
         public IMatchCommandPayloadValidationService<TCommand> CreateMatchCommandPayloadValidationService<TCommand>(
             IMatchCommandAuthorizationService<TCommand> authorization,
             ICommandPayloadValidator<TCommand> validator)
