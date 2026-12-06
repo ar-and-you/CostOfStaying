@@ -24,7 +24,7 @@ namespace CostOfStaying.Core.Contracts
         /// Legacy compatibility bridge for callers being migrated away from Core-owned
         /// gameplay accounts. New code must register ActorId directly.
         /// </summary>
-        Result Register(IVitalityAccount account);
+        Result RegisterLegacyAccount(IVitalityAccount account);
 
         /// <summary>
         /// Legacy compatibility bridge. New admission and membership code must use Contains.
