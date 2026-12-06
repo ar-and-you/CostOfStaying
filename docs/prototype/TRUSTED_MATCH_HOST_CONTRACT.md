@@ -73,7 +73,7 @@ Domain validates the supplied distance but does not measure positions or authent
 The current aggregate exposes collections whose growth is not bounded by an adapter policy:
 
 - `Match.Events`;
-- `Match.ProcessedRequestIds`;
+- `Match.ProcessedRequestIds` (a public read-only snapshot over a private, unbounded idempotency store);
 - `Match.Votes`;
 - `Player.Debuffs` and `Player.CollectedEchoIds`.
 
