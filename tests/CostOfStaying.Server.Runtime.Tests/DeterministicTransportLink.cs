@@ -165,8 +165,7 @@ namespace CostOfStaying.Server.Runtime.Tests
             int maxPendingFrames,
             int maxFrameBytes)
         {
-            if (minLatencyTicks < 0)
-                throw new ArgumentOutOfRangeException(nameof(minLatencyTicks));
+            ArgumentOutOfRangeException.ThrowIfNegative(minLatencyTicks);
             if (maxLatencyTicks < minLatencyTicks || maxLatencyTicks == int.MaxValue)
                 throw new ArgumentOutOfRangeException(nameof(maxLatencyTicks));
             if (lossPermille < 0 || lossPermille > 1000)
