@@ -7,14 +7,15 @@
 
 ## 1. المشكلة والنطاق
 
-تسمح بعض مجموعات Domain العامة بالتعديل المباشر من مستهلك خارجي، ما قد يتجاوز invariants التي يفترض أن يحافظ عليها Match/Player. من الأمثلة المثبتة:
+تسمح بعض مجموعات Domain العامة بالتعديل المباشر من مستهلك خارجي، ما قد يتجاوز invariants التي يفترض أن يحافظ عليها Match/Player. المجموعات المثبتة حالياً كقابلة للتعديل مباشرة هي:
 
-- `Match.Players`
-- `Match.Events`
-- `Match.ProcessedRequestIds`
-- `Match.Votes`
-- `Player.Debuffs`
-- `Player.CollectedEchoIds`
+- `Match.Players` — `Dictionary<Guid, Player>`
+- `Match.Events` — `List<DomainEvent>`
+- `Match.Votes` — `Dictionary<Guid, VoteChoice>`
+- `Player.Debuffs` — `List<Debuff>`
+- `Player.CollectedEchoIds` — `HashSet<string>`
+
+**تمييز مهم:** `Match.ProcessedRequestIds` ليست مجموعة عامة قابلة للتعديل؛ نوع الخاصية هو `IReadOnlyCollection<string>` وتُرجع snapshot عبر `Array.AsReadOnly(_processedTransferRequestKeys.ToArray())`. تظل هذه الخاصية موضوعاً مناسباً لاختبار سلوك snapshot وكلفة التخصيص، لكنها لا تدخل ضمن قائمة المجموعات الخمس القابلة للتعديل.
 
 هذا خطر سلامة/اتساق API، وليس بحد ذاته حدود مصادقة أو أمان بين Client وخادم. لا توجد في هذه الدفعة أي تغييرات برمجية.
 
