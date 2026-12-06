@@ -12,6 +12,7 @@ namespace CostOfStaying.Core.Contracts
         int Count { get; }
         Result Register(IVitalityAccount account);
         Result<IVitalityAccount> Get(ActorId actorId);
+        bool Contains(ActorId actorId);
         Result Remove(ActorId actorId);
         IReadOnlyList<ActorId> GetPlayerIdsSnapshot();
     }
