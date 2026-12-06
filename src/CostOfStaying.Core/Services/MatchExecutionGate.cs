@@ -29,6 +29,12 @@ namespace CostOfStaying.Core.Services
 
         public MatchId MatchId { get; }
 
+        /// <summary>
+        /// Raised when an operation throws. Subscribers should forward the exception to
+        /// trusted diagnostics; subscriber failures are isolated from gate execution.
+        /// </summary>
+        public event Action<Exception>? ExecutionFaulted;
+
         /// <summary>Runs a host-owned operation such as Match.Tick under the match writer guard.</summary>
         public Result TryExecute(Action operation)
         {
@@ -42,8 +48,9 @@ namespace CostOfStaying.Core.Services
                 operation();
                 return Result.Success();
             }
-            catch (Exception)
+            catch (Exception exception)
             {
+                NotifyExecutionFault(exception);
                 return Result.Failure(CoreErrorCode.Unavailable);
             }
             finally
@@ -92,6 +99,25 @@ namespace CostOfStaying.Core.Services
             ThrowIfNull(authorization, nameof(authorization));
 
             return TryTakeNextAndExecute(authorization.MatchId, authorization.TryTakeNext, handler);
+        }
+
+        private void NotifyExecutionFault(Exception exception)
+        {
+            Action<Exception>? handlers = ExecutionFaulted;
+            if (handlers is null)
+                return;
+
+            foreach (Delegate subscriber in handlers.GetInvocationList())
+            {
+                try
+                {
+                    ((Action<Exception>)subscriber)(exception);
+                }
+                catch (Exception)
+                {
+                    // A diagnostics subscriber must never change gameplay execution semantics.
+                }
+            }
         }
 
         private Result TryTakeNextAndExecute<TCommand>(
