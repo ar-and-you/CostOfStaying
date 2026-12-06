@@ -159,19 +159,19 @@
 
 يوجد **Match Host واحد لكل MatchId**. هو مالك المراجع القابلة للتعديل، وليس مجرد facade يمرر الاستدعاءات:
 
-- \`Domain.Match\`: مصدر الحقيقة الوحيد لقواعد اللعب وحالة اللاعب والمباراة.
-- \`CoreComposition\`: نطاق Core للمباراة، ويعطي نسخة \`MatchExecutionGate\` واحدة مشتركة.
-- \`IdentityMappingRegistry\`: ترجمة Core MatchId/ActorId إلى Domain Guid وفق D2 Option A.
-- \`SessionRegistry\` و\`ConnectionSessionRegistry\`: دورة حياة الجلسة والاتصال في Core.
-- \`MatchMailbox<MatchWorkItem>\`: طابور الرسائل المحدود الذي يحدد ترتيب Tick وingress وdisconnect وretirement.
-- \`IMatchClock\`: ساعة monotonic واحدة للمباراة؛ في الاختبارات تستخدم \`ManualClock\`.
+- `Domain.Match`: مصدر الحقيقة الوحيد لقواعد اللعب وحالة اللاعب والمباراة.
+- `CoreComposition`: نطاق Core للمباراة، ويعطي نسخة `MatchExecutionGate` واحدة مشتركة.
+- `IdentityMappingRegistry`: ترجمة Core MatchId/ActorId إلى Domain Guid وفق D2 Option A.
+- `SessionRegistry` و`ConnectionSessionRegistry`: دورة حياة الجلسة والاتصال في Core.
+- `MatchMailbox<MatchWorkItem>`: طابور الرسائل المحدود الذي يحدد ترتيب Tick وingress وdisconnect وretirement.
+- `IMatchClock`: ساعة monotonic واحدة للمباراة؛ في الاختبارات تستخدم `ManualClock`.
 - Host-owned session/actor binding: سجل مستقل يربط SessionId الموثق بـActorId داخل Match scope. هذا الجزء **غير منفذ**.
 
-كل هذه المراجع تبقى خاصة داخل كائن Host. لا يعاد \`Domain.Match\` أو \`Player\` أو المجموعات القابلة للتعديل إلى Transport أو UI أو caller خارجي.
+كل هذه المراجع تبقى خاصة داخل كائن Host. لا يعاد `Domain.Match` أو `Player` أو المجموعات القابلة للتعديل إلى Transport أو UI أو caller خارجي.
 
 ### 11.2 مخطط الاعتماد
 
-\`\`\`mermaid
+```mermaid
 flowchart LR
     Client[Untrusted Client] --> Adapter[ITransportAdapter contract]
     Adapter --> Ingress[Host ingress and identity boundary]
@@ -183,25 +183,25 @@ flowchart LR
     Owner --> Mapping[IdentityMappingRegistry]
     Owner --> Binding[Session to Actor binding]
     Adapter -. no direct state access .-> Domain
-\`\`\`
+```
 
-هذا مخطط target. \`ITransportAdapter\` عقد فقط؛ لا يوجد provider فعلي. كما أن Host لا يربط حالياً \`MatchMailbox\` أو \`MatchExecutionGate\` بـDomain Match.
+هذا مخطط target. `ITransportAdapter` عقد فقط؛ لا يوجد provider فعلي. كما أن Host لا يربط حالياً `MatchMailbox` أو `MatchExecutionGate` بـDomain Match.
 
 ### 11.3 ملكية التنفيذ وترتيب الرسائل
 
-- \`MatchMailbox\` هو **المنظم FIFO الخارجي الوحيد** لكل الرسائل التي قد تغير Match: أمر وارد، Tick، disconnect، انتهاء مهلة، teardown.
+- `MatchMailbox` هو **المنظم FIFO الخارجي الوحيد** لكل الرسائل التي قد تغير Match: أمر وارد، Tick، disconnect، انتهاء مهلة، teardown.
 - يبدأ consumer واحد فقط لكل mailbox؛ لا ينفذ callback الشبكة Core admission أو Domain mutation.
-- داخل consumer، ينفذ Host admission/revalidation ثم handler على نفس \`MatchExecutionGate\` الذي يستخدمه Tick. الـgate دفاع إضافي ضد أي مسار يتجاوز mailbox، وليس بديلاً عن mailbox.
-- لا تستدعِ \`TryAdmit\` من thread النقل. كل عمليات Core التي تقرأ/تغير Session/roster/sequence/queue state تنفذ من owner consumer.
-- إذا استُخدمت \`CommandAdmissionQueue\` الحالية، فهي staging داخلي لتسلسل/إعادة تحقق Core، وليست طابوراً مستقلاً لتأجيل التنفيذ: ينجز owner admission ثم dequeue/handler داخل نفس turn. لا يسمح بمنتجين مستقلين أو بترك أوامر Core pending بلا pump.
+- داخل consumer، ينفذ Host admission/revalidation ثم handler على نفس `MatchExecutionGate` الذي يستخدمه Tick. الـgate دفاع إضافي ضد أي مسار يتجاوز mailbox، وليس بديلاً عن mailbox.
+- لا تستدعِ `TryAdmit` من thread النقل. كل عمليات Core التي تقرأ/تغير Session/roster/sequence/queue state تنفذ من owner consumer.
+- إذا استُخدمت `CommandAdmissionQueue` الحالية، فهي staging داخلي لتسلسل/إعادة تحقق Core، وليست طابوراً مستقلاً لتأجيل التنفيذ: ينجز owner admission ثم dequeue/handler داخل نفس turn. لا يسمح بمنتجين مستقلين أو بترك أوامر Core pending بلا pump.
 - يجب أن تبقى حدود mailbox وCore queue وglobal pending-command budget متسقة. امتلاء أي حد يرجع backpressure صريحاً؛ لا يسقط الأمر بصمت ولا يستهلك sequence قبل نجاح admission.
-- \`Conflict\` من gate أثناء عمل consumer يعني خرق single-writer invariant أو وجود مسار bypass؛ يسجل كخلل داخلي fail-closed ولا يعالج بإعادة محاولة عشوائية.
+- `Conflict` من gate أثناء عمل consumer يعني خرق single-writer invariant أو وجود مسار bypass؛ يسجل كخلل داخلي fail-closed ولا يعالج بإعادة محاولة عشوائية.
 
 ### 11.4 ingress والمصادقة
 
 1. Transport يفرض frame-size limit ويصدر ConnectionId خادمياً فريداً، ثم يمرر نسخة immutable من frame.
 2. Host يربط ConnectionId بجلسة Pending ضمن السعات المحددة؛ لا يقبل ConnectionId أو MatchId أو ActorId من payload.
-3. Credential validation تنفذ في Host/Identity Adapter مستقبلي؛ Core \`TryAuthenticate\` لا يتحقق من credentials، بل يثق في ActorId الذي يمرره Host.
+3. Credential validation تنفذ في Host/Identity Adapter مستقبلي؛ Core `TryAuthenticate` لا يتحقق من credentials، بل يثق في ActorId الذي يمرره Host.
 4. بعد نجاح التحقق فقط، يربط Host SessionId بـActorId، ثم يحل ActorId إلى Domain Player Guid عبر D2 registry.
 5. يحدد Host MatchId من binding خادمي موثوق. لا يختار العميل المباراة ولا اللاعب المصدر.
 6. Frame callback ينسخ/يوجه الرسالة إلى mailbox؛ فك serialization وحدود decoded payload تتم قبل إنشاء command DTO وبميزانية CPU/bytes محدودة.
@@ -211,28 +211,28 @@ flowchart LR
 
 هذه فجوة تصميمية يجب حلها قبل توصيل gameplay authorization:
 
-- Domain \`Player\` يملك Vitality وPlayerState الفعليين لقواعد اللعبة.
-- Core \`VitalityAccount\` يملك نموذجاً منفصلاً من \`uint\` و\`PlayerLifecycleState\`.
-- \`MatchPlayerRegistry\` الحالي يخزن \`IVitalityAccount\`، ومسارا admission/authorization يستخدمان حالة الحساب للتحقق من العضوية/Alive.
-- لا يوجد عقد تحويل معتمد بين Domain \`double\` وCore \`uint\` أو بين Lifecycle enums؛ إنشاء Core VitalityAccount مرآةً لكل Domain Player قد يصنع حالتي حقيقة تتباعدان.
+- Domain `Player` يملك Vitality وPlayerState الفعليين لقواعد اللعبة.
+- Core `VitalityAccount` يملك نموذجاً منفصلاً من `uint` و`PlayerLifecycleState`.
+- `MatchPlayerRegistry` الحالي يخزن `IVitalityAccount`، ومسارا admission/authorization يستخدمان حالة الحساب للتحقق من العضوية/Alive.
+- لا يوجد عقد تحويل معتمد بين Domain `double` وCore `uint` أو بين Lifecycle enums؛ إنشاء Core VitalityAccount مرآةً لكل Domain Player قد يصنع حالتي حقيقة تتباعدان.
 
-**التوصية المعمارية المقترحة:** إبقاء Domain Match المصدر الوحيد لحالة Gameplay، وفصل عضوية Actor في Core عن Vitality/Lifecycle. يلزم تصميم contract عضوية مستقل (مثلاً \`IMatchActorMembership\` لا يعيد \`IVitalityAccount\`)؛ وتبقى قرارات Alive/Spirit/Eliminated داخل Host policy تقرأ Domain Player بعد حل الهوية، تحت نفس owner/gate. لا تنفذ هذا الفصل أو تغير Core API قبل ADR/موافقة مالك ومراجعة توافق.
+**التوصية المعمارية المقترحة:** إبقاء Domain Match المصدر الوحيد لحالة Gameplay، وفصل عضوية Actor في Core عن Vitality/Lifecycle. يلزم تصميم contract عضوية مستقل (مثلاً `IMatchActorMembership` لا يعيد `IVitalityAccount`)؛ وتبقى قرارات Alive/Spirit/Eliminated داخل Host policy تقرأ Domain Player بعد حل الهوية، تحت نفس owner/gate. لا تنفذ هذا الفصل أو تغير Core API قبل ADR/موافقة مالك ومراجعة توافق.
 
 ### 11.6 عقد الزمن
 
 - Host وحده يقرأ monotonic clock؛ لا wall-clock ولا client timestamp لتقدم المحاكاة.
-- \`IMatchClock.NowSeconds\` هو الزمن الذي يراه Domain. لا تفترض أن \`ServerTick\` في Core يساوي ثانية أو يطابقه واحداً لواحد.
-- Tick رسالة داخل mailbox، لا callback مباشر إلى \`Match.Tick\`.
+- `IMatchClock.NowSeconds` هو الزمن الذي يراه Domain. لا تفترض أن `ServerTick` في Core يساوي ثانية أو يطابقه واحداً لواحد.
+- Tick رسالة داخل mailbox، لا callback مباشر إلى `Match.Tick`.
 - يحدد D-06 لاحقاً tick cadence وmaximum delta وcatch-up/backlog policy. حتى ذلك الحين لا تضف skip/replay/catch-up جديداً ولا تعتبر Tick كبيراً مكافئاً لسلسلة Ticks صغيرة.
 - اختبار Host يستخدم ManualClock وتقدمات زمنية صريحة قابلة للتكرار.
 
 ### 11.7 commit والذرية وState Revision
 
-\`MatchExecutionGate\` يمنع التداخل لكنه **لا يوفر rollback**. لذلك يلتزم التنفيذ المرحلي بما يلي:
+`MatchExecutionGate` يمنع التداخل لكنه **لا يوفر rollback**. لذلك يلتزم التنفيذ المرحلي بما يلي:
 
 1. Decode/validate/authenticate قبل لمس Domain.
 2. إعادة التحقق من session/match/membership/phase داخل owner turn وقبل mutation.
-3. رفض الطلب قبل mutation. مسار \`TryTransferWithoutRejectionEvents\` يثبت هذا النمط للتحويل فقط؛ لا يعمم على بقية العمليات.
+3. رفض الطلب قبل mutation. مسار `TryTransferWithoutRejectionEvents` يثبت هذا النمط للتحويل فقط؛ لا يعمم على بقية العمليات.
 4. لا يعلن Host نجاحاً ولا ينشر event خارجيّاً قبل عودة Domain operation بنتيجة نجاح.
 5. بعد نجاح mutation فقط، يزيد Host revision محلياً مرة واحدة وينشئ immutable result/projection. تعريف revision لا يحل مشكلة exception بعد mutation ولا يساوي EventSequenceId.
 6. إذا رمى handler استثناء بعد بدء mutation، لا يدعي Host rollback. يدخل match runtime حالة Faulted، يوقف الأوامر الجديدة، يحفظ التشخيص الداخلي، ولا ينشر نجاحاً. يلزم قرار/تصميم إضافي لاستعادة المباراة أو إسقاطها.
@@ -249,12 +249,12 @@ flowchart LR
 
 | المكوّن | موقعه الحالي | الحالة | مسؤولية التكامل التالية |
 |---|---|---|---|
-| Domain aggregate | \`src/CostOfStaying.Domain\` | IMPLEMENTED | يبقى gameplay authority؛ يلزم encapsulation وsafe operation contracts |
-| Core composition/gate | \`src/CostOfStaying.Core\` | IMPLEMENTED | نفس gate لكل Tick/handler؛ لا rollback |
-| Identity mapping | \`src/CostOfStaying.Host/IdentityMappingRegistry.cs\` | IMPLEMENTED / D2 APPROVED | أضف session→actor binding موثوقاً |
-| Host match owner | \`src/CostOfStaying.Host\` | NOT IMPLEMENTED | MatchRuntime lifecycle + private aggregate ownership |
-| Server mailbox | \`src/CostOfStaying.Server.Runtime\` | IMPLEMENTED PRIMITIVE | وصله بمالك المباراة؛ لا duplicate owner/registry |
-| Transport adapter | \`ITransportAdapter\` | CONTRACT ONLY | provider spike وadapter contract tests |
+| Domain aggregate | `src/CostOfStaying.Domain` | IMPLEMENTED | يبقى gameplay authority؛ يلزم encapsulation وsafe operation contracts |
+| Core composition/gate | `src/CostOfStaying.Core` | IMPLEMENTED | نفس gate لكل Tick/handler؛ لا rollback |
+| Identity mapping | `src/CostOfStaying.Host/IdentityMappingRegistry.cs` | IMPLEMENTED / D2 APPROVED | أضف session→actor binding موثوقاً |
+| Host match owner | `src/CostOfStaying.Host` | NOT IMPLEMENTED | MatchRuntime lifecycle + private aggregate ownership |
+| Server mailbox | `src/CostOfStaying.Server.Runtime` | IMPLEMENTED PRIMITIVE | وصله بمالك المباراة؛ لا duplicate owner/registry |
+| Transport adapter | `ITransportAdapter` | CONTRACT ONLY | provider spike وadapter contract tests |
 | Credential provider | لا يوجد | NOT IMPLEMENTED | D5b/قرار أمن وخصوصية |
 | Gameplay handlers | لا يوجد معتمد | BLOCKED BY F-001 | موافقة catalog ثم typed handlers |
 | Session→Actor binding | لا يوجد | NOT IMPLEMENTED | Host-owned mapping بعد credential validation |
