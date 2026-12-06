@@ -55,13 +55,13 @@ namespace CostOfStaying.Core.Tests
         {
             var service = CreateService(
                 out SessionRegistry sessions,
-                out IMatchPlayerRegistry players,
+                out IMatchMembershipRegistry members,
                 out CommandAdmissionQueue<MutablePayload> queue,
                 out _,
                 out DelegateValidator validator,
                 payload => payload.IsValid ? Result.Success() : Result.Failure(CoreErrorCode.InvalidArgument));
             SessionLifecycle session = RegisterAuthenticated(sessions, new SessionId(10), new ActorId(7));
-            players.Register(new VitalityAccount(new MatchId(5), new ActorId(7)));
+            members.Register(new ActorId(7));
             var payload = new MutablePayload { IsValid = false };
             var envelope = CreateEnvelope(session.SessionId, 1, payload);
 
@@ -80,13 +80,13 @@ namespace CostOfStaying.Core.Tests
         {
             var service = CreateService(
                 out SessionRegistry sessions,
-                out IMatchPlayerRegistry players,
+                out IMatchMembershipRegistry members,
                 out CommandAdmissionQueue<MutablePayload> queue,
                 out _,
                 out _,
                 _ => default);
             SessionLifecycle session = RegisterAuthenticated(sessions, new SessionId(10), new ActorId(7));
-            players.Register(new VitalityAccount(new MatchId(5), new ActorId(7)));
+            members.Register(new ActorId(7));
 
             Assert.That(service.TryAdmit(CreateEnvelope(session.SessionId, 1, new MutablePayload { IsValid = true })).ErrorCode,
                 Is.EqualTo(CoreErrorCode.InvalidState));
@@ -99,7 +99,7 @@ namespace CostOfStaying.Core.Tests
             bool throwException = true;
             var service = CreateService(
                 out SessionRegistry sessions,
-                out IMatchPlayerRegistry players,
+                out IMatchMembershipRegistry members,
                 out CommandAdmissionQueue<MutablePayload> queue,
                 out _,
                 out _,
@@ -110,7 +110,7 @@ namespace CostOfStaying.Core.Tests
                     return Result.Success();
                 });
             SessionLifecycle session = RegisterAuthenticated(sessions, new SessionId(10), new ActorId(7));
-            players.Register(new VitalityAccount(new MatchId(5), new ActorId(7)));
+            members.Register(new ActorId(7));
             var envelope = CreateEnvelope(session.SessionId, 1, new MutablePayload { IsValid = true });
 
             Assert.That(service.TryAdmit(envelope).ErrorCode, Is.EqualTo(CoreErrorCode.Unavailable));
@@ -126,13 +126,13 @@ namespace CostOfStaying.Core.Tests
         {
             var service = CreateService(
                 out SessionRegistry sessions,
-                out IMatchPlayerRegistry players,
+                out IMatchMembershipRegistry members,
                 out CommandAdmissionQueue<MutablePayload> queue,
                 out _,
                 out DelegateValidator validator,
                 payload => payload.IsValid ? Result.Success() : Result.Failure(CoreErrorCode.InvalidArgument));
             SessionLifecycle session = RegisterAuthenticated(sessions, new SessionId(10), new ActorId(7));
-            players.Register(new VitalityAccount(new MatchId(5), new ActorId(7)));
+            members.Register(new ActorId(7));
             var payload = new MutablePayload { IsValid = true };
             Assert.That(service.TryAdmit(CreateEnvelope(session.SessionId, 1, payload)).IsSuccess, Is.True);
             Assert.That(queue.PendingCount, Is.EqualTo(1));
@@ -149,13 +149,13 @@ namespace CostOfStaying.Core.Tests
         {
             var service = CreateService(
                 out SessionRegistry sessions,
-                out IMatchPlayerRegistry players,
+                out IMatchMembershipRegistry members,
                 out CommandAdmissionQueue<MutablePayload> queue,
                 out _,
                 out _,
                 payload => payload.IsValid ? Result.Success() : Result.Failure(CoreErrorCode.InvalidArgument));
             SessionLifecycle session = RegisterAuthenticated(sessions, new SessionId(10), new ActorId(7));
-            players.Register(new VitalityAccount(new MatchId(5), new ActorId(7)));
+            members.Register(new ActorId(7));
             var payload = new MutablePayload { IsValid = true };
             Assert.That(service.TryAdmit(CreateEnvelope(session.SessionId, 1, payload)).IsSuccess, Is.True);
 
@@ -173,7 +173,7 @@ namespace CostOfStaying.Core.Tests
             int validatorCalls = 0;
             var service = CreateService(
                 out SessionRegistry sessions,
-                out IMatchPlayerRegistry players,
+                out IMatchMembershipRegistry members,
                 out CommandAdmissionQueue<MutablePayload> queue,
                 out _,
                 out _,
@@ -185,7 +185,7 @@ namespace CostOfStaying.Core.Tests
                     return Result.Success();
                 });
             SessionLifecycle session = RegisterAuthenticated(sessions, new SessionId(10), new ActorId(7));
-            players.Register(new VitalityAccount(new MatchId(5), new ActorId(7)));
+            members.Register(new ActorId(7));
             var envelope = CreateEnvelope(session.SessionId, 1, new MutablePayload { IsValid = true });
 
             Assert.That(service.TryAdmit(envelope).IsSuccess, Is.True);
@@ -203,7 +203,7 @@ namespace CostOfStaying.Core.Tests
 
         private static IMatchCommandPayloadValidationService<MutablePayload> CreateService(
             out SessionRegistry sessions,
-            out IMatchPlayerRegistry players,
+            out IMatchMembershipRegistry members,
             out CommandAdmissionQueue<MutablePayload> queue,
             out IMatchLifecycle match,
             out DelegateValidator validator,
@@ -211,11 +211,10 @@ namespace CostOfStaying.Core.Tests
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(5));
             sessions = composition.CreateSessionRegistry(8);
-            match = composition.CreateMatchLifecycle(composition.MatchId);
-            players = composition.CreateMatchPlayerRegistry(composition.MatchId, 8);
+            members = composition.CreateMatchPlayerRegistry(composition.MatchId, 8);
             queue = composition.CreateCommandAdmissionQueue<MutablePayload>(8, 8, 8);
             IMatchCommandAuthorizationService<MutablePayload> authorization =
-                composition.CreateMatchCommandAuthorizationService(sessions, match, players, queue, new AllowAllPolicy());
+                composition.CreateMatchCommandAuthorizationService(sessions, members, queue, new AllowAllPolicy());
             validator = new DelegateValidator(validate);
             return composition.CreateMatchCommandPayloadValidationService(authorization, validator);
         }
