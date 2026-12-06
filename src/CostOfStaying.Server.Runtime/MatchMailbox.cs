@@ -175,6 +175,8 @@ namespace CostOfStaying.Server.Runtime
                         catch (Exception)
                         {
                             // Continue draining so one faulty notification cannot leak later leases.
+                            System.Diagnostics.Trace.TraceError(
+                                "A match mailbox abandonment callback failed while draining pending work.");
                         }
                     }
                 }
