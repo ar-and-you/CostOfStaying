@@ -88,8 +88,8 @@ namespace CostOfStaying.Core
         }
 
         /// <summary>
-        /// Creates session-only admission for non-gameplay messages. Commands marked as
-        /// gameplay-sensitive must use the explicit match authorization pipeline instead.
+        /// Creates session-only admission for non-gameplay messages. Gameplay-sensitive
+        /// commands require the explicit technical ingress pipeline and a later Domain decision.
         /// </summary>
         public ICommandAdmissionService<TCommand> CreateCommandAdmissionService<TCommand>(
             ISessionRegistry sessions,
@@ -104,8 +104,9 @@ namespace CostOfStaying.Core
         }
 
         /// <summary>
-        /// Creates membership-only admission for non-gameplay messages. Gameplay-sensitive
-        /// commands require an explicit IMatchCommandAuthorizationPolicy.
+        /// Creates identity-only membership admission for non-gameplay messages.
+        /// Gameplay-sensitive commands require explicit technical ingress checks, then
+        /// final eligibility validation and mutation inside the Host's Domain boundary.
         /// </summary>
         public IMatchCommandAdmissionService<TCommand> CreateMatchCommandAdmissionService<TCommand>(
             ISessionRegistry sessions,
@@ -126,6 +127,11 @@ namespace CostOfStaying.Core
             return service;
         }
 
+        /// <summary>
+        /// Creates a technical ingress gate for commands which need an explicit policy.
+        /// The policy cannot make gameplay decisions; Host/Domain must revalidate and mutate
+        /// gameplay state in one serialized operation before applying any effects.
+        /// </summary>
         public IMatchCommandAuthorizationService<TCommand> CreateMatchCommandAuthorizationService<TCommand>(
             ISessionRegistry sessions,
             IMatchMembershipRegistry members,
@@ -285,7 +291,7 @@ namespace CostOfStaying.Core
             if (typeof(IGameplaySensitiveCommand).IsAssignableFrom(typeof(TCommand)))
             {
                 throw new InvalidOperationException(
-                    "Gameplay-sensitive commands require an explicit match authorization policy.");
+                    "Gameplay-sensitive commands require explicit technical ingress checks and final Domain authorization.");
             }
         }
 
