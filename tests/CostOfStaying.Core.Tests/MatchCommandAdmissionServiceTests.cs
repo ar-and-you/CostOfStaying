@@ -237,6 +237,31 @@ namespace CostOfStaying.Core.Tests
                 new[] { _member };
         }
 
+        [Test]
+        public void TryAdmit_UsesIdentityOnlyMembershipWithoutVitalityAccount()
+        {
+            CoreComposition composition = CoreComposition.Create(new MatchId(51));
+            SessionRegistry sessions = composition.CreateSessionRegistry(4);
+            IMatchMembershipRegistry members =
+                composition.CreateMatchPlayerRegistry(composition.MatchId, 4);
+            CommandAdmissionQueue<string> queue =
+                composition.CreateCommandAdmissionQueue<string>(8, 4, 4);
+            IMatchCommandAdmissionService<string> service =
+                composition.CreateMatchCommandAdmissionService(sessions, members, queue);
+
+            var actorId = new ActorId(510);
+            SessionLifecycle session = RegisterAuthenticated(sessions, new SessionId(510), actorId);
+            Assert.That(members.Register(actorId).IsSuccess, Is.True);
+
+            Result admitted = service.TryAdmit(CreateEnvelope(session.SessionId, 1, "identity-only"));
+            Assert.That(admitted.IsSuccess, Is.True);
+
+            Result<AuthenticatedCommand<string>> taken = service.TryTakeNext();
+            Assert.That(taken.IsSuccess, Is.True);
+            Assert.That(taken.Value.ActorId, Is.EqualTo(actorId));
+            Assert.That(members.Count, Is.EqualTo(1));
+        }
+
         private static IMatchCommandAdmissionService<string> CreateService(
             out SessionRegistry sessions,
             out IMatchPlayerRegistry players,
