@@ -88,6 +88,29 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
+        public void TryExecute_NotifiesDiagnosticsAfterReleasingGuardAndIsolatesSubscriberFailures()
+        {
+            MatchExecutionGate gate = CoreComposition.Create(new MatchId(56)).CreateMatchExecutionGate();
+            var expected = new InvalidOperationException("injected");
+            Exception? observed = null;
+            Result diagnosticsReentry = Result.Failure(CoreErrorCode.Unavailable);
+
+            gate.ExecutionFaulted += _ => throw new InvalidOperationException("diagnostics failure");
+            gate.ExecutionFaulted += exception =>
+            {
+                observed = exception;
+                diagnosticsReentry = gate.TryExecute(() => { });
+            };
+
+            Result failed = gate.TryExecute(() => throw expected);
+
+            Assert.That(failed.ErrorCode, Is.EqualTo(CoreErrorCode.Unavailable));
+            Assert.That(observed, Is.SameAs(expected));
+            Assert.That(diagnosticsReentry.IsSuccess, Is.True);
+            Assert.That(gate.TryExecute(() => { }).IsSuccess, Is.True);
+        }
+
+        [Test]
         public void TryTakeNextAndExecute_DequeuesAndRunsHandlerInsideWriterGuard()
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(50));
