@@ -168,13 +168,12 @@ namespace CostOfStaying.Core.Tests
             CoreComposition composition = CoreComposition.Create(new MatchId(8));
             var firstSessions = composition.CreateSessionRegistry(4);
             var secondSessions = composition.CreateSessionRegistry(4);
-            var players = composition.CreateMatchPlayerRegistry(composition.MatchId, 4);
-            IMatchLifecycle match = composition.CreateMatchLifecycle(composition.MatchId);
+            IMatchMembershipRegistry members = composition.CreateMatchPlayerRegistry(composition.MatchId, 4);
             var queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 4);
 
             Assert.Throws<System.ArgumentNullException>(() =>
                 composition.CreateMatchCommandAuthorizationService(
-                    firstSessions, match, players, queue, null!));
+                    firstSessions, members, queue, null!));
 
             Assert.DoesNotThrow(() =>
                 composition.CreateCommandAdmissionService(secondSessions, queue));
@@ -200,7 +199,7 @@ namespace CostOfStaying.Core.Tests
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(10));
             var sessions = composition.CreateSessionRegistry(4);
-            var players = composition.CreateMatchPlayerRegistry(composition.MatchId, 4);
+            IMatchMembershipRegistry members = composition.CreateMatchPlayerRegistry(composition.MatchId, 4);
             var matchQueue = composition.CreateCommandAdmissionQueue<string>(8, 1, 4);
             var cleanupQueue = composition.CreateCommandAdmissionQueue<int>(8, 1, 4);
             composition.CreateMatchCommandAdmissionService(sessions, players, matchQueue);
@@ -228,12 +227,11 @@ namespace CostOfStaying.Core.Tests
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(11));
             var sessions = composition.CreateSessionRegistry(4);
-            var players = composition.CreateMatchPlayerRegistry(composition.MatchId, 4);
-            IMatchLifecycle match = composition.CreateMatchLifecycle(composition.MatchId);
+            IMatchMembershipRegistry members = composition.CreateMatchPlayerRegistry(composition.MatchId, 4);
             var authorizedQueue = composition.CreateCommandAdmissionQueue<string>(8, 1, 4);
             var cleanupQueue = composition.CreateCommandAdmissionQueue<int>(8, 1, 4);
             composition.CreateMatchCommandAuthorizationService(
-                sessions, match, players, authorizedQueue, new AllowAllPolicy<string>());
+                sessions, members, authorizedQueue, new AllowAllPolicy<string>());
             composition.CreateCommandAdmissionService(sessions, cleanupQueue);
             var first = new SessionLifecycle(new SessionId(40));
             Assert.That(sessions.Register(first).IsSuccess, Is.True);
