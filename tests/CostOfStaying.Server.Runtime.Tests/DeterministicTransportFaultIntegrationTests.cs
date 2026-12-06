@@ -21,7 +21,7 @@ namespace CostOfStaying.Server.Runtime.Tests
 
             var actorId = new ActorId(80);
             IVitalityAccount player = composition.CreateVitalityAccount(actorId);
-            Assert.That(players.Register(player).IsSuccess, Is.True);
+            Assert.That(players.RegisterLegacyAccount(player).IsSuccess, Is.True);
 
             ISessionLifecycle session = composition.CreateSessionLifecycle(new SessionId(80));
             Assert.That(sessions.Register(session).IsSuccess, Is.True);
@@ -61,7 +61,7 @@ namespace CostOfStaying.Server.Runtime.Tests
                 composition.CreateMatchCommandAdmissionService(sessions, players, queue);
 
             var actorId = new ActorId(82);
-            Assert.That(players.Register(composition.CreateVitalityAccount(actorId)).IsSuccess, Is.True);
+            Assert.That(players.RegisterLegacyAccount(composition.CreateVitalityAccount(actorId)).IsSuccess, Is.True);
             ISessionLifecycle session = composition.CreateSessionLifecycle(new SessionId(82));
             Assert.That(sessions.Register(session).IsSuccess, Is.True);
             Assert.That(session.TryAuthenticate(actorId).IsSuccess, Is.True);
@@ -116,7 +116,7 @@ namespace CostOfStaying.Server.Runtime.Tests
                 composition.CreateMatchCommandAdmissionService(sessions, players, queue);
 
             var actorId = new ActorId(81);
-            Assert.That(players.Register(composition.CreateVitalityAccount(actorId)).IsSuccess, Is.True);
+            Assert.That(players.RegisterLegacyAccount(composition.CreateVitalityAccount(actorId)).IsSuccess, Is.True);
 
             ISessionLifecycle session = composition.CreateSessionLifecycle(new SessionId(81));
             Assert.That(sessions.Register(session).IsSuccess, Is.True);
