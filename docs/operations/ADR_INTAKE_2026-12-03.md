@@ -14,7 +14,7 @@
 | `docs/adr/ADR-102_ADR_NUMBERING_AND_ARCHIVE_CONFLICTS.md` | ADR | PROPOSED | مخطط ترقيم حي `101+` وسجل تعارضات الأرشيف (`ADR-005` المكرر، فجوة `ADR-024`، حالات `APPROVED` الأرشيفية، `ADR-028`) |
 | `docs/adr/ADR-103_BRANCH_AND_PR_POLICY.md` | ADR | PROPOSED (يسجل قراراً نافذاً) | يوثق `GOV-02` (فروع + PR + `main` محمي) بصيغة ADR ويعرّف معنى `VERIFIED` |
 | `docs/adr/README.md` | تعديل | — | جدول سجلات الاستقبال الحية |
-| `docs/README.md` | بلا تعديل | — | الوصول إلى السجلات يتحقق عبر `docs/adr/README.md` المرتبط أصلاً من الفهرس |
+| `docs/README.md` | تعديل | — | إضافة مداخل Host Runtime وTrusted Match Host Blueprint، وتصحيح وصف حالة حماية `main` وفق فحص GitHub API بتاريخ 2026-12-06 |
 
 لا حذف ولا إعادة تسمية ولا تعديل لأي ملف أرشيفي أو تاريخي.
 
