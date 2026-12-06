@@ -94,7 +94,6 @@ The roster snapshot path no longer reads Core gameplay mirrors: `MatchRosterSnap
 
 These changes remain in a Draft PR and are not on main. This note does not claim external human sign-off or production readiness.
 
-
 ## Community and specialist-forum cross-check
 
 These discussions were reviewed as field experience, not as normative design authority:
