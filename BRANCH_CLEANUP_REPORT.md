@@ -1,6 +1,6 @@
 # BRANCH_CLEANUP_REPORT — تقرير تنظيف الفروع
 
-> **الحالة:** `VERIFIED` (لقطة حية من GitHub API)
+> **الحالة:** `VERIFIED` (لقطة حية من GitHub API قبل الحذف وبعده)
 > **التاريخ:** 2026-12-06
 > **خط الأساس:** `main` = `c804c979fa1a19a22e74a632fe6b7ad230bf6b1d` (merge commit الخاص بـPR #83)
 > **النطاق:** المراجع البعيدة على `origin` فقط. لا يوجد وصول إلى نسخة المالك المحلية.
@@ -15,9 +15,9 @@
 | فروع بعيدة قبل هذه الجولة | 4 (+ `main`) |
 | حُذفت في هذه الجولة بعد التحقق والتوثيق | 3 |
 | بقيت لأن عليها PR مفتوحاً (ممنوع الحذف) | 1 |
-| مراجع بعيدة بعد الجولة | 1 (+ `main`) |
+| مراجع بعيدة بعد الحذف | 2 (+ `main`): الفرع المحفوظ + فرع هذا التقرير |
 
-لا يوجد أي tag في المستودع، ولم يُنشأ أي tag في هذه الجولة.
+بعد دمج هذا التقرير يحذف GitHub فرع التقرير تلقائياً، فيبقى `origin/main` و`origin/security/isolated-dependency-publisher` فقط. لا يوجد أي tag في المستودع، ولم يُنشأ أي tag في هذه الجولة.
 
 ## 2. المنهجية والقاعدة الذهبية
 
@@ -61,13 +61,15 @@ git push origin <tip-SHA>:refs/heads/<branch-name>
 
 `security/isolated-dependency-publisher` — عليه **PR #62 مفتوح** (غير Draft)، وحالته في وصفه `Do not merge yet`: 25 ملاحظة Codacy غير مُفرَّزة واختبارات `workflow_dispatch` اليدوية لم تُنفَّذ. القاعدة الصارمة تمنع حذف فرع عليه PR مفتوح، فبقي كما هو.
 
-## 6. سجل الحذف
+## 6. سجل الحذف — منفَّذ
+
+كل حذف نُفِّذ عبر GitHub API على فرع واحد لكل نداء، ثم تحقق مباشر بأن المرجع صار `404`.
 
 | # | الفرع | tip SHA المسجَّل | النتيجة |
 |---|---|---|---|
-| 1 | `docs/refresh-branch-audit-after-76-77` | `53a7816d5037370f8a0ee3968530aec5a593371f` | يُنفَّذ ويُسجَّل هنا |
-| 2 | `fix/match-execution-fault-observer-main` | `a605f404705490e2f464d2df555ea7982b97c8c3` | يُنفَّذ ويُسجَّل هنا |
-| 3 | `fix/match-execution-gate-fault-observer` | `36e4ca259be9f3cf4ea1041101d6f66112308b60` | يُنفَّذ ويُسجَّل هنا |
+| 1 | `docs/refresh-branch-audit-after-76-77` | `53a7816d5037370f8a0ee3968530aec5a593371f` | ✅ حُذف — `GET refs/heads/...` = 404 |
+| 2 | `fix/match-execution-fault-observer-main` | `a605f404705490e2f464d2df555ea7982b97c8c3` | ✅ حُذف — `GET refs/heads/...` = 404 |
+| 3 | `fix/match-execution-gate-fault-observer` | `36e4ca259be9f3cf4ea1041101d6f66112308b60` | ✅ حذف — `GET refs/heads/...` = 404 |
 
 قبل الحذف:
 
@@ -79,6 +81,14 @@ git branch -r | grep -v HEAD
 # origin/fix/match-execution-gate-fault-observer
 # origin/main
 # origin/security/isolated-dependency-publisher
+```
+
+بعد الحذف (جرد GitHub API):
+
+```
+docs/branch-cleanup-report-2026-12-06   ← فرع هذا التقرير، يُحذف تلقائياً عند الدمج
+main
+security/isolated-dependency-publisher
 ```
 
 ## 7. الحالة مقابل Definition of Done
@@ -96,5 +106,6 @@ git branch -r | grep -v HEAD
 
 - لم يُنفَّذ أي `git push origin --delete` جماعي؛ الحذف تم عبر GitHub API فرعاً واحداً لكل نداء، بعد التحقق من الحالة، ثم أُعيد جرد المراجع للتأكد.
 - لم يُعدَّل أي إعداد مستودع، ولم يُنشأ أو يُحذف أي tag، ولم تُعَد كتابة أي تاريخ.
+- **ملاحظة على `BRANCH_AUDIT.md`:** القسم 0.2 فيه خرج بأنه «لا حذف فروع يدوياً … في هذه الجولة» بتاريخ 2026-12-06. هذا التقرير يُلغي ذلك القيد للفروع الثلاثة المذكورة فقط، بعد إثبات الاستبدال الموثق أعلاه؛ ويبقى الجرد التاريخي في الأقسام 1–9 صحيحاً كلقطة 2026-12-04.
 - التغيير وثائقي محض: لم يُلمس كود `src/` أو `tests/`، ولم تُشغَّل اختبارات .NET.
 - `bash tools/docs_audit.sh` يفحص `docs/` فقط؛ هذا الملف في الجذر فلا يؤثر على فهرس الوثائق، ومثل `BRANCH_AUDIT.md` لا يُشار إليه من `MANIFEST.json`/`SHA256SUMS.txt`.
