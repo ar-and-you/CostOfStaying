@@ -39,7 +39,7 @@ namespace CostOfStaying.Server.Runtime.Tests
                     sessions,
                     members,
                     queue,
-                    new MoveOnlyTechnicalPolicy());
+                    new BoundedPayloadTechnicalPolicy());
 
             var link = new DeterministicTransportLink(
                 new TransportImpairmentProfile(0, 0, 0, 0, 4, 16),
