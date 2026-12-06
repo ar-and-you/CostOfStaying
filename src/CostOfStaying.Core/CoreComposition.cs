@@ -74,17 +74,17 @@ namespace CostOfStaying.Core
         }
 
         public IMatchRosterSnapshotBuilder CreateMatchRosterSnapshotBuilder(
-            IMatchLifecycle match,
-            IMatchPlayerRegistry players)
+            IMatchMembershipRegistry membership,
+            IMatchGameplayProjection gameplay)
         {
-            if (match is null)
-                throw new ArgumentNullException(nameof(match));
-            if (players is null)
-                throw new ArgumentNullException(nameof(players));
+            if (membership is null)
+                throw new ArgumentNullException(nameof(membership));
+            if (gameplay is null)
+                throw new ArgumentNullException(nameof(gameplay));
 
-            EnsureMatchScope(match.MatchId);
-            EnsureMatchScope(players.MatchId);
-            return new MatchRosterSnapshotBuilder(match, players);
+            EnsureMatchScope(membership.MatchId);
+            EnsureMatchScope(gameplay.MatchId);
+            return new MatchRosterSnapshotBuilder(membership, gameplay);
         }
 
         /// <summary>
