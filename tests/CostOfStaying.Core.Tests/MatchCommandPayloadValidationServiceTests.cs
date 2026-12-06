@@ -57,7 +57,6 @@ namespace CostOfStaying.Core.Tests
                 out SessionRegistry sessions,
                 out IMatchMembershipRegistry members,
                 out CommandAdmissionQueue<MutablePayload> queue,
-                out _,
                 out DelegateValidator validator,
                 payload => payload.IsValid ? Result.Success() : Result.Failure(CoreErrorCode.InvalidArgument));
             SessionLifecycle session = RegisterAuthenticated(sessions, new SessionId(10), new ActorId(7));
@@ -128,7 +127,6 @@ namespace CostOfStaying.Core.Tests
                 out SessionRegistry sessions,
                 out IMatchMembershipRegistry members,
                 out CommandAdmissionQueue<MutablePayload> queue,
-                out _,
                 out DelegateValidator validator,
                 payload => payload.IsValid ? Result.Success() : Result.Failure(CoreErrorCode.InvalidArgument));
             SessionLifecycle session = RegisterAuthenticated(sessions, new SessionId(10), new ActorId(7));
@@ -205,7 +203,6 @@ namespace CostOfStaying.Core.Tests
             out SessionRegistry sessions,
             out IMatchMembershipRegistry members,
             out CommandAdmissionQueue<MutablePayload> queue,
-            out IMatchLifecycle match,
             out DelegateValidator validator,
             Func<MutablePayload, Result> validate)
         {
