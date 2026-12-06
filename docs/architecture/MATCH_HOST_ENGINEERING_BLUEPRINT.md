@@ -97,6 +97,7 @@ Outbound Dispatcher -> Transport
 | `Disposed` | تحرير الموارد بعد drain أو سياسة إغلاق فشل موثقة | لا |
 
 قواعد الانتقال:
+
 - إنشاء Match Host ذري من منظور directory: إما يظهر كاملاً في directory أو تُحرر الموارد التي حجزها.
 - لا يسجل Host match على أنه `Ready` قبل نجاح إنشاء mailbox وCore scope وDomain aggregate وربط Match identity.
 - `Draining` يوقف قبول الأعمال الجديدة ثم يصرف المقبول وفق سياسة معلنة.
@@ -154,6 +155,7 @@ Outbound Dispatcher -> Transport
 F-001 كتالوج أوامر Gameplay ما زال بانتظار موافقة مالك المنتج؛ لذلك لا تحدد هذه الوثيقة أسماء أوامر نهائية أو DTOs أو سياسات Gameplay جديدة.
 
 كل أمر مستقبلي يجب أن يحدد قبل التنفيذ:
+
 - نوع envelope ونسخة schema وحدود payload.
 - command ID / sequence scope وسياسة duplicate/retry.
 - session/actor/match binding requirements.
@@ -165,6 +167,7 @@ F-001 كتالوج أوامر Gameplay ما زال بانتظار موافقة �
 - timeout/cancellation semantics.
 
 شكل نتيجة محايد مقترح:
+
 - `Accepted`: قُبل تقنياً فقط؛ لا يعني أن Gameplay اكتمل.
 - `Rejected`: رفض موثق قبل أي Domain mutation.
 - `Committed`: Domain operation اكتملت وتوجد نتيجة نهائية.
@@ -242,6 +245,7 @@ F-001 كتالوج أوامر Gameplay ما زال بانتظار موافقة �
 ## 14. Observability والتشغيل
 
 المقاييس المقترحة ذات cardinality محدودة:
+
 - active matches/connections/sessions وpending auth age.
 - ingress accepted/rejected حسب reason code، frame size rejects، rate-limit events.
 - mailbox depth/full count/wait time، handler duration، tick duration/missed deadlines.
@@ -356,6 +360,7 @@ H7 benchmark -> D5b/D6 decisions
 ## 19. معايير الخروج من التصميم
 
 يمكن اعتبار التصميم الهندسي مغطى عندما:
+
 1. يكون مصدر الحقيقة وملكية كل نوع state محددين بلا ازدواجية.
 2. يكون ingress-to-commit sequence موثقاً، بما فيه auth/session/identity/queue/admission/handler/publish.
 3. تكون حالات failure/cleanup/retirement وresource ownership موثقة.

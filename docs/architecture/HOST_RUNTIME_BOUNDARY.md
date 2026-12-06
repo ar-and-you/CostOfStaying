@@ -86,6 +86,7 @@
 ## 6. ميزانية الموارد
 
 يجب أن تكون الحدود التالية قابلة للضبط ومحدودة ومتحققاً منها عند بدء التشغيل:
+
 - أقصى اتصالات وجلسات Pending/Authenticated إجمالاً.
 - أقصى جلسات لكل Match وأقصى Matches نشطة.
 - أقصى أوامر معلقة لكل mailbox وإجمالياً.
@@ -99,6 +100,7 @@
 ## 7. المقاييس والتشغيل
 
 يجب أن يسجل Host مقاييس قابلة للتجميع دون بيانات شخصية غير لازمة:
+
 - active connections/sessions/matches، pending auth count/age، auth failures/rate-limit rejects.
 - ingress accepted/rejected حسب السبب، frame-size rejects، queue depth/full count.
 - mailbox wait time، handler duration، tick duration وmissed deadlines.
@@ -151,7 +153,6 @@
 7. لا ترفع المشروع إلى Alpha قبل إغلاق D5/D6/D9 والخصوصية والأمن والاختبارات الشاملة.
 
 **الحالة النهائية:** توجد الآن Host identity mapping وCore single-writer gate وServer.Runtime mailbox/transport contracts كلبنات منفصلة؛ لم يكتمل بعد Domain-owning Match Host أو actor loop أو auth provider أو transport provider أو persistence أو ضمان no-half-applied-state.
-
 
 ## 11. التصميم الهندسي المستهدف لـMatch Host
 
