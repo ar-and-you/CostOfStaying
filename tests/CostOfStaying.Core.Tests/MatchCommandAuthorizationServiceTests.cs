@@ -1,6 +1,7 @@
 namespace CostOfStaying.Core.Tests
 {
     using System;
+    using System.Reflection;
     using CostOfStaying;
     using CostOfStaying.Core;
     using CostOfStaying.Core.Contracts;
@@ -28,6 +29,23 @@ namespace CostOfStaying.Core.Tests
                 LastContext = context;
                 return _evaluate(context);
             }
+        }
+
+        [Test]
+        public void AuthorizationContract_ExposesNoGameplayStateAndServiceHasNoVitalityOrLifecycleDependency()
+        {
+            Type contextType = typeof(MatchCommandAuthorizationContext<string>);
+            Assert.That(contextType.GetProperty("MatchPhase"), Is.Null);
+            Assert.That(contextType.GetProperty("PlayerState"), Is.Null);
+            Assert.That(contextType.GetProperty("Vitality"), Is.Null);
+
+            ConstructorInfo constructor = typeof(MatchCommandAuthorizationService<string>)
+                .GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic)[0];
+            ParameterInfo[] parameters = constructor.GetParameters();
+
+            Assert.That(Array.Exists(parameters, parameter => parameter.ParameterType == typeof(IMatchLifecycle)), Is.False);
+            Assert.That(Array.Exists(parameters, parameter => parameter.ParameterType == typeof(IMatchPlayerRegistry)), Is.False);
+            Assert.That(Array.Exists(parameters, parameter => parameter.ParameterType == typeof(IVitalityAccount)), Is.False);
         }
 
         [Test]
