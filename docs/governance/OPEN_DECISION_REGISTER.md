@@ -28,7 +28,7 @@
 |---|---|---|
 | D0 — توثيق مسارات الشبكة والخادم كتوجهات مقترحة | COMPLETE | ROADMAP يصف Unity/network/server كمسارات مستقبلية لا كتنفيذ قائم |
 | D1 — مصالحة واعتماد ADR catalogue | CLOSED_RECONCILED | اعتمد المالك قواعد المصالحة في `docs/adr/README.md`: إبقاء ADR-005 الأولى كأرشيف مستبدل، وإعادة ترقيم نسخة Core executable boundary فقط عند استيراد مستقبلي، وحجز ADR-024 كفجوة، وعدم استيراد أي ADR حالياً؛ الأرشيف محفوظ دون حذف. لا يعني الإغلاق قبول ADR أو مرشح. |
-| D2 — عقد Domain/Core وVitality/lifecycle | PARTIALLY_APPROVED / OPEN_REMAINDER | Option A لهوية Host-owned mapping معتمد في Issue #66 ويُنفذ في PR #70؛ time/tick وvitality/lifecycle وevents/sequence/replay وpersistence وDomain host composition ما زالت مفتوحة |
+| D2 — عقد Domain/Core وVitality/lifecycle | PARTIALLY_APPROVED / OPEN_REMAINDER | Option A لهوية Host-owned mapping معتمد في Issue #66؛ وأقرّ المالك في 2026-12-06 أن Domain.Match هو المصدر الوحيد لحالة اللعب (Vitality/Lifecycle)، وأن Core يقتصر على الجلسات والعضوية التقنية والتسلسل والقبول، وأن Host ينسق Match runtime. هذا قيد ملكية محدود موثق في ADR-101 المقترح وPR #87، وليس قبولاً كاملاً لـADR-101 أو إغلاقاً لـD2/D-07. time/tick والتحويلات وevents/sequence/replay وpersistence وتفاصيل composition ما زالت مفتوحة |
 | D3 — branch protection وسياسة الفروع | POLICY_DECIDED / SETTINGS_UNVERIFIED | GOV-02: المالك اعتمد فروع العمل وPRs في 2026-12-01 بعد رفض الدفع المباشر إلى main المحمي (3/3 checks). تفاصيل القاعدة وأسماء الفحوص غير مقروءة بسبب 403؛ لم تتغير إعدادات الحماية. |
 | D4 — قرارات المنتج D-R1..D-R7 | OPEN_OWNER_DECISION | جميع القرارات أدناه مفتوحة |
 | D5a — Unity editor/version | OPEN_TECHNICAL_SPIKE | لا Unity project أو prototype؛ لا اعتماد إصدار نهائي |
