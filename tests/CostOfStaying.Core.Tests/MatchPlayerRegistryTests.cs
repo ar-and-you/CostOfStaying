@@ -57,7 +57,7 @@ namespace CostOfStaying.Core.Tests
             var registry = new MatchPlayerRegistry(new MatchId(1), 1);
             var actorId = new ActorId(10);
 
-            Assert.That(registry.Register(default).ErrorCode, Is.EqualTo(CoreErrorCode.InvalidArgument));
+            Assert.That(registry.Register(default(ActorId)).ErrorCode, Is.EqualTo(CoreErrorCode.InvalidArgument));
             Assert.That(registry.Register(actorId).IsSuccess, Is.True);
             Assert.That(registry.Contains(actorId), Is.True);
             Assert.That(registry.Count, Is.EqualTo(1));
@@ -71,7 +71,7 @@ namespace CostOfStaying.Core.Tests
         public void Register_RejectsNullAccount()
         {
             var registry = new MatchPlayerRegistry(new MatchId(1), 4);
-            Assert.That(registry.Register(null!).ErrorCode, Is.EqualTo(CoreErrorCode.InvalidArgument));
+            Assert.That(registry.Register((CostOfStaying.Core.Contracts.IVitalityAccount)null!).ErrorCode, Is.EqualTo(CoreErrorCode.InvalidArgument));
             Assert.That(registry.Count, Is.Zero);
         }
 
