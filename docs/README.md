@@ -11,7 +11,7 @@
 - [ضبط الوثائق والفهرسة](governance/DOCUMENT_CONTROL.md)
 - [التحكم في التغيير والاعتماد](governance/CHANGE_CONTROL.md)
 - [سياسة Git والدمج](governance/GIT_AND_MERGE_POLICY.md)
-- [سياسة دورة حياة الفروع والحذف بعد الدمج](governance/BRANCH_LIFECYCLE_POLICY.md) — ACTIVE بعد دمج PR #61؛ إعداد الحذف التلقائي مفعّل، والتحقق من إلزام فحص الحالة في حماية `main` ما زال مطلوباً.
+- [سياسة دورة حياة الفروع والحذف بعد الدمج](governance/BRANCH_LIFECYCLE_POLICY.md) — ACTIVE بعد دمج PR #61؛ الحذف التلقائي مفعّل، لكن حماية `main` وفرض Required status checks غير مفعّلين وفق فحص GitHub API بتاريخ 2026-12-06؛ يلزم تدخل مسؤول المستودع.
 - [سجل قرارات سياسة Git: GOV-01 التاريخي وGOV-02 النافذ](governance/GIT_POLICY_RESOLUTION.md) — فروع عمل وPull Requests إلى `main` المحمي؛ GOV-01 محفوظ كسجل تاريخي مستبدل.
 - [حزمة تدقيق خط الأساس التاريخي Phase 0 وملحق الحالة الحالية](audit/baseline-summary.md) — 19 وثيقة (10 تقارير baseline و9 وثائق ضبط تنفيذ)؛ يتضمن الملخص فهرس الروابط وقرارات المعالجة.
 - [حالات العمل ومعايير الأدلة](governance/STATUS_AND_EVIDENCE.md)
@@ -55,8 +55,7 @@
 - [معمارية البيانات](architecture/DATA_ARCHITECTURE.md)
 - [معمارية الشبكة المقترحة](architecture/NETWORK_ARCHITECTURE.md)
 - [عقد حد تشغيل الخادم — خط أساس حي وتصميم تكامل مقترح](architecture/HOST_RUNTIME_BOUNDARY.md)
-- [التصميم الهندسي الشامل لـ Trusted Match Host](architecture/MATCH_HOST_ENGINEERING_BLUEPRINT.md) — يثبت مبدأ Domain كمصدر حقيقة لحالة اللعب، ويغطي ingress-to-commit، ownership، tick، failure/atomicity، snapshots، idempotency، security، tests، وخطة H0–H7؛ تصميم مقترح وليس ADR أو تنفيذًا.
- — يميز Host identity mapping وCore gate وServer.Runtime mailbox المدمجة عن Domain-owning Host والـactor loop والـauth/transport providers غير المنفذة؛ ويحدد شرائح H0–H7 وبوابات القرار.
+- [التصميم الهندسي الشامل لـ Trusted Match Host](architecture/MATCH_HOST_ENGINEERING_BLUEPRINT.md) — يميز Host identity mapping وCore gate وServer.Runtime mailbox المدمجة عن Domain-owning Host والـactor loop والـauth/transport providers غير المنفذة؛ ويغطي ingress-to-commit، ownership، tick، failure/atomicity، snapshots، idempotency، security، tests، وخطة H0–H7. التصميم مقترح وليس ADR أو تنفيذًا.
 - [الخلفية والاستضافة](architecture/BACKEND_AND_HOSTING.md)
 - [معمارية النشر](architecture/DEPLOYMENT_ARCHITECTURE.md)
 - [تخطيط المستودع — مسودة غير ملزمة](architecture/REPO_LAYOUT.md)
