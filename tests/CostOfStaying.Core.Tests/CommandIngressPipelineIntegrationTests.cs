@@ -16,20 +16,20 @@ namespace CostOfStaying.Core.Tests
             public Result Validate(string command)
             {
                 Calls++;
-                return command == "move"
+                return !string.IsNullOrEmpty(command) && command.Length <= 16
                     ? Result.Success()
                     : Result.Failure(CoreErrorCode.InvalidArgument);
             }
         }
 
-        private sealed class MoveOnlyTechnicalPolicy : IMatchCommandAuthorizationPolicy<string>
+        private sealed class BoundedPayloadTechnicalPolicy : IMatchCommandAuthorizationPolicy<string>
         {
             public int Calls { get; private set; }
 
             public Result Authorize(MatchCommandAuthorizationContext<string> context)
             {
                 Calls++;
-                return context.Command == "move"
+                return !string.IsNullOrEmpty(context.Command) && context.Command.Length <= 16
                     ? Result.Success()
                     : Result.Failure(CoreErrorCode.Unauthorized);
             }
@@ -44,7 +44,7 @@ namespace CostOfStaying.Core.Tests
                 out PayloadValidator validator,
                 out MoveOnlyTechnicalPolicy policy);
 
-            Result invalid = pipeline.TryAdmit(CreateEnvelope(session.SessionId, 1, "invalid"));
+            Result invalid = pipeline.TryAdmit(CreateEnvelope(session.SessionId, 1, "payload-exceeds-limit-000"));
 
             Assert.That(invalid.ErrorCode, Is.EqualTo(CoreErrorCode.InvalidArgument));
             Assert.That(validator.Calls, Is.EqualTo(1));
