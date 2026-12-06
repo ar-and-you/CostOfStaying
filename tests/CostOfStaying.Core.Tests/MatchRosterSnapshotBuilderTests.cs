@@ -58,9 +58,9 @@ namespace CostOfStaying.Core.Tests
             var eliminated = composition.CreateVitalityAccount(new ActorId(30), 100);
             eliminated.TryEliminate();
 
-            Assert.That(roster.Register(spirit).IsSuccess, Is.True);
-            Assert.That(roster.Register(alive).IsSuccess, Is.True);
-            Assert.That(roster.Register(eliminated).IsSuccess, Is.True);
+            Assert.That(roster.RegisterLegacyAccount(spirit).IsSuccess, Is.True);
+            Assert.That(roster.RegisterLegacyAccount(alive).IsSuccess, Is.True);
+            Assert.That(roster.RegisterLegacyAccount(eliminated).IsSuccess, Is.True);
 
             IMatchRosterSnapshotBuilder builder = composition.CreateMatchRosterSnapshotBuilder(match, roster);
             Result<MatchRosterSnapshot> result = builder.Build(new ServerTick(12), new StateRevision(9));
@@ -103,7 +103,7 @@ namespace CostOfStaying.Core.Tests
             CoreComposition composition = CoreComposition.Create(new MatchId(8));
             var match = composition.CreateMatchLifecycle(new MatchId(8));
             var roster = composition.CreateMatchPlayerRegistry(new MatchId(8), 2);
-            Assert.That(roster.Register(new InvalidVitalityAccount(match.MatchId, new ActorId(9))).IsSuccess, Is.True);
+            Assert.That(roster.RegisterLegacyAccount(new InvalidVitalityAccount(match.MatchId, new ActorId(9))).IsSuccess, Is.True);
             IMatchRosterSnapshotBuilder builder = composition.CreateMatchRosterSnapshotBuilder(match, roster);
 
             Result<MatchRosterSnapshot> result = builder.Build(new ServerTick(1), new StateRevision(1));
