@@ -29,6 +29,13 @@ namespace CostOfStaying.Core.Services
 
         public MatchId MatchId { get; }
 
+        /// <summary>
+        /// Raised after the writer guard has been released when a protected operation throws.
+        /// Subscribers should forward the exception to trusted diagnostics. Subscriber failures
+        /// are isolated from gate execution and cannot hold the match writer guard.
+        /// </summary>
+        public event Action<Exception>? ExecutionFaulted;
+
         /// <summary>Runs a host-owned operation such as Match.Tick under the match writer guard.</summary>
         public Result TryExecute(Action operation)
         {
@@ -37,19 +44,27 @@ namespace CostOfStaying.Core.Services
             if (Interlocked.CompareExchange(ref _isExecuting, 1, 0) != 0)
                 return Result.Failure(CoreErrorCode.Conflict);
 
+            Exception? executionException = null;
             try
             {
                 operation();
-                return Result.Success();
             }
-            catch (Exception)
+            catch (Exception exception)
             {
-                return Result.Failure(CoreErrorCode.Unavailable);
+                executionException = exception;
             }
             finally
             {
                 Volatile.Write(ref _isExecuting, 0);
             }
+
+            if (executionException is not null)
+            {
+                NotifyExecutionFault(executionException);
+                return Result.Failure(CoreErrorCode.Unavailable);
+            }
+
+            return Result.Success();
         }
 
         /// <summary>
@@ -117,6 +132,25 @@ namespace CostOfStaying.Core.Services
             });
 
             return execution.IsFailure ? execution : handlerResult;
+        }
+
+        private void NotifyExecutionFault(Exception exception)
+        {
+            Action<Exception>? handlers = ExecutionFaulted;
+            if (handlers is null)
+                return;
+
+            foreach (Delegate subscriber in handlers.GetInvocationList())
+            {
+                try
+                {
+                    ((Action<Exception>)subscriber)(exception);
+                }
+                catch (Exception)
+                {
+                    // A diagnostics subscriber must never change gameplay execution semantics.
+                }
+            }
         }
 
         private static void ThrowIfNull(object? value, string parameterName)
