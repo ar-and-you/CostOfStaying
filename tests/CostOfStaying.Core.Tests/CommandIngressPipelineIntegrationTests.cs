@@ -42,7 +42,7 @@ namespace CostOfStaying.Core.Tests
                 out SessionLifecycle session,
                 out CommandAdmissionQueue<string> queue,
                 out PayloadValidator validator,
-                out MoveOnlyTechnicalPolicy policy);
+                out BoundedPayloadTechnicalPolicy policy);
 
             Result invalid = pipeline.TryAdmit(CreateEnvelope(session.SessionId, 1, "payload-exceeds-limit-000"));
 
@@ -66,7 +66,7 @@ namespace CostOfStaying.Core.Tests
                 out SessionLifecycle session,
                 out CommandAdmissionQueue<string> queue,
                 out PayloadValidator validator,
-                out MoveOnlyTechnicalPolicy policy);
+                out BoundedPayloadTechnicalPolicy policy);
 
             Assert.That(pipeline.TryAdmit(CreateEnvelope(session.SessionId, 1, "move")).IsSuccess, Is.True);
             Assert.That(queue.PendingCount, Is.EqualTo(1));
@@ -91,7 +91,7 @@ namespace CostOfStaying.Core.Tests
                 out SessionLifecycle session,
                 out CommandAdmissionQueue<string> queue,
                 out PayloadValidator validator,
-                out MoveOnlyTechnicalPolicy policy,
+                out BoundedPayloadTechnicalPolicy policy,
                 out IMatchMembershipRegistry members);
 
             Assert.That(pipeline.TryAdmit(CreateEnvelope(session.SessionId, 1, "move")).IsSuccess, Is.True);
@@ -112,7 +112,7 @@ namespace CostOfStaying.Core.Tests
                 out SessionLifecycle session,
                 out CommandAdmissionQueue<string> queue,
                 out PayloadValidator validator,
-                out MoveOnlyTechnicalPolicy policy);
+                out BoundedPayloadTechnicalPolicy policy);
 
             Assert.That(pipeline.TryAdmit(CreateEnvelope(session.SessionId, 1, "move")).IsSuccess, Is.True);
             Assert.That(session.TryDisconnect().IsSuccess, Is.True);
@@ -129,7 +129,7 @@ namespace CostOfStaying.Core.Tests
             out SessionLifecycle session,
             out CommandAdmissionQueue<string> queue,
             out PayloadValidator validator,
-            out MoveOnlyTechnicalPolicy policy,
+            out BoundedPayloadTechnicalPolicy policy,
             out IMatchMembershipRegistry members)
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(9));
@@ -143,7 +143,7 @@ namespace CostOfStaying.Core.Tests
             Assert.That(session.TryAuthenticate(actorId).IsSuccess, Is.True);
 
             queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 4);
-            policy = new MoveOnlyTechnicalPolicy();
+            policy = new BoundedPayloadTechnicalPolicy();
             IMatchCommandAuthorizationService<string> authorization =
                 composition.CreateMatchCommandAuthorizationService(sessions, members, queue, policy);
             validator = new PayloadValidator();
@@ -155,7 +155,7 @@ namespace CostOfStaying.Core.Tests
             out SessionLifecycle session,
             out CommandAdmissionQueue<string> queue,
             out PayloadValidator validator,
-            out MoveOnlyTechnicalPolicy policy)
+            out BoundedPayloadTechnicalPolicy policy)
         {
             return CreatePipeline(out session, out queue, out validator, out policy, out _);
         }
