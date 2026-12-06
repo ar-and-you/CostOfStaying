@@ -11,7 +11,7 @@
 | `tests/CostOfStaying.Domain.Tests/` | اختبارات Domain | `.NET 10` |
 | `tests/CostOfStaying.Core.Tests/` | اختبارات Core | `.NET 10` عبر `global.json` الجذري |
 
-المشروعان منفصلان. Core لا يحتوي حالياً `Match` gameplay aggregate من Domain، ولا توجد هجرة كاملة. قرار D2 Option A لربط الهوية اعتمده المالك في Issue #66؛ يضيف Draft PR #70 سجل mapping في طبقة Host/Application، لكنه لم يُدمج بعد ولا يعني وجود Domain host أو gameplay composition. لا تنفذ النقل أو توحيد المشروعين اعتماداً على وثيقة أرشيفية.
+المشروعان منفصلان. Core لا يحتوي حالياً `Match` gameplay aggregate من Domain، ولا توجد هجرة كاملة. قرار D2 Option A لربط الهوية اعتمده المالك في Issue #66، ونُفذ سجل الربط المملوك لـHost في PR #70 ثم أُعيد تأسيسه على `main` ودُمج عبر PR #76. التنفيذ الحالي process-local ولا يعني وجود Domain host أو gameplay composition أو persistence. لا تنفذ النقل أو توحيد المشروعين اعتماداً على وثيقة أرشيفية.
 
 ## 2. ملاحظات تنفيذ موثقة
 
@@ -27,7 +27,7 @@
 
 | البعد | Domain | Core | فجوة الدمج |
 |---|---|---|---|
-| هوية المباراة | Match.Id: Guid | MatchId: ulong typed؛ الصفر invalid sentinel | Option A: Host-owned bidirectional registry approved; PR #70 adds process-local implementation (not merged) |
+| هوية المباراة | Match.Id: Guid | MatchId: ulong typed؛ الصفر invalid sentinel | Option A: Host-owned bidirectional registry approved and merged via PR #76; process-local implementation only |
 | هوية اللاعب | Player.Id: Guid | ActorId: ulong typed؛ الصفر invalid sentinel | Match-scoped one-to-one mapping approved; session binding and restart persistence remain open |
 | Vitality | double مع decay per-second وDebuff contributions | uint Current/Maximum مع Lose/Restore | يلزم تحديد precision/rounding/units/max؛ لا تكافؤ تلقائي |
 | Lifecycle | Connecting/Alive/Dead/Spirit/Disconnected/Spectating | Alive/Spirit/Eliminated | لا تطابق كامل؛ Dead enum في Domain غير مستخدم كمسار active، وEliminated Core terminal |
@@ -37,7 +37,7 @@
 | Events | DomainEvent داخل Match event list | EventSequenceId typed في Core contracts | يلزم عقد ترتيب وربط/تخزين، لا يوجد adapter حالياً |
 | مسؤولية المشروع | gameplay aggregate وقواعد المباراة | admission/authorization/session/registry primitives | لا توجد ProjectReference أو composition تربطهما |
 
-Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي يتطلب ActorId، ولا يحتوي Collapse أو Debuff أو Vote أو Spirit economy. كما أن Core لا يملك Domain MatchId/Guid mapping أو clock adapter.
+Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي يتطلب ActorId، ولا يحتوي Collapse أو Debuff أو Vote أو Spirit economy. كما أن Core لا يملك clock adapter. ربط MatchId/ActorId بهويات Domain موجود الآن في `CostOfStaying.Host.IdentityMappingRegistry`، لكنه process-local ولا يربط بعد جلسة مصادقاً عليها بمثيل Domain Match حي.
 
 ### متطلبات قرار الترحيل
 
