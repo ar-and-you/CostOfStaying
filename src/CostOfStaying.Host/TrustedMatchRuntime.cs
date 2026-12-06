@@ -80,6 +80,8 @@ namespace CostOfStaying.Host
                 throw new ArgumentNullException(nameof(identityMappings));
             if (membership.MatchId != coreMatchId)
                 throw new ArgumentException("Membership registry must belong to the Core match.", nameof(membership));
+            if (membership.Count != 0)
+                throw new ArgumentException("A trusted runtime requires an empty, exclusively owned membership registry.", nameof(membership));
 
             _domainMatch = new DomainMatch(domainMatchId, config, clock);
             _mailbox = new MatchMailbox<WorkItem>(mailboxCapacity, resourceBudget);
