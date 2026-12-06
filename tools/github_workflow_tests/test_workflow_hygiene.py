@@ -1,4 +1,7 @@
+import ast
+import io
 import re
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -194,6 +197,156 @@ class WorkflowHygieneTests(unittest.TestCase):
         self.assertIn('./gitleaks git --log-opts="--all"', history)
         self.assertIn("GITLEAKS_SHA256", history)
         self.assertIn('GITLEAKS_VERSION: "8.30.1"', history)
+
+    def test_dependency_update_workflow_jobs_declare_permissions_explicitly(self):
+        workflow = next(
+            path for path in self.files if path.name == "dependency-updates.yml"
+        )
+        for job_name, section in job_sections(self.contents[workflow]):
+            with self.subTest(job=job_name):
+                self.assertRegex(section, r"(?m)^    permissions:\s*$")
+
+    def test_dependency_update_jobs_have_split_permissions(self):
+        workflow = next(
+            path for path in self.files if path.name == "dependency-updates.yml"
+        )
+        sections = dict(job_sections(self.contents[workflow]))
+        self.assertRegex(
+            sections["update-and-test"],
+            r"(?m)^    permissions:\s*\n      contents: read\s*$",
+        )
+        self.assertNotRegex(
+            sections["update-and-test"], r"(?m)^\s+(contents|pull-requests):\s*write"
+        )
+        self.assertRegex(
+            sections["publish"],
+            r"(?m)^    permissions:\s*\n      actions: read\s*\n      contents: read\s*$",
+        )
+        self.assertNotRegex(
+            sections["publish"], r"(?m)^\s+(contents|pull-requests):\s*write"
+        )
+
+    def test_update_job_has_no_write_token_or_remote_credential(self):
+        workflow = next(
+            path for path in self.files if path.name == "dependency-updates.yml"
+        )
+        section = dict(job_sections(self.contents[workflow]))["update-and-test"]
+        self.assertNotRegex(section, r"(?i)\b(GH_TOKEN|GITHUB_TOKEN)\b")
+        self.assertNotIn("git remote set-url", section)
+        script = (ROOT / "tools" / "apply_dependency_updates.sh").read_text(
+            encoding="utf-8"
+        )
+        self.assertNotIn("x-access-token:", script)
+        self.assertNotIn("git remote set-url", script)
+
+    def test_publisher_does_not_run_updater_or_project_tests(self):
+        workflow = next(
+            path for path in self.files if path.name == "dependency-updates.yml"
+        )
+        section = dict(job_sections(self.contents[workflow]))["publish"]
+        for forbidden in (
+            "dotnet-outdated",
+            "--prepare",
+            "dotnet test",
+            "unittest discover",
+        ):
+            self.assertNotIn(forbidden, section)
+        self.assertIn("--publish", section)
+
+    def test_publisher_uses_same_run_artifact_and_trusted_context(self):
+        workflow = next(
+            path for path in self.files if path.name == "dependency-updates.yml"
+        )
+        text = self.contents[workflow]
+        self.assertIn("dependency-patch-${{ github.run_id }}", text)
+        self.assertIn("GITHUB_WORKFLOW_REF: ${{ github.workflow_ref }}", text)
+        self.assertIn("GITHUB_SHA: ${{ github.sha }}", text)
+        self.assertIn("retention-days: 1", text)
+        self.assertIn("needs: update-and-test", text)
+        self.assertIn("if: inputs.open_pr == true", text)
+
+    def test_publisher_uses_scoped_github_app_token_not_github_token(self):
+        workflow = next(
+            path for path in self.files if path.name == "dependency-updates.yml"
+        )
+        text = self.contents[workflow]
+        self.assertIn(
+            "actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1",
+            text,
+        )
+        self.assertIn("vars.DEPENDENCY_BOT_APP_CLIENT_ID", text)
+        self.assertIn("secrets.DEPENDENCY_BOT_APP_PRIVATE_KEY", text)
+        self.assertIn("steps.app-token.outputs.token", text)
+        self.assertNotIn("GH_TOKEN: ${{ github.token }}", text)
+        self.assertIn("permission-contents: write", text)
+        self.assertIn("permission-pull-requests: write", text)
+        publish_prepare = text.index(
+            "bash tools/apply_dependency_updates.sh --publish-prepare"
+        )
+        app_token = text.index("uses: actions/create-github-app-token@")
+        publish_commit = text.index(
+            "bash tools/apply_dependency_updates.sh --publish", app_token
+        )
+        self.assertLess(publish_prepare, app_token)
+        self.assertLess(app_token, publish_commit)
+        self.assertLess(
+            text.index("Validate and apply patch without write credentials"),
+            app_token,
+        )
+
+    def test_publisher_does_not_execute_artifact_scripts_or_merge(self):
+        workflow = next(
+            path for path in self.files if path.name == "dependency-updates.yml"
+        )
+        section = dict(job_sections(self.contents[workflow]))["publish"]
+        self.assertIn("bash tools/apply_dependency_updates.sh", section)
+        self.assertNotIn("bash $RUNNER_TEMP", section)
+        self.assertNotIn("git merge", section)
+        self.assertNotIn("gh pr merge", section)
+        script = (ROOT / "tools" / "apply_dependency_updates.sh").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('"git", "apply", "--check"', script)
+        self.assertIn("validate_manifest", script)
+        self.assertIn("gh pr create --repo", script)
+        self.assertIn("git config --local user.name", script)
+        self.assertIn("git config --local user.email", script)
+        self.assertIn("GITHUB_APP_SLUG", script)
+        self.assertIn("--publish-prepare", script)
+        self.assertNotIn("gh pr merge", script)
+
+    def test_validator_checks_hash_and_allowlist_before_apply(self):
+        validator = (ROOT / "tools" / "validate_dependency_patch.py").read_text(
+            encoding="utf-8"
+        )
+        script = (ROOT / "tools" / "apply_dependency_updates.sh").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("verify_patch_hash", validator)
+        self.assertIn("reject_out_of_allowlist", validator)
+        self.assertIn("build_allowlist", validator)
+        self.assertLess(
+            script.index("validate_manifest"),
+            script.index('"git", "apply", "--check"'),
+        )
+
+    def test_dependency_patch_validator_unit_suite_runs_in_ci(self):
+        suite = unittest.defaultTestLoader.discover(
+            str(ROOT / "tools" / "tests"),
+            pattern="test_validate_dependency_patch.py",
+        )
+        output = io.StringIO()
+        result = unittest.TextTestRunner(stream=output).run(suite)
+        self.assertTrue(result.wasSuccessful(), output.getvalue())
+
+    def test_publisher_script_and_embedded_python_are_syntactically_valid(self):
+        script_path = ROOT / "tools" / "apply_dependency_updates.sh"
+        script = script_path.read_text(encoding="utf-8")
+        subprocess.run(["bash", "-n", str(script_path)], check=True)
+        marker = "python3 - <<'PY'\n"
+        self.assertIn(marker, script)
+        publisher_python = script.split(marker, 1)[1].split("\nPY", 1)[0]
+        ast.parse(publisher_python)
 
 
 if __name__ == "__main__":
