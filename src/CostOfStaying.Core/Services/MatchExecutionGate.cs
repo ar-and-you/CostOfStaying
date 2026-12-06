@@ -32,7 +32,7 @@ namespace CostOfStaying.Core.Services
         /// <summary>Runs a host-owned operation such as Match.Tick under the match writer guard.</summary>
         public Result TryExecute(Action operation)
         {
-            ArgumentNullException.ThrowIfNull(operation);
+            ThrowIfNull(operation, nameof(operation));
 
             if (Interlocked.CompareExchange(ref _isExecuting, 1, 0) != 0)
                 return Result.Failure(CoreErrorCode.Conflict);
@@ -62,7 +62,7 @@ namespace CostOfStaying.Core.Services
         {
             if (!command.ActorId.IsValid || !command.Envelope.IsValid)
                 return Result.Failure(CoreErrorCode.InvalidArgument);
-            ArgumentNullException.ThrowIfNull(handler);
+            ThrowIfNull(handler, nameof(handler));
 
             return TryExecute(() => handler(command));
         }
@@ -76,7 +76,7 @@ namespace CostOfStaying.Core.Services
             IMatchCommandAdmissionService<TCommand> admission,
             Func<AuthenticatedCommand<TCommand>, Result> handler)
         {
-            ArgumentNullException.ThrowIfNull(admission);
+            ThrowIfNull(admission, nameof(admission));
 
             return TryTakeNextAndExecute(admission.MatchId, admission.TryTakeNext, handler);
         }
@@ -89,7 +89,7 @@ namespace CostOfStaying.Core.Services
             IMatchCommandAuthorizationService<TCommand> authorization,
             Func<AuthenticatedCommand<TCommand>, Result> handler)
         {
-            ArgumentNullException.ThrowIfNull(authorization);
+            ThrowIfNull(authorization, nameof(authorization));
 
             return TryTakeNextAndExecute(authorization.MatchId, authorization.TryTakeNext, handler);
         }
@@ -101,7 +101,7 @@ namespace CostOfStaying.Core.Services
         {
             if (sourceMatchId != MatchId)
                 return Result.Failure(CoreErrorCode.InvalidArgument);
-            ArgumentNullException.ThrowIfNull(handler);
+            ThrowIfNull(handler, nameof(handler));
 
             Result handlerResult = Result.Failure(CoreErrorCode.Unavailable);
             Result execution = TryExecute(() =>
@@ -117,6 +117,14 @@ namespace CostOfStaying.Core.Services
             });
 
             return execution.IsFailure ? execution : handlerResult;
+        }
+
+        private static void ThrowIfNull(object? value, string parameterName)
+        {
+#pragma warning disable CA1510 // ThrowIfNull is unavailable on the netstandard2.1 target.
+            if (value is null)
+                throw new ArgumentNullException(parameterName);
+#pragma warning restore CA1510
         }
     }
 }
