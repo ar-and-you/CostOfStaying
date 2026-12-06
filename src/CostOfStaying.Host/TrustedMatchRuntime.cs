@@ -53,6 +53,7 @@ namespace CostOfStaying.Host
         private readonly IdentityMappingRegistry _identityMappings;
         private readonly IMatchMembershipRegistry _membership;
         private readonly DomainMatch _domainMatch;
+        private readonly int _maxPlayers;
         private readonly MatchMailbox<WorkItem> _mailbox;
         private ServerResourceBudget.ResourceLease? _matchLease;
         private Task? _consumerTask;
@@ -84,6 +85,7 @@ namespace CostOfStaying.Host
                 throw new ArgumentException("A trusted runtime requires an empty, exclusively owned membership registry.", nameof(membership));
 
             _domainMatch = new DomainMatch(domainMatchId, config, clock);
+            _maxPlayers = _domainMatch.Config.PlayerCount;
             _mailbox = new MatchMailbox<WorkItem>(mailboxCapacity, resourceBudget);
             if (resourceBudget is not null && !resourceBudget.TryAcquireMatch(out _matchLease))
                 throw new InvalidOperationException("The process-wide active-match resource limit has been reached.");
@@ -285,7 +287,7 @@ namespace CostOfStaying.Host
                 _identityMappings.TryResolveDomainPlayer(_coreMatchId, actorId, out _) ||
                 _identityMappings.TryResolveCoreActor(_coreMatchId, domainPlayerId, out _))
                 return Result<Guid>.Failure(CoreErrorCode.Conflict);
-            if (match.Players.Count >= match.Config.PlayerCount)
+            if (match.Players.Count >= _maxPlayers)
                 return Result<Guid>.Failure(CoreErrorCode.CapacityExceeded);
 
             Result membershipResult = _membership.Register(actorId);
