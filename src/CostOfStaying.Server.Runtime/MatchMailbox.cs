@@ -112,19 +112,35 @@ namespace CostOfStaying.Server.Runtime
             Func<TMessage, CancellationToken, ValueTask> handler,
             CancellationToken cancellationToken = default)
         {
+            return RunAsync(handler, onAbandoned: null, cancellationToken);
+        }
+
+        /// <summary>
+        /// Runs the only consumer and notifies the host for every accepted message
+        /// abandoned after cancellation or an unhandled handler fault. The callback
+        /// must be non-blocking and must not throw; callback failures are isolated so
+        /// all remaining resource leases are still released.
+        /// </summary>
+        public Task RunAsync(
+            Func<TMessage, CancellationToken, ValueTask> handler,
+            Action<TMessage, Exception>? onAbandoned,
+            CancellationToken cancellationToken = default)
+        {
             if (handler is null)
                 throw new ArgumentNullException(nameof(handler));
 
             if (Interlocked.CompareExchange(ref _consumerStarted, 1, 0) != 0)
                 throw new InvalidOperationException("A match mailbox supports exactly one consumer.");
 
-            return ConsumeAsync(handler, cancellationToken);
+            return ConsumeAsync(handler, onAbandoned, cancellationToken);
         }
 
         private async Task ConsumeAsync(
             Func<TMessage, CancellationToken, ValueTask> handler,
+            Action<TMessage, Exception>? onAbandoned,
             CancellationToken cancellationToken)
         {
+            Exception? terminalError = null;
             try
             {
                 await foreach (QueuedMessage queued in _channel.Reader
@@ -136,13 +152,31 @@ namespace CostOfStaying.Server.Runtime
                     await handler(queued.Message, cancellationToken).ConfigureAwait(false);
                 }
             }
+            catch (Exception exception)
+            {
+                terminalError = exception;
+                throw;
+            }
             finally
             {
                 // A cancelled or faulted consumer must not leave an apparently writable mailbox.
                 Complete();
+                Exception abandonmentReason = terminalError ??
+                    new OperationCanceledException("The mailbox consumer stopped before processing the accepted message.");
                 while (_channel.Reader.TryRead(out QueuedMessage? queued))
                 {
                     queued?.Lease?.Dispose();
+                    if (queued is not null && onAbandoned is not null)
+                    {
+                        try
+                        {
+                            onAbandoned(queued.Message, abandonmentReason);
+                        }
+                        catch (Exception)
+                        {
+                            // Continue draining so one faulty notification cannot leak later leases.
+                        }
+                    }
                 }
                 _consumerStopped.TrySetResult(true);
             }
