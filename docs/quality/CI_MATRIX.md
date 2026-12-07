@@ -10,18 +10,20 @@
 - `playtest-prototype.yml`: فحوص نموذج اختبار اللعب.
 - `opencode-review.yml`: مراجعة يدوية مشروطة بفرع مخصص؛ لا تعمل من `main`.
 
-### `ci.yml` — Domain and Python CI
+### `ci.yml` — Domain, Server Runtime, Host, Python and parity CI
 
 الخطوات الفعلية وفق الملف:
 
-1. إعداد .NET SDK من `global.json` الجذري.
-2. إعداد Python 3.12.
+1. إعداد .NET SDK من `global.json` الجذري وPython 3.12 وGo 1.26.
+2. تثبيت actionlint 1.7.12 وzizmor 1.33.1 وتشغيل فحوص Workflow داخل خط Domain/Python.
 3. `python3 -m compileall -q tools/balance_simulator tools/playtest` — فحص صياغة Python.
-4. `python3 -m unittest discover -s tools/github_workflow_tests -v` — اختبارات Workflow Hygiene.
-5. اختبارات Domain عبر NUnit باستخدام .NET 10 من `global.json` الجذري.
-6. `python3 tools/balance_simulator/test_parity.py` — اختبارات محاكي Python فقط؛ لا تشغّل C# ولا تقارن مخرجات اللغتين.
-7. `python3 tools/playtest/test_cli.py` — اختبارات واجهة CLI لمحاكاة اللعب.
-8. `python3 tools/playtest/test_smoke.py -v` — اختبار smoke محدود لمحاكاة اللعب.
+4. تثبيت `defusedxml==0.7.1` وتشغيل Workflow Hygiene وRepo Boundary regression tests.
+5. تشغيل NUnit لـDomain وServer Runtime وHost identity mapping على .NET 10.
+6. `python3 tools/balance_simulator/test_parity.py` — اختبارات محاكي Python فقط.
+7. تشغيل comparator unit tests في `tests/parity`.
+8. تشغيل C# `ParityRunner` وPython snapshot exporter على fixture واحد (250 خطوة × 0.1 ثانية)، ثم مقارنة snapshots عبر `tests/parity/compare_parity.py`. هذا direct cross-language check محدود بfixture واحد، لا يغطي كامل gameplay.
+9. تشغيل balance sweep statistics وbot-voting assumption tests، ثم إنشاء artifacts استكشافية للـpresets الثلاثة ورفعها لمدة 14 يوماً.
+10. تشغيل simulated-playtest CLI tests وtransport-contract validation وbounded smoke test، ثم إنشاء ورفع evidence محاكاة آلية لمدة 14 يوماً.
 
 ### `core-ci.yml` — Core CI (.NET 10)
 
@@ -67,7 +69,7 @@
 
 ## ما لا تثبته هذه المصفوفة
 
-- لا تثبت تكافؤ Python وC#؛ راجع [خطة التكافؤ](PARITY_PLAN.md).
+- تثبت مقارنة C#↔Python fixture واحداً فقط؛ لا تثبت التكافؤ الشامل أو توازن اللعب. راجع [خطة التكافؤ](PARITY_PLAN.md) و[تقرير fixture](PYTHON_CSHARP_PARITY_REPORT_2026-12-07.md).
 - وجود مهمة الفحص الكامل لا يثبت تنفيذها؛ يلزم Run ناجح على main وتوثيق refs والنتائج قبل أي استنتاج عن التاريخ.
 - لا تثبت إجراء اختبار لعب بشري؛ المحاكاة الآلية ليست دليلاً بشرياً.
 - وجود Workflow لا يثبت نجاحه. يجب ربط كل نتيجة تشغيل بـSHA كامل وRun ID.
