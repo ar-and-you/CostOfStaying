@@ -6,9 +6,9 @@ namespace CostOfStaying.Core.Domain
     using CostOfStaying.Core.Contracts;
 
     /// <summary>
-    /// Match-scoped bounded membership with a temporary account projection for legacy
-    /// gameplay consumers. Technical membership is stored independently by ActorId.
-    /// Single-writer/server-serialized; removal changes membership only.
+    /// Match-scoped bounded technical membership stored only by ActorId.
+    /// No vitality, lifecycle, or gameplay state is retained by this registry.
+    /// Single-writer/server-serialized.
     /// </summary>
     public sealed class MatchPlayerRegistry : IMatchPlayerRegistry
     {
