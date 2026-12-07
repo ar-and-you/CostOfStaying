@@ -288,8 +288,10 @@ namespace CostOfStaying.Domain.Tests
             var ended = match.Events.FirstOrDefault(e => e.Kind == DomainEventKind.MatchEnded);
             Assert.That(ended, Is.Not.Null);
             Assert.That(ended!.AtSeconds, Is.EqualTo(5).Within(1e-9));
+            // The match ends at t=5 before the delayed Tick endpoint (t=10).
+            // ADR-106 skips overdue Collapse intervals; no historical Collapse is replayed.
             var collapses = match.Events.Where(e => e.Kind == DomainEventKind.CollapseApplied).Select(e => e.AtSeconds).ToList();
-            Assert.That(collapses, Is.EqualTo(new[] { 2.0, 4.0 }));
+            Assert.That(collapses, Is.Empty);
         }
     }
 }
