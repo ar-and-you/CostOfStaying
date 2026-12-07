@@ -108,7 +108,7 @@ The following implementation work is tracked in open Issues #30, #33, #34, and #
 - #34: produce bounded, reproducible benchmark artifacts only after the Host and concrete adapter path exist.
 - #30: make a measured adapter decision from evidence; do not select a production dependency by assumption.
 
-Unity networking provider selection remains deferred; see the proposed ADR-105 networking note on the integration branch and the active decision register.
+Unity networking provider selection remains deferred. PR #114 contains a proposed networking note incorrectly numbered ADR-105; `main` already assigns ADR-105 to Domain collection encapsulation. The proposal must be renumbered under ADR-102 before it can be merged (next unused number: ADR-107).
 - **Proposed Phase 9 — Backend/hosting readiness:** deployment topology, observability, backup/recovery, cost and operational ownership. Hosting decision D6 blocks deployment, not local server development.
 - **Proposed Phase 10 — Human playtest and pre-production exit:** apply the existing consent/privacy plan, obtain at least ten valid human sessions, review evidence and owner decisions, then evaluate D9. No balance values become approved automatically.
 
