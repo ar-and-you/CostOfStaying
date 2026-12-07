@@ -1,6 +1,7 @@
 namespace CostOfStaying.Core.Tests
 {
     using CostOfStaying;
+    using CostOfStaying.Core.Contracts;
     using CostOfStaying.Core.Domain;
     using NUnit.Framework;
 
