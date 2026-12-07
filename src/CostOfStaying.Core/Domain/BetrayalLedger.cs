@@ -4,6 +4,12 @@ namespace CostOfStaying.Core.Domain
     using System.Collections.Generic;
     using CostOfStaying.Core.Contracts;
 
+    /// <summary>
+    /// A server-authored betrayal record with separately typed actor and victim IDs.
+    /// Numeric equality across these wrappers does not establish that they identify the
+    /// same Domain player; the trusted Host must resolve both IDs before enforcing
+    /// roster membership and self-targeting policy.
+    /// </summary>
     public readonly struct BetrayalEvent : IEquatable<BetrayalEvent>
     {
         public BetrayalEvent(EventSequenceId sequenceId, ActorId actorId, VictimId victimId, ulong serverTick)
