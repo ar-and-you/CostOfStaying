@@ -13,7 +13,7 @@
 
 ## الخيارات قيد التقييم
 
-1. **Netcode for GameObjects + Unity Transport + Unity Relay:** خيار Unity الرسمي لتطبيقات GameObject/MonoBehaviour؛ يجب اختيار خط الإصدار وفق Editor الفعلي. وثائق Unity الحالية تسجل NGO 3.2.1 لإصدار Unity 6000.7، بينما يجب استخدام خط NGO 2.x مع Unity 6.6 وما قبله وفق إعلانات التوافق. يدعم Relay العمل مع NGO وUTP، وتختلف بروتوكولات Relay المتاحة بحسب التكوين.
+1. **Netcode for GameObjects + Unity Transport + Unity Relay:** خيار Unity الرسمي لتطبيقات GameObject/MonoBehaviour؛ يجب اختيار خط الإصدار وفق Editor الفعلي. تسجل قائمة Unity الرسمية NGO 3.2.1 كإصدار Released لـUnity Editor 6000.7، وتسجل NGO 2.13.3 لـUnity 6000.5؛ هذه أمثلة مرتبطة بإصدارات Editor محددة ولا يجوز تعميمها على إصدار آخر. يدعم Relay العمل مع NGO وUTP، وتختلف بروتوكولات Relay المتاحة بحسب التكوين.
 2. **FishNet مع FishyUnityTransport/Relay:** بديل يستحق prototype مستقل؛ لا توجد مقارنة أداء أو توافق أو كلفة موثقة للمشروع حتى الآن.
 3. **Transport مخصص أو WebSocket/WSS:** لا يُختار قبل تحديد hosting/topology وقياس latency والاعتمادية ومتطلبات المصادقة.
 
