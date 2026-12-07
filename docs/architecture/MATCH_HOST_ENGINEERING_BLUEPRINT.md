@@ -19,7 +19,7 @@
 
 ### نتيجة مباشرة على التنفيذ الحالي
 
-على main، تستخدم خدمات admission/authorization الحالية `IMatchMembershipRegistry` ولا تقرأ `IVitalityAccount.State` أو `IMatchLifecycle.Phase`؛ وسياق authorization لا يحمل Vitality/Lifecycle/Gameplay phase. كما أن `MatchRosterSnapshotBuilder` يبني من Domain projection. لكن `IMatchPlayerRegistry` و`MatchPlayerRegistry` ما زالا يحتفظان بواجهة/مخزن legacy لـ`IVitalityAccount`، و`CoreComposition.CreateVitalityAccount` ما زالت موجودة؛ يقترح PR #121 إزالة ذلك من membership/composition. لا يجوز استخدام الحساب legacy كسلطة Gameplay.
+على main، تستخدم خدمات admission/authorization الحالية `IMatchMembershipRegistry` ولا تقرأ `IVitalityAccount.State` أو `IMatchLifecycle.Phase`؛ وسياق authorization لا يحمل Vitality/Lifecycle/Gameplay phase. كما أن `MatchRosterSnapshotBuilder` يبني من Domain projection. لكن `IMatchPlayerRegistry` و`MatchPlayerRegistry` ما زالا يحتفظان بواجهة/مخزن legacy لـ`IVitalityAccount`، و`CoreComposition.CreateVitalityAccount` ما زالت موجودة؛ يعالج PR #121 إزالة ذلك من membership/composition وهو مفتوح حالياً. لا يجوز استخدام الحساب legacy كسلطة Gameplay.
 
 ## 2. مبادئ التصميم غير القابلة للتفاوض
 
@@ -109,7 +109,7 @@ Outbound Dispatcher -> Transport
 1. **Frame ingress:** يفرض Transport الحد الأقصى لحجم frame قبل parsing، وحد decompressed bytes/depth/count قبل إنشاء كائنات عميقة.
 2. **Connection binding:** ConnectionId يصدر من الخادم، ولا يعاد استخدامه بلا generation/fencing. لا تقبل connection ID من العميل.
 3. **Pending session:** ينشئ Host SessionId خادمياً ويحجز resource lease محدوداً؛ فشل أي خطوة يعكس ما سبق.
-4. **Credential verification:** يتحقق provider معتمد من credential. لا تستنتج الهوية من payload. لا يوجد provider حقيقي حالياً.
+4. **Credential verification:** يتحقق provider معتمد من credential. لا تستنتج الهوية من payload. لا يوجد provider production محدد أو موصول حالياً.
 5. **Actor binding:** بعد نجاح التحقق، يربط Host account identity بـActorId خادمي. سياسة الحساب/الجلسة/reconnect لا تزال تتطلب قراراً.
 6. **Core session setup:** يستدعي Host Core APIs بعد المصادقة، ويربط SessionId وConnectionId وActorId وMatch scope. `TryAuthenticate` لا يتحقق من credentials بنفسه؛ هو يثق في ActorId الذي يمرره Host.
 7. **Decode and freeze:** يحول payload إلى command envelope محدود وغير قابل للتغيير، أو ينقل ملكيته حصرياً. لا تحتفظ بمراجع mutable مشتركة.
@@ -214,7 +214,7 @@ F-001 كتالوج أوامر Gameplay ما زال بانتظار موافقة �
 
 ## 11. Idempotency وRetention وRestart
 
-- Core sequence/replay الحالي per-session وذاكري؛ لا يثبت idempotency عبر reconnect أو restart.
+- Core sequence/replay الحالي per-session وذاكري؛ لا يثبت idempotency عبر reconnect أو restart. Host runtime الحالي process-local.
 - D-04/F-003 ما زالا مفتوحين: مدة الاحتفاظ، الحد الأقصى، eviction، نتيجة الأمر المخزنة، وربطها بالأحداث وإعادة التشغيل لم تعتمد.
 - لا تضف TTL أو LRU أو cap أو cleanup behavior من تلقاء نفسك.
 - لا تعِد تنفيذ command عند timeout غير محسوم؛ يجب أن يكون للعميل مسار query/result أو سياسة retry معتمدة قبل transport production.
@@ -332,10 +332,10 @@ H7 benchmark -> D5b/D6 decisions
 
 | القرار | ما يلزم حسمه | ما يمنع |
 |---|---|---|
-| ADR-101 | الملكية والهوية والوقت وRequestId/CommandSequenceId وترتيب الأحداث | تنفيذ adapters والـmigration وفق §4، لا إعادة فتح القرار بلا دليل |
-| ADR-105 / D-03 | encapsulation للمجموعات الخمس | Host snapshots/projections آمنة وعقد mutation |
+| ADR-101 | الملكية والهوية والوقت وRequestId/CommandSequenceId وترتيب الأحداث | تنفيذ adapters والـmigration وفق §4؛ لا تعِد فتح القرار بلا دليل |
+| ADR-105 / D-03 | encapsulation للمجموعات الخمس محسوم ومطبق | Host snapshots/projections آمنة وعقد mutation |
 | D-04/F-003 | retention/caps/idempotency/result storage/restart | retry/result guarantees وH5 الكامل |
-| ADR-106 / D-06 | skip semantics معتمدة؛ maximum delta وtickInterval نهائيان | scheduler/clock alignment واختبارات jitter |
+| ADR-106 / D-06 | skip semantics محسومة؛ maximum delta وtickInterval النهائيان يحتاجان تحققاً | scheduler/clock alignment واختبارات jitter |
 | F-001-B | قائمة Gameplay commands والسياسات المعتمدة | H4 |
 | F-002 | Trusted Betrayal handler/ledger boundary | تنفيذ Betrayal عبر Host |
 | D-R3 | reconnect/multi-session/roster/vote effects | reconnect production |
@@ -348,14 +348,14 @@ H7 benchmark -> D5b/D6 decisions
 ## 18. ما لا يدخل في هذه الموافقة
 
 - أي تغيير في Domain/Core contracts أو project references يجب أن يلتزم ADR-101 المقبول وشروط الترحيل والاختبارات في DOMAIN_CORE.md.
-- لا gameplay handlers أو command DTOs قبل F-001.
-- لا تغيير في Vitality/Betrayal/balance أو قواعد التصويت/Collapse.
-- لا reconnect/multi-session policy.
-- لا catch-up/replay لintervals فائتة خلاف ADR-106؛ scheduler production يبقى مؤجلاً حتى حد delta وtickInterval والـclock alignment.
-- لا retention/eviction/idempotency TTL.
-- لا transport/credential provider أو Unity package أو hosting vendor.
-- لا persistence/recovery أو ادعاء no-half-applied-state.
-- PR #87 أُغلق دون دمج؛ التصميم نُقح وأصبح التنفيذ الجزئي على main عبر PR #91.
+- لا gameplay handlers أو command DTOs قبل اعتماد F-001-B.
+- لا تغيير في Vitality/Betrayal/balance أو قواعد التصويت/Collapse دون قرار المنتج.
+- لا reconnect/multi-session policy؛ D-R3 ما زال مفتوحاً.
+- لا catch-up/replay لintervals فائتة خلاف ADR-106؛ يلزم ضبط `maximumTickDeltaSeconds` وtickInterval والـclock alignment قبل scheduler production.
+- لا retention/eviction/idempotency TTL قبل إغلاق D-04/F-003.
+- لا production transport/credential provider أو Unity package أو hosting vendor قبل بوابات D5a/D5b/D6.
+- لا persistence/recovery أو ادعاء no-half-applied-state قبل design واختبارات H5.
+- PR #87 أُغلق دون دمج؛ التنفيذ الجزئي على main عبر PR #91، ومتبقي legacy Core cleanup في PR #121.
 
 ## 19. معايير الخروج من التصميم
 
