@@ -67,6 +67,8 @@
 - [D-03 — تغليف مجموعات Domain العامة وخطة التوافق](decisions/D-03_DOMAIN_ENCAPSULATION.md) — DECIDED 2026-12-07؛ واجهات قراءة فقط داخل Domain، بلا تغيير لقواعد اللعب أو D-04.
 - [D7 — الخصوصية والموافقة والاحتفاظ والحذف](decisions/D7_PRIVACY_POLICY.md) — APPROVED (LIMITED SCOPE)؛ اعتمدت معرفات جلسات مستعارة، ومهلة حذف قصوى 14 يوماً مع التحقق، والاحتفاظ بسجلات لعب مجهولة الهوية بصورة غير قابلة للعكس. بقية مسائل الخصوصية/القانون/التشغيل مفتوحة؛ ولا يسمح الاعتماد ببدء جلسات بشرية قبل تنفيذ واختبار الموافقة والانسحاب والحذف واستكمال المراجعات المطلوبة.
 - [D8 — بروتوكول اختبار اللعب البشري](decisions/D8_HUMAN_PLAYTEST_PROTOCOL.md) — Proposed؛ لا جلسات بشرية قبل اعتماد المالك والتحقق التقني من الموافقة والحذف.
+- [قائمة الخصوصية والموافقة — 2026-12-07](quality/PRIVACY_AND_CONSENT_CHECKLIST_2026-12-07.md) — ملخص تابع لـD7/D8، ولا يمنح إذناً بجمع البيانات.
+- [ADR-105 — إطار شبكة Unity وحدود Domain Bridge](adr/ADR-105_UNITY_NETWORKING_AND_BRIDGE.md) — PROPOSED؛ اختيار NGO/FishNet مؤجل حتى تثبيت Unity Editor وقياس الخيارات.
 - [المرحلة 71 — تطبيع فهرس ADR والمرشحات المتعارضة](operations/ARCHIVE_RECONCILIATION_STAGE71_ADR_CATALOGUE_NORMALIZATION_2026-11-27.md)
 - [المرحلة 72 — جرد الاعتماديات وجاهزية Dependabot](operations/ARCHIVE_RECONCILIATION_STAGE72_DEPENDABOT_DEPENDENCY_READINESS_2026-11-27.md)
 - [المرحلة 73 — تدقيق تاريخ Git للأسرار وحدود التنفيذ](operations/ARCHIVE_RECONCILIATION_STAGE73_GIT_HISTORY_SECRET_SCAN_BLOCKER_2026-11-27.md)
@@ -76,6 +78,8 @@
 - [المرحلة 77 — تجهيز التقاط أدلة اختبار اللعب البشري](operations/ARCHIVE_RECONCILIATION_STAGE77_HUMAN_PLAYTEST_EVIDENCE_2026-11-27.md)
 - [المرحلة 78 — حدود الثقة الأساسية لـCore](operations/ARCHIVE_RECONCILIATION_STAGE78_CORE_TRUST_BOUNDARIES_2026-11-27.md) — تقرير baseline؛ قرارات المنتج ما زالت مفتوحة.
 - [بيان متابعة 2026-11-28](operations/FOLLOWUP_MANIFEST_2026-11-28.md) — بصمات ملفات هذه الحزمة وأدلة CI المؤرخة.
+- [دليل Staging وRelease — 2026-12-07](operations/STAGING_RELEASE_RUNBOOK_2026-12-07.md) — بوابات مقترحة فقط؛ لا يثبت وجود بيئة staging.
+- [مصالحة ملفات الأرشيف المرفوعة — 2026-12-07](operations/UPLOAD_ARCHIVE_RECONCILIATION_2026-12-07.md) — بصمات الحزم، ما رُفع، وما استُبعد وأسباب الاستبعاد.
 
 لا يحتوي `main` حالياً سجلات ADR مقبولة. القالب والفهرس لا يشكلان بحد ذاتهما قراراً معمارياً.
 
@@ -106,6 +110,9 @@
 - [عقد قياس نموذج النقل authoritative](quality/TRANSPORT_PROTOTYPE_MEASUREMENT_CONTRACT.md) — Draft مرتبط بالمهمة #31؛ عقد قياس قابل للتكرار، وليس اختياراً لمكتبة نقل أو دليلاً على جاهزية الإنتاج.
 - [مصفوفة CI الفعلية](quality/CI_MATRIX.md) — مطابقة لملفات Workflows المتتبعة على SHA اللقطة.
 - [خطة تكافؤ Python وC#](quality/PARITY_PLAN.md) — Planned؛ لا يوجد تكافؤ مباشر مثبت حالياً.
+- [مقترح عقد التكافؤ العابر للغات — 2026-12-07](quality/PARITY_CONTRACT_PROPOSAL_2026-12-07.md) — PROPOSED؛ fixture أولي ولا يغطي جميع الانتقالات.
+- [تقرير تشغيل مقارنة C# وPython — 2026-12-07](quality/PYTHON_CSHARP_PARITY_REPORT_2026-12-07.md) — PENDING_CSHARP_EXECUTION حتى نجاح CI على SHA واحد.
+- [ملاحظات RIP المحلية — 2026-12-07](quality/PLAYTEST_RIP_NOTES_2026-12-07.md) — أسئلة تصميمية؛ ليست نتائج لعب بشري.
 - [تدقيق ما قبل بوابة التكافؤ Python ↔ C# — 2026-11-30](quality/PYTHON_CSHARP_PARITY_AUDIT_2026-11-30.md) — PRE-FLIGHT / NO-GO؛ التنفيذ مشروط بقرار المالك، وإذا اختير مسار التكافؤ فـC# Domain هو مصدر expected snapshots؛ لا يوجد قرار تنفيذ أو تحقق parity مباشر بعد.
 - [بحث المنتديات والمشاريع المشابهة — 2026-12-04](research/FORUM_RESEARCH_AND_EXECUTION_BLUEPRINT_2026-12-04.md) — PROPOSED؛ مرجع بحث فقط. PR #51 مغلق وليس مرجع التنفيذ الحالي؛ ولا يمنح هذا البحث اعتماداً لخطة تنفيذ.
 - [تدقيق حتمية محاكاة اللعب — 2026-11-30](quality/PLAYTEST_DETERMINISM_PREFLIGHT_2026-11-30.md) — يفصل result عن run metadata ويغطي same-seed في PR #19؛ تحقق runtime مربوط بفحوص SHA المحدد فقط، ولا يثبت parity أو human playtest.

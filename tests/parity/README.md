@@ -1,47 +1,30 @@
-# C# ↔ Python Parity (Draft Scaffolding)
+# C# ↔ Python Parity — Draft Scaffolding
 
-## Status
+**Status: DRAFT / NOT YET PROVEN.** The current fixture compares the authoritative C# Domain implementation with the exploratory Python simulator. It does not approve gameplay rules or balance values.
 
-**Draft only — not an approved behavioral contract and not a parity test suite.**
+## Included tooling
 
-This directory is reserved for a future, language-neutral comparison boundary
-between the C# Domain/Core implementation and the Python reference implementation.
+- `prototypes/CostOfStaying.ParityRunner/`: deterministic .NET 10 console runner over `Match` and `ManualClock`.
+- `tools/balance_simulator/export_parity_snapshot.py`: Python snapshot exporter using the `default` preset.
+- `compare_parity.py`: validates required fields, finite numeric values, duplicate player IDs, shared configuration, outcome, state, betrayal, and vitality.
+- `contracts/output.schema.json`: draft output shape; the comparator additionally rejects non-finite values and duplicate JSON keys.
 
-## Intended scope
+## CI fixture
 
-- Define shared, versioned input and output representations.
-- Make serialization rules explicit before comparing results.
-- Compare equivalent scenarios across implementations.
-- Preserve deterministic test vectors and record the exact source revision used.
-- Report mismatches without silently changing expected (golden) data.
+The Domain/Python workflow runs the C# runner and Python exporter with the same explicit inputs, then compares their output on the exact PR or push commit:
 
-## Non-goals
+```bash
+dotnet run --project prototypes/CostOfStaying.ParityRunner/CostOfStaying.ParityRunner.csproj --configuration Release -- --steps 250 --step-seconds 0.1 > /tmp/csharp-parity.json
+python3 tools/balance_simulator/export_parity_snapshot.py --steps 250 --step-seconds 0.1 > /tmp/python-parity.json
+python3 tests/parity/compare_parity.py --python-json /tmp/python-parity.json --csharp-json /tmp/csharp-parity.json
+```
 
-- This scaffolding does not define or change gameplay rules, formulas, balance,
-  or authoritative outcomes.
-- It does not declare either implementation to be the source of truth.
-- It does not add a runner, comparator, CI workflow, or dependencies.
-- It does not authorize automatic golden-file updates.
+The requested step count is an upper bound; either simulation may stop early if the match completes. The transfer attempt occurs at the first simulation boundary at or after 21 seconds. The snapshots include shared gameplay configuration fields, step size, and the requested upper bound.
 
-## Contract status
+## Limitations
 
-- `contracts/input.schema.json`: permissive placeholder; pending interface audit.
-- `contracts/output.schema.json`: permissive placeholder; pending interface audit.
-
-The schemas intentionally remain permissive. Tightening them requires an
-evidence-based mapping of the existing C# and Python interfaces and an explicit
-review of any semantic differences.
-
-## Acceptance work still required
-
-1. Inventory the existing C# and Python entry points and their data models.
-2. Propose canonical field names, types, nullability, defaults, and numeric
-   precision/serialization rules.
-3. Identify randomness, time, ordering, and state-isolation assumptions.
-4. Add reviewed fixtures covering equivalent scenarios and edge cases.
-5. Implement independent runners and a comparator.
-6. Verify mismatch reporting and ensure golden data is never rewritten on failure.
-7. Add parity CI only after the contract and local execution path are validated.
-
-Until those steps are complete, this directory is preparation only and must not
-be treated as evidence of cross-language parity.
+- CI is the first intended execution of the C# runner; do not claim parity until the exact-head workflow succeeds.
+- The fixture does not yet cover variable action logs, event ordering, all tick sizes, reconnect behavior, or every Domain transition.
+- `input.schema.json` remains a placeholder because the runner does not yet consume a shared scenario file.
+- Python-only regression tests are not cross-language parity evidence.
+- Never update golden data automatically on mismatch.

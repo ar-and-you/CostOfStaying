@@ -1,0 +1,84 @@
+using System.Globalization;
+using System.Text.Json;
+using CostOfStaying.Domain;
+
+const double transferAtSeconds = 21.0;
+int totalSteps = 250;
+double stepSeconds = 0.1;
+
+for (int i = 0; i < args.Length; i++)
+{
+    if (i + 1 >= args.Length)
+        throw new ArgumentException($"Missing value for {args[i]}.");
+    string value = args[++i];
+    switch (args[i - 1])
+    {
+        case "--steps":
+            if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out totalSteps) || totalSteps <= 0)
+                throw new ArgumentException("--steps must be a positive integer.");
+            break;
+        case "--step-seconds":
+            if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out stepSeconds) ||
+                double.IsNaN(stepSeconds) || double.IsInfinity(stepSeconds) || stepSeconds <= 0)
+                throw new ArgumentException("--step-seconds must be finite and positive.");
+            break;
+        default:
+            throw new ArgumentException($"Unknown argument: {args[i - 1]}");
+    }
+}
+
+var config = new MatchConfig();
+var clock = new ManualClock();
+var match = new Match(Guid.Parse("10000000-0000-0000-0000-000000000001"), config, clock);
+var playerIds = new List<Guid>(config.PlayerCount);
+for (int i = 0; i < config.PlayerCount; i++)
+{
+    Guid id = Guid.Parse($"20000000-0000-0000-0000-{i + 1:000000000000}");
+    playerIds.Add(id);
+    match.AddPlayer(id);
+}
+match.Start();
+
+bool transferAttempted = false;
+for (int step = 1; step <= totalSteps && match.State != MatchState.Completed; step++)
+{
+    clock.Advance(stepSeconds);
+    match.Tick(stepSeconds);
+    if (!transferAttempted && clock.NowSeconds + 1e-9 >= transferAtSeconds && playerIds.Count >= 2)
+    {
+        match.TryTransfer(playerIds[0], playerIds[1], 1.0, "parity-req-1");
+        transferAttempted = true;
+    }
+}
+
+var players = playerIds.Select((id, index) =>
+{
+    Player player = match.Players[id];
+    return new { id = $"P{index}", state = player.State.ToString(), betrayal = player.BetrayalPoints, vitality = Math.Round(player.Vitality, 6) };
+}).ToArray();
+
+var output = new
+{
+    outcome = match.Outcome.ToString(),
+    config = new
+    {
+        startingVitality = config.StartingVitality,
+        baseDecayPerSecond = config.BaseDecayPerSecond,
+        collapseDecayIncreasePerSecond = config.CollapseDecayIncreasePerSecond,
+        collapseIntervalSeconds = config.CollapseIntervalSeconds,
+        collapseIntervalThreeAliveSeconds = config.CollapseIntervalThreeAliveSeconds,
+        debuffDurationSeconds = config.DebuffDurationSeconds,
+        debuffDecayBonusPerSecond = config.DebuffDecayBonusPerSecond,
+        transferCooldownSeconds = config.TransferCooldownSeconds,
+        maxActiveDebuffs = config.MaxActiveDebuffs,
+        transferRangeMeters = config.TransferRangeMeters,
+        voteDurationSeconds = config.VoteDurationSeconds,
+        matchTimeLimitSeconds = config.MatchTimeLimitSeconds,
+        playerCount = config.PlayerCount,
+        hintCooldownSeconds = config.HintCooldownSeconds,
+        stepSeconds,
+        totalSteps
+    },
+    players
+};
+Console.WriteLine(JsonSerializer.Serialize(output, new JsonSerializerOptions { WriteIndented = true }));

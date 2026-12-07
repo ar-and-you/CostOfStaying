@@ -1,8 +1,55 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://costofstaying.invalid/contracts/output.schema.json",
-  "title": "CostOfStaying Parity Output (Draft)",
-  "description": "Scaffolding only. The canonical cross-language output contract is not yet approved. Populate constraints only after the Domain/Core and Python outputs have been audited.",
+  "title": "CostOfStaying Draft Parity Snapshot",
   "type": "object",
-  "additionalProperties": true
+  "additionalProperties": false,
+  "required": ["outcome", "config", "players"],
+  "properties": {
+    "outcome": {"type": "string", "minLength": 1},
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "startingVitality", "baseDecayPerSecond", "collapseDecayIncreasePerSecond",
+        "collapseIntervalSeconds", "collapseIntervalThreeAliveSeconds", "debuffDurationSeconds",
+        "debuffDecayBonusPerSecond", "transferCooldownSeconds", "maxActiveDebuffs",
+        "transferRangeMeters", "voteDurationSeconds", "matchTimeLimitSeconds",
+        "playerCount", "hintCooldownSeconds", "stepSeconds", "totalSteps"
+      ],
+      "properties": {
+        "startingVitality": {"type": "number", "exclusiveMinimum": 0},
+        "baseDecayPerSecond": {"type": "number", "minimum": 0},
+        "collapseDecayIncreasePerSecond": {"type": "number", "minimum": 0},
+        "collapseIntervalSeconds": {"type": "number", "exclusiveMinimum": 0},
+        "collapseIntervalThreeAliveSeconds": {"type": "number", "exclusiveMinimum": 0},
+        "debuffDurationSeconds": {"type": "number", "minimum": 0},
+        "debuffDecayBonusPerSecond": {"type": "number", "minimum": 0},
+        "transferCooldownSeconds": {"type": "number", "minimum": 0},
+        "maxActiveDebuffs": {"type": "integer", "minimum": 0},
+        "transferRangeMeters": {"type": "number", "minimum": 0},
+        "voteDurationSeconds": {"type": "number", "exclusiveMinimum": 0},
+        "matchTimeLimitSeconds": {"type": "number", "exclusiveMinimum": 0},
+        "playerCount": {"type": "integer", "minimum": 1},
+        "hintCooldownSeconds": {"type": "number", "minimum": 0},
+        "stepSeconds": {"type": "number", "exclusiveMinimum": 0},
+        "totalSteps": {"type": "integer", "minimum": 1}
+      }
+    },
+    "players": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "state", "betrayal", "vitality"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "state": {"type": "string", "minLength": 1},
+          "betrayal": {"type": "integer", "minimum": 0},
+          "vitality": {"type": "number", "minimum": 0}
+        }
+      }
+    }
+  }
 }

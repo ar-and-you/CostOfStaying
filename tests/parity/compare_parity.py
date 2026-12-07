@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Strict comparator for the draft C# Domain ↔ Python simulator snapshot."""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+from typing import Any
+
+_CONFIG_NUMERIC_FIELDS = {
+    "startingVitality", "baseDecayPerSecond", "collapseDecayIncreasePerSecond",
+    "collapseIntervalSeconds", "collapseIntervalThreeAliveSeconds",
+    "debuffDurationSeconds", "debuffDecayBonusPerSecond", "transferCooldownSeconds",
+    "transferRangeMeters", "voteDurationSeconds", "matchTimeLimitSeconds",
+    "hintCooldownSeconds", "stepSeconds",
+}
+_CONFIG_INTEGER_FIELDS = {"maxActiveDebuffs", "playerCount", "totalSteps"}
+_REQUIRED_CONFIG_FIELDS = _CONFIG_NUMERIC_FIELDS | _CONFIG_INTEGER_FIELDS
+_POSITIVE_CONFIG_FIELDS = {
+    "startingVitality", "collapseIntervalSeconds", "collapseIntervalThreeAliveSeconds",
+    "voteDurationSeconds", "matchTimeLimitSeconds", "stepSeconds",
+}
+
+
+def _is_finite_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _validate_snapshot(data: Any, label: str) -> tuple[list[str], dict[str, dict[str, Any]]]:
+    errors: list[str] = []
+    players_by_id: dict[str, dict[str, Any]] = {}
+    if not isinstance(data, dict):
+        return [f"{label}: snapshot must be a JSON object"], players_by_id
+    if not isinstance(data.get("outcome"), str) or not data["outcome"].strip():
+        errors.append(f"{label}: outcome must be a non-empty string")
+
+    config = data.get("config")
+    if not isinstance(config, dict):
+        errors.append(f"{label}: config must be an object")
+    else:
+        missing = _REQUIRED_CONFIG_FIELDS - set(config)
+        if missing:
+            errors.append(f"{label}: config missing fields: {', '.join(sorted(missing))}")
+        for field in sorted(_CONFIG_NUMERIC_FIELDS & set(config)):
+            value = config[field]
+            if not _is_finite_number(value):
+                errors.append(f"{label}: config.{field} must be a finite number")
+            elif field in _POSITIVE_CONFIG_FIELDS and value <= 0:
+                errors.append(f"{label}: config.{field} must be positive")
+            elif field not in _POSITIVE_CONFIG_FIELDS and value < 0:
+                errors.append(f"{label}: config.{field} must be non-negative")
+        for field in sorted(_CONFIG_INTEGER_FIELDS & set(config)):
+            value = config[field]
+            if isinstance(value, bool) or not isinstance(value, int):
+                errors.append(f"{label}: config.{field} must be an integer")
+            elif value < (1 if field in {"playerCount", "totalSteps"} else 0):
+                errors.append(f"{label}: config.{field} is below its allowed minimum")
+
+    players = data.get("players")
+    if not isinstance(players, list) or not players:
+        errors.append(f"{label}: players must be a non-empty array")
+        return errors, players_by_id
+    for index, player in enumerate(players):
+        prefix = f"{label}: players[{index}]"
+        if not isinstance(player, dict):
+            errors.append(f"{prefix} must be an object")
+            continue
+        pid = player.get("id")
+        if not isinstance(pid, str) or not pid.strip():
+            errors.append(f"{prefix}.id must be a non-empty string")
+            continue
+        if pid in players_by_id:
+            errors.append(f"{label}: duplicate player id {pid!r}")
+            continue
+        if not isinstance(player.get("state"), str) or not player["state"].strip():
+            errors.append(f"{prefix}.state must be a non-empty string")
+        betrayal = player.get("betrayal")
+        if isinstance(betrayal, bool) or not isinstance(betrayal, int) or betrayal < 0:
+            errors.append(f"{prefix}.betrayal must be a non-negative integer")
+        vitality = player.get("vitality")
+        if not _is_finite_number(vitality) or vitality < 0:
+            errors.append(f"{prefix}.vitality must be a finite non-negative number")
+        players_by_id[pid] = player
+    return errors, players_by_id
+
+
+def compare_snapshots(py_data: Any, cs_data: Any, tol: float = 1e-6) -> list[str]:
+    if not _is_finite_number(tol) or tol < 0:
+        return ["Comparator tolerance must be a finite non-negative number"]
+    errors, py_players = _validate_snapshot(py_data, "python")
+    cs_errors, cs_players = _validate_snapshot(cs_data, "csharp")
+    errors.extend(cs_errors)
+    if errors:
+        return errors
+    if py_data["outcome"] != cs_data["outcome"]:
+        errors.append(f"Outcome mismatch: python={py_data['outcome']!r} vs csharp={cs_data['outcome']!r}")
+    for field in sorted(_REQUIRED_CONFIG_FIELDS):
+        pv, cv = py_data["config"][field], cs_data["config"][field]
+        if field in _CONFIG_INTEGER_FIELDS:
+            if pv != cv:
+                errors.append(f"Config {field} mismatch: python={pv!r} vs csharp={cv!r}")
+        elif not math.isclose(float(pv), float(cv), abs_tol=tol, rel_tol=0.0):
+            errors.append(f"Config {field} mismatch: python={pv!r} vs csharp={cv!r} (tol={tol})")
+    if set(py_players) != set(cs_players):
+        errors.append(f"Player ID set mismatch: python={sorted(py_players)} vs csharp={sorted(cs_players)}")
+        return errors
+    for pid in sorted(py_players):
+        pp, cp = py_players[pid], cs_players[pid]
+        if pp.get("state") != cp.get("state"):
+            errors.append(f"{pid} state mismatch: {pp.get('state')!r} vs {cp.get('state')!r}")
+        if pp.get("betrayal") != cp.get("betrayal"):
+            errors.append(f"{pid} betrayal mismatch: {pp.get('betrayal')!r} vs {cp.get('betrayal')!r}")
+        if not math.isclose(float(pp["vitality"]), float(cp["vitality"]), abs_tol=tol, rel_tol=0.0):
+            errors.append(f"{pid} vitality mismatch: {pp['vitality']} vs {cp['vitality']} (tol={tol})")
+    return errors
+
+
+def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON object key: {key!r}")
+        result[key] = value
+    return result
+
+
+def _reject_nonfinite(token: str) -> None:
+    raise ValueError(f"non-standard non-finite JSON number: {token}")
+
+
+def _read_json(path: Path) -> Any:
+    return json.loads(
+        path.read_text(encoding="utf-8"),
+        object_pairs_hook=_reject_duplicate_keys,
+        parse_constant=_reject_nonfinite,
+    )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Compare draft Python and C# Domain snapshots.")
+    parser.add_argument("--python-json", type=Path, required=True)
+    parser.add_argument("--csharp-json", type=Path, required=True)
+    parser.add_argument("--tol", type=float, default=1e-6)
+    args = parser.parse_args()
+    try:
+        py_data = _read_json(args.python_json)
+        cs_data = _read_json(args.csharp_json)
+        errors = compare_snapshots(py_data, cs_data, tol=args.tol)
+    except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+        print(f"PARITY INPUT ERROR: {exc}", file=sys.stderr)
+        return 2
+    if errors:
+        for error in errors:
+            print("PARITY MISMATCH:", error, file=sys.stderr)
+        return 1
+    print("SNAPSHOTS MATCH: draft comparison passed; this is not approval of the gameplay contract.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
