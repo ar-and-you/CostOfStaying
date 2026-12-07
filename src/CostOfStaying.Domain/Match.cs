@@ -143,9 +143,9 @@ namespace CostOfStaying.Domain
 
         /// <summary>
         /// Advance the simulation to the injected monotonic clock's current time.
-        /// deltaSeconds is retained as a host frame-validity signal; elapsed simulation
-        /// time is measured from the per-match cursor so a clamped frame delta cannot
-        /// skip events or cause already-processed intervals to be replayed.
+        /// Elapsed time is measured from the per-match cursor; non-Collapse boundaries
+        /// are processed chronologically, while ADR-106 Collapse is evaluated once at
+        /// the current Tick endpoint so missed intervals are skipped rather than replayed.
         /// A production host must supply a monotonic clock and serialize aggregate calls.
         /// </summary>
         public void Tick(double deltaSeconds)
@@ -186,7 +186,7 @@ namespace CostOfStaying.Domain
                         break;
                     iterations++;
 
-                    ProcessSimulationEventsAt(cursor);
+                    ProcessSimulationEventsAt(cursor, allowCollapse: cursor >= endTime - epsilon);
                     _simulationCursorSeconds = cursor;
 
                     if (State == MatchState.Completed || State == MatchState.Ending)
@@ -199,11 +199,11 @@ namespace CostOfStaying.Domain
                     }
 
                     double next = endTime;
+                    // Deliberately exclude NextCollapseAtSeconds from historical event
+                    // boundaries. ADR-106 applies at most one overdue Collapse per player
+                    // at endTime, then ApplyCollapse schedules the next event from endTime.
                     foreach (Player player in Players.Values.Where(p => p.State == PlayerState.Alive))
                     {
-                        if (player.NextCollapseAtSeconds > cursor + epsilon)
-                            next = Math.Min(next, player.NextCollapseAtSeconds);
-
                         foreach (Debuff debuff in player.Debuffs)
                         {
                             if (debuff.RemainingSeconds > epsilon)
@@ -249,7 +249,7 @@ namespace CostOfStaying.Domain
                     cursor >= endTime - epsilon)
                 {
                     _eventTimeOverride = endTime;
-                    ProcessSimulationEventsAt(endTime);
+                    ProcessSimulationEventsAt(endTime, allowCollapse: true);
                     _simulationCursorSeconds = endTime;
                 }
 
@@ -263,7 +263,7 @@ namespace CostOfStaying.Domain
             }
         }
 
-        private void ProcessSimulationEventsAt(double now)
+        private void ProcessSimulationEventsAt(double now, bool allowCollapse)
         {
             var newlyDead = Players.Values
                 .Where(p => p.State == PlayerState.Alive && p.Vitality <= 1e-9)
@@ -272,11 +272,11 @@ namespace CostOfStaying.Domain
             foreach (Player player in newlyDead)
                 TransitionToSpirit(player, now);
 
-            // Preserve the established same-timestamp ordering: collapses already due
-            // at this instant are applied before the surviving roster is rescheduled.
-            // Rescheduling first could move a due collapse into the future and silently
-            // skip an event that was already due under the pre-death schedule.
-            if (State == MatchState.Running || State == MatchState.VoteOpen)
+            // ADR-106: evaluate overdue Collapse once at the current Tick endpoint,
+            // not at each historical event boundary crossed by a delayed frame.
+            // This skips missed intervals and lets ApplyCollapse schedule the next
+            // occurrence relative to the current monotonic clock sample.
+            if (allowCollapse && (State == MatchState.Running || State == MatchState.VoteOpen))
             {
                 var duePlayers = Players.Values
                     .Where(p => p.State == PlayerState.Alive && p.NextCollapseAtSeconds <= now + 1e-9)
