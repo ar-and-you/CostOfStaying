@@ -1,0 +1,435 @@
+namespace CostOfStaying.Host
+{
+    using System;
+    using System.Runtime.ExceptionServices;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using CostOfStaying;
+    using CostOfStaying.Core.Contracts;
+    using CostOfStaying.Core.Domain;
+    using CostOfStaying.Domain;
+    using CostOfStaying.Server.Runtime;
+    using DomainMatch = CostOfStaying.Domain.Match;
+    using DomainPlayer = CostOfStaying.Domain.Player;
+
+    /// <summary>Lifecycle state of one Host-owned, serialized Domain match runtime.</summary>
+    public enum TrustedMatchRuntimeState : byte
+    {
+        Created = 0,
+        Running = 1,
+        Stopping = 2,
+        Stopped = 3,
+        Faulted = 4
+    }
+
+    /// <summary>
+    /// Signals that a command was accepted into the mailbox but was not executed because
+    /// the single consumer stopped after cancellation or an earlier unhandled failure.
+    /// The inner exception describes the consumer termination reason, not command outcome.
+    /// </summary>
+    public sealed class MatchOperationAbandonedException : Exception
+    {
+        public MatchOperationAbandonedException(Exception reason)
+            : base("The accepted match operation was abandoned before execution.", reason ?? throw new ArgumentNullException(nameof(reason)))
+        {
+        }
+    }
+
+    /// <summary>
+    /// Owns one Domain.Match and its bounded single-consumer mailbox. The aggregate is
+    /// created internally and is never returned to callers. All player registration,
+    /// start, tick, and actor-scoped operations are serialized through the mailbox.
+    ///
+    /// Operation delegates are trusted Host code only; never construct them from client
+    /// input. Delegates must be synchronous, bounded, perform no I/O, and use Domain
+    /// methods rather than mutating public collections directly. An unhandled operation
+    /// exception faults this runtime and abandons queued work; no rollback is implied.
+    /// </summary>
+    public sealed class TrustedMatchRuntime : IAsyncDisposable
+    {
+        private readonly object _stateGate = new object();
+        private readonly MatchId _coreMatchId;
+        private readonly Guid _domainMatchId;
+        private readonly IdentityMappingRegistry _identityMappings;
+        private readonly IMatchMembershipRegistry _membership;
+        private readonly DomainMatch _domainMatch;
+        private readonly int _maxPlayers;
+        private readonly MatchMailbox<WorkItem> _mailbox;
+        private ServerResourceBudget.ResourceLease? _matchLease;
+        private Task? _consumerTask;
+        private TrustedMatchRuntimeState _state = TrustedMatchRuntimeState.Created;
+        private Exception? _fault;
+        private int _cleanupStarted;
+
+        public TrustedMatchRuntime(
+            MatchId coreMatchId,
+            Guid domainMatchId,
+            MatchConfig config,
+            IMatchClock clock,
+            IMatchMembershipRegistry membership,
+            IdentityMappingRegistry identityMappings,
+            int mailboxCapacity,
+            ServerResourceBudget? resourceBudget = null)
+        {
+            if (!coreMatchId.IsValid)
+                throw new ArgumentException("Core match identity must be non-zero.", nameof(coreMatchId));
+            if (domainMatchId == Guid.Empty)
+                throw new ArgumentException("Domain match identity must not be empty.", nameof(domainMatchId));
+            ArgumentNullException.ThrowIfNull(membership);
+            ArgumentNullException.ThrowIfNull(identityMappings);
+            if (membership.MatchId != coreMatchId)
+                throw new ArgumentException("Membership registry must belong to the Core match.", nameof(membership));
+            if (membership.Count != 0)
+                throw new ArgumentException("A trusted runtime requires an empty, exclusively owned membership registry.", nameof(membership));
+
+            _domainMatch = new DomainMatch(domainMatchId, config, clock);
+            _maxPlayers = _domainMatch.Config.PlayerCount;
+            _mailbox = new MatchMailbox<WorkItem>(mailboxCapacity, resourceBudget);
+            if (resourceBudget is not null && !resourceBudget.TryAcquireMatch(out _matchLease))
+                throw new InvalidOperationException("The process-wide active-match resource limit has been reached.");
+
+            try
+            {
+                identityMappings.RegisterMatch(coreMatchId, domainMatchId);
+            }
+            catch
+            {
+                Interlocked.Exchange(ref _matchLease, null)?.Dispose();
+                throw;
+            }
+
+            _coreMatchId = coreMatchId;
+            _domainMatchId = domainMatchId;
+            _membership = membership;
+            _identityMappings = identityMappings;
+        }
+
+        /// <summary>The Core-side identity of this runtime.</summary>
+        public MatchId CoreMatchId => _coreMatchId;
+
+        /// <summary>The Domain aggregate identity of this runtime.</summary>
+        public Guid DomainMatchId => _domainMatchId;
+
+        /// <summary>Current lifecycle state. Faulted runtimes never accept more work.</summary>
+        public TrustedMatchRuntimeState State
+        {
+            get { lock (_stateGate) return _state; }
+        }
+
+        /// <summary>The unhandled consumer exception, if this runtime faulted.</summary>
+        public Exception? Fault
+        {
+            get { lock (_stateGate) return _fault; }
+        }
+
+        /// <summary>
+        /// Starts the sole mailbox consumer. The returned task completes when the runtime
+        /// stops and faults if an operation throws unexpectedly. A runtime cannot restart.
+        /// </summary>
+        public Task RunAsync(CancellationToken cancellationToken = default)
+        {
+            lock (_stateGate)
+            {
+                if (_state != TrustedMatchRuntimeState.Created)
+                    throw new InvalidOperationException("A trusted match runtime can be started exactly once.");
+
+                _state = TrustedMatchRuntimeState.Running;
+                _consumerTask = RunConsumerAsync(cancellationToken);
+                return _consumerTask;
+            }
+        }
+
+        /// <summary>
+        /// Adds a Domain player and its Core ActorId membership/mapping as one serialized
+        /// Host operation. Expected validation failures return a failed Result; unexpected
+        /// exceptions fault-stop the runtime after compensating technical registrations.
+        /// </summary>
+        public MailboxPostResult TryAddPlayer(
+            ActorId actorId,
+            Guid domainPlayerId,
+            out Task<Result<Guid>>? completion)
+        {
+            if (!actorId.IsValid)
+                throw new ArgumentException("Actor identity must be non-zero.", nameof(actorId));
+            if (domainPlayerId == Guid.Empty)
+                throw new ArgumentException("Domain player identity must not be empty.", nameof(domainPlayerId));
+
+            return TryPost(
+                match => AddPlayer(match, actorId, domainPlayerId),
+                out completion);
+        }
+
+        /// <summary>Starts the Domain match through the serialized execution boundary.</summary>
+        public MailboxPostResult TryStartMatch(out Task<Result>? completion)
+        {
+            return TryPost(
+                match =>
+                {
+                    if ((match.State != MatchState.Created && match.State != MatchState.Waiting) ||
+                        match.Players.Count == 0)
+                        return Result.Failure(CoreErrorCode.InvalidState);
+
+                    match.Start();
+                    return Result.Success();
+                },
+                out completion);
+        }
+
+        /// <summary>
+        /// Advances Domain simulation through the same queue used by gameplay operations.
+        /// The supplied delta is a host frame-validity signal; Domain uses its injected clock.
+        /// </summary>
+        public MailboxPostResult TryTick(double deltaSeconds, out Task<Result>? completion)
+        {
+            if (double.IsNaN(deltaSeconds) || double.IsInfinity(deltaSeconds) || deltaSeconds <= 0)
+                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), "Tick delta must be finite and positive.");
+
+            return TryPost(
+                match =>
+                {
+                    match.Tick(deltaSeconds);
+                    return Result.Success();
+                },
+                out completion);
+        }
+
+        /// <summary>
+        /// Runs trusted Host code for an authenticated ActorId. Membership, match-scoped
+        /// identity mapping, and Domain player existence are rechecked inside the mailbox.
+        /// The operation must perform final gameplay validation in Domain and return a
+        /// Result rather than throwing for expected gameplay rejection.
+        /// </summary>
+        public MailboxPostResult TryExecuteForActor<T>(
+            ActorId actorId,
+            Func<DomainMatch, DomainPlayer, Result<T>> operation,
+            out Task<Result<T>>? completion)
+        {
+            if (!actorId.IsValid)
+                throw new ArgumentException("Actor identity must be non-zero.", nameof(actorId));
+            ArgumentNullException.ThrowIfNull(operation);
+
+            return TryPost(
+                match =>
+                {
+                    if (!_membership.Contains(actorId) ||
+                        !_identityMappings.TryResolveDomainPlayer(_coreMatchId, actorId, out Guid domainPlayerId) ||
+                        !match.Players.TryGetValue(domainPlayerId, out DomainPlayer? player))
+                        return Result<T>.Failure(CoreErrorCode.Unauthorized);
+
+                    return operation(match, player);
+                },
+                out completion);
+        }
+
+        /// <summary>
+        /// Completes the mailbox, drains already accepted work, awaits the consumer, then
+        /// releases match-scoped identity/membership and the process resource lease.
+        /// Cleanup is idempotent. A consumer fault is rethrown after cleanup.
+        /// </summary>
+        public async Task StopAsync()
+        {
+            Task? consumer;
+            lock (_stateGate)
+            {
+                if (_state == TrustedMatchRuntimeState.Created)
+                {
+                    _state = TrustedMatchRuntimeState.Stopping;
+                    _mailbox.Complete();
+                }
+                else if (_state == TrustedMatchRuntimeState.Running)
+                {
+                    _state = TrustedMatchRuntimeState.Stopping;
+                    _mailbox.Complete();
+                }
+
+                consumer = _consumerTask;
+            }
+
+            Exception? failure = null;
+            try
+            {
+                if (consumer is not null)
+                    await consumer.ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                failure = exception;
+            }
+            finally
+            {
+                CleanupResources();
+                lock (_stateGate)
+                {
+                    if (_state != TrustedMatchRuntimeState.Faulted)
+                        _state = TrustedMatchRuntimeState.Stopped;
+                }
+            }
+
+            if (failure is not null)
+                ExceptionDispatchInfo.Capture(failure).Throw();
+        }
+
+        /// <summary>Stops the runtime and releases all owned resources.</summary>
+        public async ValueTask DisposeAsync()
+        {
+            await StopAsync().ConfigureAwait(false);
+        }
+
+        private Result<Guid> AddPlayer(DomainMatch match, ActorId actorId, Guid domainPlayerId)
+        {
+            if (match.State != MatchState.Created && match.State != MatchState.Waiting)
+                return Result<Guid>.Failure(CoreErrorCode.InvalidState);
+            if (match.Players.ContainsKey(domainPlayerId) ||
+                _membership.Contains(actorId) ||
+                _identityMappings.TryResolveDomainPlayer(_coreMatchId, actorId, out _) ||
+                _identityMappings.TryResolveCoreActor(_coreMatchId, domainPlayerId, out _))
+                return Result<Guid>.Failure(CoreErrorCode.Conflict);
+            if (match.Players.Count >= _maxPlayers)
+                return Result<Guid>.Failure(CoreErrorCode.CapacityExceeded);
+
+            Result membershipResult = _membership.Register(actorId);
+            if (membershipResult.IsFailure)
+                return Result<Guid>.Failure(membershipResult.ErrorCode);
+
+            try
+            {
+                _identityMappings.RegisterPlayer(_coreMatchId, actorId, domainPlayerId);
+            }
+            catch (InvalidOperationException)
+            {
+                Result rollback = _membership.Remove(actorId);
+                if (rollback.IsFailure)
+                    throw new InvalidOperationException("Membership compensation failed after identity registration conflict.");
+                return Result<Guid>.Failure(CoreErrorCode.Conflict);
+            }
+
+            try
+            {
+                match.AddPlayer(domainPlayerId);
+            }
+            catch (Exception exception)
+            {
+                bool mappingRemoved = _identityMappings.RemovePlayer(_coreMatchId, actorId);
+                Result membershipRemoved = _membership.Remove(actorId);
+                if (!mappingRemoved || membershipRemoved.IsFailure)
+                    throw new InvalidOperationException("Player registration compensation failed; the match runtime must remain faulted.", exception);
+                throw;
+            }
+
+            return Result<Guid>.Success(domainPlayerId);
+        }
+
+        private MailboxPostResult TryPost<T>(
+            Func<DomainMatch, T> operation,
+            out Task<T>? completion)
+        {
+            var item = new WorkItem<T>(operation);
+            lock (_stateGate)
+            {
+                if (_state != TrustedMatchRuntimeState.Running)
+                {
+                    completion = null;
+                    return MailboxPostResult.Completed;
+                }
+
+                MailboxPostResult result = _mailbox.TryPost(item);
+                completion = result == MailboxPostResult.Accepted ? item.Completion : null;
+                return result;
+            }
+        }
+
+        private async Task RunConsumerAsync(CancellationToken cancellationToken)
+        {
+            try
+            {
+                await _mailbox.RunAsync(
+                    ExecuteWorkItemAsync,
+                    AbandonWorkItem,
+                    cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                lock (_stateGate)
+                {
+                    if (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+                    {
+                        _fault = exception;
+                        _state = TrustedMatchRuntimeState.Faulted;
+                    }
+                }
+                throw;
+            }
+            finally
+            {
+                CleanupResources();
+                lock (_stateGate)
+                {
+                    if (_state == TrustedMatchRuntimeState.Running ||
+                        _state == TrustedMatchRuntimeState.Stopping)
+                        _state = TrustedMatchRuntimeState.Stopped;
+                }
+            }
+        }
+
+        private ValueTask ExecuteWorkItemAsync(WorkItem item, CancellationToken cancellationToken)
+        {
+            item.Execute(_domainMatch);
+            return ValueTask.CompletedTask;
+        }
+
+        private static void AbandonWorkItem(WorkItem item, Exception reason)
+        {
+            item.Abandon(reason);
+        }
+
+        private void CleanupResources()
+        {
+            if (Interlocked.Exchange(ref _cleanupStarted, 1) != 0)
+                return;
+
+            foreach (ActorId actorId in _membership.GetPlayerIdsSnapshot())
+                _membership.Remove(actorId);
+
+            _identityMappings.RemoveMatch(_coreMatchId);
+            Interlocked.Exchange(ref _matchLease, null)?.Dispose();
+        }
+
+        private abstract class WorkItem
+        {
+            public abstract void Execute(DomainMatch match);
+            public abstract void Abandon(Exception reason);
+        }
+
+        private sealed class WorkItem<T> : WorkItem
+        {
+            private readonly Func<DomainMatch, T> _operation;
+            private readonly TaskCompletionSource<T> _completion =
+                new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            public WorkItem(Func<DomainMatch, T> operation)
+            {
+                _operation = operation ?? throw new ArgumentNullException(nameof(operation));
+            }
+
+            public Task<T> Completion => _completion.Task;
+
+            public override void Execute(DomainMatch match)
+            {
+                try
+                {
+                    _completion.TrySetResult(_operation(match));
+                }
+                catch (Exception exception)
+                {
+                    _completion.TrySetException(exception);
+                    throw;
+                }
+            }
+
+            public override void Abandon(Exception reason)
+            {
+                _completion.TrySetException(new MatchOperationAbandonedException(reason));
+            }
+        }
+    }
+}

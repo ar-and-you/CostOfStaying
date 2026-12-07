@@ -1,5 +1,6 @@
 namespace CostOfStaying.Server.Runtime.Tests
 {
+    using System.Collections.Generic;
     using CostOfStaying;
     using CostOfStaying.Core;
     using CostOfStaying.Core.Contracts;
@@ -90,16 +91,16 @@ namespace CostOfStaying.Server.Runtime.Tests
         public void RosterSnapshot_IsStableAndDoesNotExposeLiveRegistryMutations()
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(5));
-            IMatchLifecycle match = composition.CreateMatchLifecycle(new MatchId(5));
-            IMatchPlayerRegistry players = composition.CreateMatchPlayerRegistry(new MatchId(5), 4);
-            Assert.That(match.TryTransition(MatchPhase.Waiting).IsSuccess, Is.True);
-
+            IMatchMembershipRegistry players = composition.CreateMatchPlayerRegistry(new MatchId(5), 4);
+            var gameplay = new TestMatchGameplayProjection(new MatchId(5), MatchPhase.Waiting);
             var firstActor = new ActorId(12);
             var secondActor = new ActorId(8);
-            Assert.That(players.Register(composition.CreateVitalityAccount(firstActor)).IsSuccess, Is.True);
-            Assert.That(players.Register(composition.CreateVitalityAccount(secondActor)).IsSuccess, Is.True);
+            Assert.That(players.Register(firstActor).IsSuccess, Is.True);
+            Assert.That(players.Register(secondActor).IsSuccess, Is.True);
+            gameplay.Add(firstActor, PlayerLifecycleState.Alive, 100, 100);
+            gameplay.Add(secondActor, PlayerLifecycleState.Alive, 100, 100);
 
-            IMatchRosterSnapshotBuilder builder = composition.CreateMatchRosterSnapshotBuilder(match, players);
+            IMatchRosterSnapshotBuilder builder = composition.CreateMatchRosterSnapshotBuilder(players, gameplay);
             Result<MatchRosterSnapshot> built = builder.Build(new ServerTick(120), new StateRevision(9));
 
             Assert.That(built.IsSuccess, Is.True);
@@ -226,6 +227,31 @@ namespace CostOfStaying.Server.Runtime.Tests
                 new CommandSequenceId(sequence),
                 new ServerTick(0),
                 "test-command");
+        }
+        private sealed class TestMatchGameplayProjection : IMatchGameplayProjection
+        {
+            private readonly Dictionary<ActorId, PlayerGameplayState> _players =
+                new Dictionary<ActorId, PlayerGameplayState>();
+
+            public TestMatchGameplayProjection(MatchId matchId, MatchPhase phase)
+            {
+                MatchId = matchId;
+                Phase = phase;
+            }
+
+            public MatchId MatchId { get; }
+            public MatchPhase Phase { get; }
+            public int PlayerCount => _players.Count;
+
+            public bool TryGet(ActorId actorId, out PlayerGameplayState state)
+            {
+                return _players.TryGetValue(actorId, out state);
+            }
+
+            public void Add(ActorId actorId, PlayerLifecycleState state, uint currentVitality, uint maximumVitality)
+            {
+                _players[actorId] = new PlayerGameplayState(state, currentVitality, maximumVitality);
+            }
         }
     }
 }

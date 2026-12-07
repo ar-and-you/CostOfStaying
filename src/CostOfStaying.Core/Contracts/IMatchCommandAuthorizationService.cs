@@ -4,8 +4,8 @@ namespace CostOfStaying.Core.Contracts
     using CostOfStaying.Core.Domain;
 
     /// <summary>
-    /// Final pure-Core authorization gate after session and match membership resolution.
-    /// Evaluates an application-supplied policy both before queue admission and before handler handoff.
+    /// Applies technical ingress policy after authenticated session and identity-only
+    /// membership resolution. This is not the final gameplay authorization boundary.
     /// </summary>
     public interface IMatchCommandAuthorizationService<TCommand>
     {

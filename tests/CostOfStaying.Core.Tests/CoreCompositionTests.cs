@@ -189,11 +189,11 @@ namespace CostOfStaying.Core.Tests
             CoreComposition first = CoreComposition.Create(new MatchId(1));
             CoreComposition second = CoreComposition.Create(new MatchId(2));
             var sessions = second.CreateSessionRegistry(4);
-            IMatchPlayerRegistry players = second.CreateMatchPlayerRegistry(new MatchId(2), 4);
+            IMatchMembershipRegistry members = second.CreateMatchPlayerRegistry(new MatchId(2), 4);
             var firstMatchQueue = first.CreateCommandAdmissionQueue<string>(8, 4, 8);
 
             Assert.Throws<System.ArgumentException>(() =>
-                second.CreateMatchCommandAdmissionService(sessions, players, firstMatchQueue));
+                second.CreateMatchCommandAdmissionService(sessions, members, firstMatchQueue));
         }
 
         [Test]
@@ -225,13 +225,12 @@ namespace CostOfStaying.Core.Tests
             CoreComposition first = CoreComposition.Create(new MatchId(1));
             CoreComposition second = CoreComposition.Create(new MatchId(2));
             var sessions = second.CreateSessionRegistry(4);
-            IMatchLifecycle match = second.CreateMatchLifecycle(new MatchId(2));
-            IMatchPlayerRegistry players = second.CreateMatchPlayerRegistry(new MatchId(2), 4);
+            IMatchMembershipRegistry members = second.CreateMatchPlayerRegistry(new MatchId(2), 4);
             var foreignQueue = first.CreateCommandAdmissionQueue<string>(8, 4, 8);
 
             Assert.Throws<System.ArgumentException>(() =>
                 second.CreateMatchCommandAuthorizationService(
-                    sessions, match, players, foreignQueue, new AllowAllTestPolicy()));
+                    sessions, members, foreignQueue, new AllowAllTestPolicy()));
         }
 
         [Test]
@@ -268,11 +267,11 @@ namespace CostOfStaying.Core.Tests
             CoreComposition first = CoreComposition.Create(new MatchId(1));
             CoreComposition second = CoreComposition.Create(new MatchId(2));
             var sessions = first.CreateSessionRegistry(4);
-            IMatchPlayerRegistry players = second.CreateMatchPlayerRegistry(new MatchId(2), 4);
+            IMatchMembershipRegistry members = second.CreateMatchPlayerRegistry(new MatchId(2), 4);
             var queue = second.CreateCommandAdmissionQueue<string>(8, 4, 8);
 
             Assert.Throws<System.ArgumentException>(() =>
-                second.CreateMatchCommandAdmissionService(sessions, players, queue));
+                second.CreateMatchCommandAdmissionService(sessions, members, queue));
         }
 
         [Test]
@@ -280,13 +279,12 @@ namespace CostOfStaying.Core.Tests
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(42));
             var sessions = composition.CreateSessionRegistry(4);
-            IMatchLifecycle match = composition.CreateMatchLifecycle(new MatchId(42));
-            IMatchPlayerRegistry players = composition.CreateMatchPlayerRegistry(new MatchId(42), 4);
+            IMatchMembershipRegistry members = composition.CreateMatchPlayerRegistry(new MatchId(42), 4);
             var queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 8);
             var policy = new AllowAllTestPolicy();
 
             IMatchCommandAuthorizationService<string> service =
-                composition.CreateMatchCommandAuthorizationService(sessions, match, players, queue, policy);
+                composition.CreateMatchCommandAuthorizationService(sessions, members, queue, policy);
 
             Assert.That(service.MatchId, Is.EqualTo(new MatchId(42)));
         }
@@ -297,13 +295,12 @@ namespace CostOfStaying.Core.Tests
             CoreComposition first = CoreComposition.Create(new MatchId(1));
             CoreComposition second = CoreComposition.Create(new MatchId(2));
             var sessions = first.CreateSessionRegistry(4);
-            IMatchLifecycle match = second.CreateMatchLifecycle(new MatchId(2));
-            IMatchPlayerRegistry players = second.CreateMatchPlayerRegistry(new MatchId(2), 4);
+            IMatchMembershipRegistry members = second.CreateMatchPlayerRegistry(new MatchId(2), 4);
             var queue = second.CreateCommandAdmissionQueue<string>(8, 4, 8);
 
             Assert.Throws<System.ArgumentException>(() =>
                 second.CreateMatchCommandAuthorizationService(
-                    sessions, match, players, queue, new AllowAllTestPolicy()));
+                    sessions, members, queue, new AllowAllTestPolicy()));
         }
 
         [Test]
@@ -311,13 +308,12 @@ namespace CostOfStaying.Core.Tests
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(42));
             var sessions = composition.CreateSessionRegistry(4);
-            IMatchLifecycle match = composition.CreateMatchLifecycle(new MatchId(42));
-            IMatchPlayerRegistry players = new MatchPlayerRegistry(new MatchId(43), 4);
+            IMatchMembershipRegistry members = new MatchPlayerRegistry(new MatchId(43), 4);
             var queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 8);
             var policy = new AllowAllTestPolicy();
 
             Assert.Throws<System.ArgumentException>(() =>
-                composition.CreateMatchCommandAuthorizationService(sessions, match, players, queue, policy));
+                composition.CreateMatchCommandAuthorizationService(sessions, members, queue, policy));
         }
 
         [Test]
@@ -325,12 +321,11 @@ namespace CostOfStaying.Core.Tests
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(42));
             var sessions = composition.CreateSessionRegistry(4);
-            IMatchLifecycle match = composition.CreateMatchLifecycle(new MatchId(42));
-            IMatchPlayerRegistry players = composition.CreateMatchPlayerRegistry(new MatchId(42), 4);
+            IMatchMembershipRegistry members = composition.CreateMatchPlayerRegistry(new MatchId(42), 4);
             var queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 8);
 
             Assert.Throws<System.ArgumentNullException>(() =>
-                composition.CreateMatchCommandAuthorizationService<string>(sessions, match, players, queue, null!));
+                composition.CreateMatchCommandAuthorizationService<string>(sessions, members, queue, null!));
         }
 
         [Test]
@@ -338,11 +333,10 @@ namespace CostOfStaying.Core.Tests
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(42));
             var sessions = composition.CreateSessionRegistry(4);
-            IMatchLifecycle match = composition.CreateMatchLifecycle(new MatchId(42));
-            IMatchPlayerRegistry players = composition.CreateMatchPlayerRegistry(new MatchId(42), 4);
+            IMatchMembershipRegistry members = composition.CreateMatchPlayerRegistry(new MatchId(42), 4);
             var queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 8);
             IMatchCommandAuthorizationService<string> authorization =
-                composition.CreateMatchCommandAuthorizationService(sessions, match, players, queue, new AllowAllTestPolicy());
+                composition.CreateMatchCommandAuthorizationService(sessions, members, queue, new AllowAllTestPolicy());
 
             IMatchCommandPayloadValidationService<string> validation =
                 composition.CreateMatchCommandPayloadValidationService(authorization, new AllowAllTestValidator());
@@ -355,11 +349,10 @@ namespace CostOfStaying.Core.Tests
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(42));
             var sessions = composition.CreateSessionRegistry(4);
-            IMatchLifecycle match = composition.CreateMatchLifecycle(new MatchId(42));
-            IMatchPlayerRegistry players = composition.CreateMatchPlayerRegistry(new MatchId(42), 4);
+            IMatchMembershipRegistry members = composition.CreateMatchPlayerRegistry(new MatchId(42), 4);
             var queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 8);
             IMatchCommandAuthorizationService<string> authorization =
-                composition.CreateMatchCommandAuthorizationService(sessions, match, players, queue, new AllowAllTestPolicy());
+                composition.CreateMatchCommandAuthorizationService(sessions, members, queue, new AllowAllTestPolicy());
 
             Assert.Throws<System.ArgumentNullException>(() =>
                 composition.CreateMatchCommandPayloadValidationService<string>(authorization, null!));
@@ -384,12 +377,11 @@ namespace CostOfStaying.Core.Tests
             CoreComposition composition = CoreComposition.Create(new MatchId(1));
             CoreComposition otherComposition = CoreComposition.Create(new MatchId(2));
             var sessions = otherComposition.CreateSessionRegistry(4);
-            IMatchLifecycle match = otherComposition.CreateMatchLifecycle(new MatchId(2));
-            IMatchPlayerRegistry players = otherComposition.CreateMatchPlayerRegistry(new MatchId(2), 4);
+            IMatchMembershipRegistry members = otherComposition.CreateMatchPlayerRegistry(new MatchId(2), 4);
             var queue = otherComposition.CreateCommandAdmissionQueue<string>(8, 4, 8);
             IMatchCommandAuthorizationService<string> authorization =
                 otherComposition.CreateMatchCommandAuthorizationService(
-                    sessions, match, players, queue, new AllowAllTestPolicy());
+                    sessions, members, queue, new AllowAllTestPolicy());
 
             Assert.Throws<System.ArgumentException>(() =>
                 composition.CreateMatchCommandPayloadValidationService(authorization, new AllowAllTestValidator()));

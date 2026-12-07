@@ -123,7 +123,7 @@ namespace CostOfStaying.Core.Tests
             var session = new SessionLifecycle(new SessionId(70));
             Assert.That(sessions.Register(session).IsSuccess, Is.True);
             Assert.That(session.TryAuthenticate(actorId).IsSuccess, Is.True);
-            Assert.That(players.Register(composition.CreateVitalityAccount(actorId)).IsSuccess, Is.True);
+            Assert.That(players.Register(actorId).IsSuccess, Is.True);
             Assert.That(admission.TryAdmit(new CommandEnvelope<string>(
                 session.SessionId, new CommandSequenceId(1), new ServerTick(1), "move")).IsSuccess, Is.True);
 
@@ -159,7 +159,7 @@ namespace CostOfStaying.Core.Tests
             var session = new SessionLifecycle(new SessionId(71));
             Assert.That(sessions.Register(session).IsSuccess, Is.True);
             Assert.That(session.TryAuthenticate(actorId).IsSuccess, Is.True);
-            Assert.That(players.Register(composition.CreateVitalityAccount(actorId)).IsSuccess, Is.True);
+            Assert.That(players.Register(actorId).IsSuccess, Is.True);
             Assert.That(admission.TryAdmit(new CommandEnvelope<string>(
                 session.SessionId, new CommandSequenceId(1), new ServerTick(1), "move")).IsSuccess, Is.True);
             Assert.That(session.TryDisconnect().IsSuccess, Is.True);
@@ -182,17 +182,16 @@ namespace CostOfStaying.Core.Tests
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(54));
             SessionRegistry sessions = composition.CreateSessionRegistry(4);
-            IMatchLifecycle match = composition.CreateMatchLifecycle(composition.MatchId);
-            IMatchPlayerRegistry players = composition.CreateMatchPlayerRegistry(composition.MatchId, 4);
+            IMatchMembershipRegistry members = composition.CreateMatchPlayerRegistry(composition.MatchId, 4);
             CommandAdmissionQueue<string> queue = composition.CreateCommandAdmissionQueue<string>(8, 4, 4);
             var policy = new AllowAllPolicy();
             IMatchCommandAuthorizationService<string> authorization =
-                composition.CreateMatchCommandAuthorizationService(sessions, match, players, queue, policy);
+                composition.CreateMatchCommandAuthorizationService(sessions, members, queue, policy);
             ActorId actorId = new ActorId(74);
             var session = new SessionLifecycle(new SessionId(74));
             Assert.That(sessions.Register(session).IsSuccess, Is.True);
             Assert.That(session.TryAuthenticate(actorId).IsSuccess, Is.True);
-            Assert.That(players.Register(composition.CreateVitalityAccount(actorId)).IsSuccess, Is.True);
+            Assert.That(members.Register(actorId).IsSuccess, Is.True);
             Assert.That(authorization.TryAdmit(new CommandEnvelope<string>(
                 session.SessionId, new CommandSequenceId(1), new ServerTick(1), "vote")).IsSuccess, Is.True);
 
@@ -223,7 +222,7 @@ namespace CostOfStaying.Core.Tests
             var session = new SessionLifecycle(new SessionId(75));
             Assert.That(sessions.Register(session).IsSuccess, Is.True);
             Assert.That(session.TryAuthenticate(actorId).IsSuccess, Is.True);
-            Assert.That(players.Register(composition.CreateVitalityAccount(actorId)).IsSuccess, Is.True);
+            Assert.That(players.Register(actorId).IsSuccess, Is.True);
             Assert.That(admission.TryAdmit(new CommandEnvelope<string>(
                 session.SessionId, new CommandSequenceId(1), new ServerTick(1), "move")).IsSuccess, Is.True);
 
@@ -254,7 +253,7 @@ namespace CostOfStaying.Core.Tests
             var session = new SessionLifecycle(new SessionId(72));
             Assert.That(sessions.Register(session).IsSuccess, Is.True);
             Assert.That(session.TryAuthenticate(actorId).IsSuccess, Is.True);
-            Assert.That(players.Register(second.CreateVitalityAccount(actorId)).IsSuccess, Is.True);
+            Assert.That(players.Register(actorId).IsSuccess, Is.True);
             Assert.That(admission.TryAdmit(new CommandEnvelope<string>(
                 session.SessionId, new CommandSequenceId(1), new ServerTick(1), "move")).IsSuccess, Is.True);
 

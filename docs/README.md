@@ -253,3 +253,8 @@
 - [Backup baseline](audit/backup-baseline.md)
 - [Change impact matrix](audit/change-impact-matrix.md)
 - [Execution readiness / Go-No-Go](audit/execution-readiness.md)
+
+
+## مراجعة هندسية خارجية ومصادر متخصصة
+
+- [ملاحظات المراجعة الهندسية والمصادر الأولية — 2026-12-07](architecture/EXTERNAL_ENGINEERING_REVIEW_NOTES_2026-12-07.md) — بحث استشاري في تنفيذ single-writer، bounded channels/backpressure، حدود Domain aggregates، idempotency، وبوابات المراجعة البشرية؛ لا يمثل اعتماد ADR أو مراجعة بشرية مستقلة.
