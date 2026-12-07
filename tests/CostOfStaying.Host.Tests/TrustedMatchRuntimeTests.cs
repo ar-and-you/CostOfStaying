@@ -91,16 +91,19 @@ public sealed class TrustedMatchRuntimeTests
     [Test]
     public async Task TryTick_RejectsDeltaAboveConfiguredMaximumBeforeQueueAdmission()
     {
+        var budget = new ServerResourceBudget(8, 8, 2, 8);
         TrustedMatchRuntime runtime = CreateRuntime(
             out ManualClock clock,
             out _,
             out _,
             mailboxCapacity: 4,
-            maximumTickDeltaSeconds: 0.25);
+            maximumTickDeltaSeconds: 0.25,
+            resourceBudget: budget);
         Task consumer = runtime.RunAsync();
 
         Assert.Throws<ArgumentOutOfRangeException>(() => runtime.TryTick(0.250001, out _));
         Assert.That(runtime.State, Is.EqualTo(TrustedMatchRuntimeState.Running));
+        Assert.That(budget.PendingCommands, Is.Zero);
 
         clock.Advance(0.25);
         Assert.That(runtime.TryTick(0.25, out Task<Result>? accepted), Is.EqualTo(MailboxPostResult.Accepted));
@@ -108,6 +111,23 @@ public sealed class TrustedMatchRuntimeTests
 
         await runtime.StopAsync().WaitAsync(TimeSpan.FromSeconds(5));
         await consumer.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.That(budget.PendingCommands, Is.Zero);
+    }
+
+    [Test]
+    public void TryTick_RejectsNonFiniteAndNonPositiveDeltaBeforeQueueAdmission()
+    {
+        TrustedMatchRuntime runtime = CreateRuntime(out _, out _, out _, mailboxCapacity: 4);
+        Task consumer = runtime.RunAsync();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => runtime.TryTick(0, out _));
+        Assert.Throws<ArgumentOutOfRangeException>(() => runtime.TryTick(-0.1, out _));
+        Assert.Throws<ArgumentOutOfRangeException>(() => runtime.TryTick(double.NaN, out _));
+        Assert.Throws<ArgumentOutOfRangeException>(() => runtime.TryTick(double.PositiveInfinity, out _));
+
+        Assert.That(runtime.State, Is.EqualTo(TrustedMatchRuntimeState.Running));
+        runtime.StopAsync().GetAwaiter().GetResult();
+        consumer.GetAwaiter().GetResult();
     }
 
     [Test]
