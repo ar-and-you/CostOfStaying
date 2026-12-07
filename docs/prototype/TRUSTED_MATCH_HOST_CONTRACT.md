@@ -51,9 +51,11 @@ D-03 collection encapsulation and D-06 skip semantics are accepted/implemented (
 
 `Match.Tick(deltaSeconds)` uses both the caller-provided delta and `Clock.NowSeconds`. The host must advance the injected clock consistently before calling Tick, using a monotonic source rather than wall-clock time. Reject non-finite, negative, implausibly large, or stale time advances at the host boundary; record clock anomalies.
 
-Tick cadence matters. The current Collapse implementation applies at most one overdue Collapse per alive player per Tick and schedules the next event relative to the current clock time. A host that pauses for a long interval and then submits one large Tick can therefore skip intermediate Collapse occurrences. D-06 now accepts the existing skip semantics: at most one overdue Collapse per alive player per Tick, with the next occurrence scheduled relative to the current clock time; missed intervals are not replayed. The Host must still enforce a bounded maximum Tick delta and test jitter/pause behavior. One large Tick is not equivalent to many smaller Ticks.
+Tick cadence matters. The current Collapse implementation applies at most one overdue Collapse per alive player per Tick and schedules the next event relative to the current clock time. A host that pauses for a long interval and then submits one large Tick can therefore skip intermediate Collapse occurrences. D-06 now accepts the existing skip semantics: at most one overdue Collapse per alive player per Tick, with the next occurrence scheduled relative to the current clock time; missed intervals are not replayed. The Host must still enforce a bounded maximum Tick delta and test jitter/pause behavior. One large Tick is not equivalent to many smaller Ticks. PR #122 adds a configurable `maximumTickDeltaSeconds` guard to `TrustedMatchRuntime`; all CI lanes passed on its exact head, but it is still an open, unmerged PR. On `main`, the upper bound is not yet enforced by the runtime.
 
 ## 4. Transfer command contract
+
+For betrayal/ledger writes, the Host must independently resolve both typed identities through the match-scoped identity registry and validate that actor and victim are actual roster members. Do not infer self-targeting by comparing the underlying numeric values of `ActorId` and `VictimId`; those are distinct identity domains. PR #124 corrects that false comparison in Core, while the authoritative self-target check belongs here after Domain identity resolution.
 
 For each transfer intent, the host must:
 
