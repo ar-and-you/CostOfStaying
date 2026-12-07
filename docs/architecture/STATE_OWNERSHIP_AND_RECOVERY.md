@@ -1,8 +1,7 @@
 # ملكية الحالة والاستعادة — حدود Domain/Core
 
-**الحالة: INVENTORY / NO PERSISTENCE OR RECOVERY CONTRACT**  
-**الفرع:** security/core-trust-boundaries-phase0  
-**الغرض:** تحديد من يملك الحالة، وأين تعيش، وما الذي يمكن استعادته بعد انتهاء العملية، قبل اختيار قاعدة بيانات أو إضافة طبقة persistence.
+**الحالة: INVENTORY / NO PERSISTENCE OR RECOVERY CONTRACT (محدّث 2026-12-07)**  
+**الغرض:** تحديد ملكية الحالة الحالية والفجوات المتبقية في الاستعادة بعد دمج TrustedMatchRuntime وقرارات ADR-101/105/106، قبل اختيار قاعدة بيانات أو طبقة persistence.
 
 ## 1. النتيجة التنفيذية
 
