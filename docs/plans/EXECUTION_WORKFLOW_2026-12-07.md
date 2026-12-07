@@ -221,6 +221,17 @@ flowchart TD
 
 **حدود الاستشارة:** تمت مراجعة مصادر أولية منشورة. لم يتم التعاقد مع مهندس خارجي أو إجراء تدقيق اختراق مستقل أو مراجعة قانونية. منتديات ومجتمعات المطورين تصلح لاستكشاف الخبرة العملية، لا لتجاوز المصادر الرسمية أو قرار مالك المشروع.
 
+### مراجع الشبكات والأمن ومجتمعات المطورين
+
+- Unity NGO: [Server authority and client RPC validation](https://github.com/Unity-Technologies/com.unity.multiplayer.docs/blob/main/docs/learn/dealing-with-latency.md) — يقرر أن server authority لا يلغي ضرورة التحقق من كل RPC قادم من العميل.
+- Unity NGO: [Ownership](https://docs.unity.cn/Packages/com.unity.netcode.gameobjects%402.13/manual/terms-concepts/ownership.html) — يميز بين server authority وclient ownership، ويوضح أن منح ملكية NetworkObject للعميل يمنحه سلطات محدودة فقط وفق إعدادات المكوّن.
+- OWASP: [WebSocket Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html) — مراجعة handshake/origin، الجلسات طويلة العمر، authorization لكل رسالة، حدود الرسائل والمعدل، replay، backpressure، وسجلات لا تحتوي أسراراً.
+- GameDev Stack Exchange: [Server-authoritative movement prediction](https://gamedev.stackexchange.com/questions/212252/how-to-properly-predict-movement-on-a-server-authoritative-game/212255) — نقاش عملي حول التحقق من الحركة على الخادم وموازنة rate limiting مع تأخر الشبكة؛ رأي مجتمع لا معيار أمني.
+- Reddit r/gamedev: [Architecting an Authoritative Multiplayer Game](https://www.reddit.com/r/gamedev/comments/1kimzcl) — تجربة تصميم تفصل input غير الموثوق عن أحداث gameplay الموثوقة، مع التحقق على الخادم قبل تعديل الحالة.
+- Reddit r/gamedev: [How does a server authoritative ARPG handle game state/validation?](https://www.reddit.com/r/gamedev/comments/s70if2) — خبرة مجتمعية تؤكد أن الخادم يحسم حالة اللعب، مع الإشارة إلى مفاضلات prediction والـlatency.
+
+تُستخدم هذه النقاشات لتحديد أسئلة الاختبار وحالات الحافة فقط؛ لا تُعامل كإثبات لصحة تصميم بعينه أو كبديل عن وثائق البروتوكول والمعايير الرسمية.
+
 ## 9. سجل الأدلة لهذه الدفعة
 
 | البند | الدليل | الحالة |
