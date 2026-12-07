@@ -4,9 +4,11 @@
   "title": "CostOfStaying Draft Parity Snapshot",
   "type": "object",
   "additionalProperties": false,
-  "required": ["outcome", "config", "players"],
+  "required": ["outcome", "executedSteps", "elapsedSeconds", "config", "players"],
   "properties": {
     "outcome": {"type": "string", "minLength": 1},
+    "executedSteps": {"type": "integer", "minimum": 0},
+    "elapsedSeconds": {"type": "number", "minimum": 0},
     "config": {
       "type": "object",
       "additionalProperties": false,
@@ -15,7 +17,7 @@
         "collapseIntervalSeconds", "collapseIntervalThreeAliveSeconds", "debuffDurationSeconds",
         "debuffDecayBonusPerSecond", "transferCooldownSeconds", "maxActiveDebuffs",
         "transferRangeMeters", "voteDurationSeconds", "matchTimeLimitSeconds",
-        "playerCount", "hintCooldownSeconds", "stepSeconds", "totalSteps"
+        "playerCount", "hintCooldownSeconds", "stepSeconds", "maxSteps"
       ],
       "properties": {
         "startingVitality": {"type": "number", "exclusiveMinimum": 0},
@@ -23,7 +25,7 @@
         "collapseDecayIncreasePerSecond": {"type": "number", "minimum": 0},
         "collapseIntervalSeconds": {"type": "number", "exclusiveMinimum": 0},
         "collapseIntervalThreeAliveSeconds": {"type": "number", "exclusiveMinimum": 0},
-        "debuffDurationSeconds": {"type": "number", "exclusiveMinimum": 0},
+        "debuffDurationSeconds": {"type": "number", "minimum": 0},
         "debuffDecayBonusPerSecond": {"type": "number", "minimum": 0},
         "transferCooldownSeconds": {"type": "number", "minimum": 0},
         "maxActiveDebuffs": {"type": "integer", "minimum": 0},
@@ -33,7 +35,7 @@
         "playerCount": {"type": "integer", "minimum": 1},
         "hintCooldownSeconds": {"type": "number", "minimum": 0},
         "stepSeconds": {"type": "number", "exclusiveMinimum": 0},
-        "totalSteps": {"type": "integer", "minimum": 1}
+        "maxSteps": {"type": "integer", "minimum": 1}
       }
     },
     "players": {

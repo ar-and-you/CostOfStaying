@@ -3,7 +3,7 @@ using System.Text.Json;
 using CostOfStaying.Domain;
 
 const double transferAtSeconds = 21.0;
-int totalSteps = 250;
+int maxSteps = 250;
 double stepSeconds = 0.1;
 
 for (int i = 0; i < args.Length; i++)
@@ -14,7 +14,7 @@ for (int i = 0; i < args.Length; i++)
     switch (args[i - 1])
     {
         case "--steps":
-            if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out totalSteps) || totalSteps <= 0)
+            if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out maxSteps) || maxSteps <= 0)
                 throw new ArgumentException("--steps must be a positive integer.");
             break;
         case "--step-seconds":
@@ -40,10 +40,12 @@ for (int i = 0; i < config.PlayerCount; i++)
 match.Start();
 
 bool transferAttempted = false;
-for (int step = 1; step <= totalSteps && match.State != MatchState.Completed; step++)
+int executedSteps = 0;
+for (int step = 1; step <= maxSteps && match.State != MatchState.Completed; step++)
 {
     clock.Advance(stepSeconds);
     match.Tick(stepSeconds);
+    executedSteps++;
     if (!transferAttempted && clock.NowSeconds + 1e-9 >= transferAtSeconds && playerIds.Count >= 2)
     {
         match.TryTransfer(playerIds[0], playerIds[1], 1.0, "parity-req-1");
@@ -60,6 +62,8 @@ var players = playerIds.Select((id, index) =>
 var output = new
 {
     outcome = match.Outcome.ToString(),
+    executedSteps,
+    elapsedSeconds = clock.NowSeconds,
     config = new
     {
         startingVitality = config.StartingVitality,
@@ -77,7 +81,7 @@ var output = new
         playerCount = config.PlayerCount,
         hintCooldownSeconds = config.HintCooldownSeconds,
         stepSeconds,
-        totalSteps
+        maxSteps
     },
     players
 };

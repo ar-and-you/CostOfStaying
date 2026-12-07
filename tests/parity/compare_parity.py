@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+_TOP_LEVEL_FIELDS = {"outcome", "config", "players", "executedSteps", "elapsedSeconds"}
 _CONFIG_NUMERIC_FIELDS = {
     "startingVitality", "baseDecayPerSecond", "collapseDecayIncreasePerSecond",
     "collapseIntervalSeconds", "collapseIntervalThreeAliveSeconds",
@@ -16,11 +17,11 @@ _CONFIG_NUMERIC_FIELDS = {
     "transferRangeMeters", "voteDurationSeconds", "matchTimeLimitSeconds",
     "hintCooldownSeconds", "stepSeconds",
 }
-_CONFIG_INTEGER_FIELDS = {"maxActiveDebuffs", "playerCount", "totalSteps"}
+_CONFIG_INTEGER_FIELDS = {"maxActiveDebuffs", "playerCount", "maxSteps"}
 _REQUIRED_CONFIG_FIELDS = _CONFIG_NUMERIC_FIELDS | _CONFIG_INTEGER_FIELDS
 _POSITIVE_CONFIG_FIELDS = {
-    "startingVitality", "collapseIntervalSeconds", "collapseIntervalThreeAliveSeconds", "debuffDurationSeconds",
-    "voteDurationSeconds", "matchTimeLimitSeconds", "stepSeconds",
+    "startingVitality", "collapseIntervalSeconds", "collapseIntervalThreeAliveSeconds",
+    "debuffDurationSeconds", "voteDurationSeconds", "matchTimeLimitSeconds", "stepSeconds",
 }
 
 
@@ -33,16 +34,32 @@ def _validate_snapshot(data: Any, label: str) -> tuple[list[str], dict[str, dict
     players_by_id: dict[str, dict[str, Any]] = {}
     if not isinstance(data, dict):
         return [f"{label}: snapshot must be a JSON object"], players_by_id
+
+    missing_top = _TOP_LEVEL_FIELDS - set(data)
+    extra_top = set(data) - _TOP_LEVEL_FIELDS
+    if missing_top:
+        errors.append(f"{label}: missing top-level fields: {', '.join(sorted(missing_top))}")
+    if extra_top:
+        errors.append(f"{label}: unexpected top-level fields: {', '.join(sorted(extra_top))}")
     if not isinstance(data.get("outcome"), str) or not data["outcome"].strip():
         errors.append(f"{label}: outcome must be a non-empty string")
+    executed = data.get("executedSteps")
+    if isinstance(executed, bool) or not isinstance(executed, int) or executed < 0:
+        errors.append(f"{label}: executedSteps must be a non-negative integer")
+    elapsed = data.get("elapsedSeconds")
+    if not _is_finite_number(elapsed) or elapsed < 0:
+        errors.append(f"{label}: elapsedSeconds must be a finite non-negative number")
 
     config = data.get("config")
     if not isinstance(config, dict):
         errors.append(f"{label}: config must be an object")
     else:
         missing = _REQUIRED_CONFIG_FIELDS - set(config)
+        extra = set(config) - _REQUIRED_CONFIG_FIELDS
         if missing:
             errors.append(f"{label}: config missing fields: {', '.join(sorted(missing))}")
+        if extra:
+            errors.append(f"{label}: config has unexpected fields: {', '.join(sorted(extra))}")
         for field in sorted(_CONFIG_NUMERIC_FIELDS & set(config)):
             value = config[field]
             if not _is_finite_number(value):
@@ -55,18 +72,25 @@ def _validate_snapshot(data: Any, label: str) -> tuple[list[str], dict[str, dict
             value = config[field]
             if isinstance(value, bool) or not isinstance(value, int):
                 errors.append(f"{label}: config.{field} must be an integer")
-            elif value < (1 if field in {"playerCount", "totalSteps"} else 0):
+            elif value < (1 if field in {"playerCount", "maxSteps"} else 0):
                 errors.append(f"{label}: config.{field} is below its allowed minimum")
 
     players = data.get("players")
     if not isinstance(players, list) or not players:
         errors.append(f"{label}: players must be a non-empty array")
         return errors, players_by_id
+    expected_player_fields = {"id", "state", "betrayal", "vitality"}
     for index, player in enumerate(players):
         prefix = f"{label}: players[{index}]"
         if not isinstance(player, dict):
             errors.append(f"{prefix} must be an object")
             continue
+        missing = expected_player_fields - set(player)
+        extra = set(player) - expected_player_fields
+        if missing:
+            errors.append(f"{prefix} missing fields: {', '.join(sorted(missing))}")
+        if extra:
+            errors.append(f"{prefix} has unexpected fields: {', '.join(sorted(extra))}")
         pid = player.get("id")
         if not isinstance(pid, str) or not pid.strip():
             errors.append(f"{prefix}.id must be a non-empty string")
@@ -96,6 +120,10 @@ def compare_snapshots(py_data: Any, cs_data: Any, tol: float = 1e-6) -> list[str
         return errors
     if py_data["outcome"] != cs_data["outcome"]:
         errors.append(f"Outcome mismatch: python={py_data['outcome']!r} vs csharp={cs_data['outcome']!r}")
+    if py_data["executedSteps"] != cs_data["executedSteps"]:
+        errors.append(f"Executed steps mismatch: python={py_data['executedSteps']} vs csharp={cs_data['executedSteps']}")
+    if not math.isclose(py_data["elapsedSeconds"], cs_data["elapsedSeconds"], abs_tol=tol, rel_tol=0.0):
+        errors.append(f"Elapsed time mismatch: python={py_data['elapsedSeconds']} vs csharp={cs_data['elapsedSeconds']} (tol={tol})")
     for field in sorted(_REQUIRED_CONFIG_FIELDS):
         pv, cv = py_data["config"][field], cs_data["config"][field]
         if field in _CONFIG_INTEGER_FIELDS:
