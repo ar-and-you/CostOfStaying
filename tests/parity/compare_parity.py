@@ -107,6 +107,51 @@ def _validate_snapshot(data: Any, label: str) -> tuple[list[str], dict[str, dict
         if not _is_finite_number(vitality) or vitality < 0:
             errors.append(f"{prefix}.vitality must be a finite non-negative number")
         players_by_id[pid] = player
+
+    # Cross-field invariants are part of the snapshot contract, not just JSON types.
+    if isinstance(config, dict):
+        player_count = config.get("playerCount")
+        if isinstance(player_count, int) and not isinstance(player_count, bool) and player_count > 0:
+            if len(players) != player_count:
+                errors.append(
+                    f"{label}: config.playerCount={player_count} does not match "
+                    f"players length={len(players)}"
+                )
+
+        max_steps = config.get("maxSteps")
+        if (
+            isinstance(max_steps, int)
+            and not isinstance(max_steps, bool)
+            and max_steps > 0
+            and isinstance(executed, int)
+            and not isinstance(executed, bool)
+            and executed >= 0
+            and executed > max_steps
+        ):
+            errors.append(
+                f"{label}: executedSteps={executed} exceeds config.maxSteps={max_steps}"
+            )
+
+        step_seconds = config.get("stepSeconds")
+        if (
+            _is_finite_number(step_seconds)
+            and step_seconds > 0
+            and _is_finite_number(elapsed)
+            and isinstance(executed, int)
+            and not isinstance(executed, bool)
+            and executed >= 0
+            and not math.isclose(
+                float(elapsed),
+                executed * float(step_seconds),
+                abs_tol=1e-9,
+                rel_tol=0.0,
+            )
+        ):
+            errors.append(
+                f"{label}: elapsedSeconds={elapsed} is inconsistent with "
+                f"executedSteps={executed} and stepSeconds={step_seconds}"
+            )
+
     return errors, players_by_id
 
 
