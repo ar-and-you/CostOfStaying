@@ -110,8 +110,9 @@
 - [استراتيجية الاختبارات](quality/TEST_STRATEGY.md)
 - [عقد قياس نموذج النقل authoritative](quality/TRANSPORT_PROTOTYPE_MEASUREMENT_CONTRACT.md) — Draft مرتبط بالمهمة #31؛ عقد قياس قابل للتكرار، وليس اختياراً لمكتبة نقل أو دليلاً على جاهزية الإنتاج.
 - [مصفوفة CI الفعلية](quality/CI_MATRIX.md) — مطابقة لملفات Workflows المتتبعة على SHA اللقطة.
-- [خطة تكافؤ Python وC#](quality/PARITY_PLAN.md) — Planned؛ لا يوجد تكافؤ مباشر مثبت حالياً.
-- [تدقيق ما قبل بوابة التكافؤ Python ↔ C# — 2026-11-30](quality/PYTHON_CSHARP_PARITY_AUDIT_2026-11-30.md) — PRE-FLIGHT / NO-GO؛ التنفيذ مشروط بقرار المالك، وإذا اختير مسار التكافؤ فـC# Domain هو مصدر expected snapshots؛ لا يوجد قرار تنفيذ أو تحقق parity مباشر بعد.
+- [خطة تكافؤ Python وC#](quality/PARITY_PLAN.md) — التغطية العامة ما زالت Planned؛ PR #114 أضاف مقارنة مباشرة لسيناريو Domain واحد فقط، وليست إثبات تكافؤ شامل.
+- [تدقيق ما قبل بوابة التكافؤ Python ↔ C# — 2026-11-30](quality/PYTHON_CSHARP_PARITY_AUDIT_2026-11-30.md) — PRE-FLIGHT / NO-GO؛ التنفيذ مشروط بقرار المالك، وإذا اختير مسار التكافؤ فـC# Domain هو مصدر expected snapshots؛ لا يوجد قرار تنفيذ أو تحقق parity مباشر بعد. هذه لقطة تاريخية قبل قرار/تنفيذ PR #114؛ راجع تقرير السيناريو الواحد أدناه.
+- [تقرير مقارنة C# ↔ Python — 2026-12-07](quality/PYTHON_CSHARP_PARITY_REPORT_2026-12-07.md) — VERIFIED لسيناريو Domain حتمي واحد على رأس PR #114؛ لا يثبت parity شاملاً أو أداء النقل أو قواعد لعب جديدة.
 - [بحث المنتديات والمشاريع المشابهة — 2026-12-04](research/FORUM_RESEARCH_AND_EXECUTION_BLUEPRINT_2026-12-04.md) — PROPOSED؛ مرجع بحث فقط. PR #51 مغلق وليس مرجع التنفيذ الحالي؛ ولا يمنح هذا البحث اعتماداً لخطة تنفيذ.
 - [تدقيق حتمية محاكاة اللعب — 2026-11-30](quality/PLAYTEST_DETERMINISM_PREFLIGHT_2026-11-30.md) — يفصل result عن run metadata ويغطي same-seed في PR #19؛ تحقق runtime مربوط بفحوص SHA المحدد فقط، ولا يثبت parity أو human playtest.
 - [مراجعة عيوب Domain والإصلاحات — 2026-11-25](quality/DOMAIN_DEFECT_REVIEW_2026-11-25.md)
@@ -129,7 +130,7 @@
 - [نتائج التحقق التاريخية 2026-11-21](quality/VERIFICATION_SCOPE_NOTE_2026-11-21.md)
 - [سجل تحقق 2026-11-20 التاريخي](quality/VERIFICATION_2026-11-20.md)
 
-اختبار `test_parity.py` يتحقق من محاكي Python فقط. وتشغيلات `run_sessions.py` محاكاة آلية لا تحل محل جلسات اللعب البشرية. كل نتيجة تحقق مقيدة بالـSHA والبيئة والتشغيل الذي أنتجها.
+اختبار `test_parity.py` يتحقق من محاكي Python فقط. أضاف PR #114 مساراً منفصلاً يشغّل سيناريو Domain واحداً في C# وPython ويقارن snapshots عبر comparator؛ يظل نطاقه fixture واحداً ولا يثبت تكافؤ كل القواعد أو المحاكي أو الأداء الشبكي. وتشغيلات `run_sessions.py` محاكاة آلية لا تحل محل جلسات اللعب البشرية. كل نتيجة تحقق مقيدة بالـSHA والبيئة والتشغيل الذي أنتجها.
 
 ## الأمن والخصوصية
 
