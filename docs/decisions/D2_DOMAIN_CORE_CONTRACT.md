@@ -7,7 +7,7 @@
 
 ## 1. الغرض والحدود
 
-يوثق هذا القرار الفروق بين مكتبة Domain ومكتبة Core، ويحدد ما تمت الموافقة عليه وما يبقى مفتوحاً قبل الربط أو الترحيل. وافق المالك في Issue #66 على Option A: سجل ربط ثنائي الاتجاه مملوك لطبقة Host/Application بين هويات Core الرقمية وهويات Domain من نوع Guid. يضيف PR #70 التنفيذ الأول لهذا السجل؛ لكنه لا يحقق بعد composition يربط Domain gameplay aggregate بـCore أو هجرة كاملة.
+يوثق هذا القرار الفروق بين مكتبة Domain ومكتبة Core، ويحدد ما تمت الموافقة عليه وما يبقى مفتوحاً قبل الربط أو الترحيل. وافق المالك في Issue #66 على Option A: سجل ربط ثنائي الاتجاه مملوك لطبقة Host/Application بين هويات Core الرقمية وهويات Domain من نوع Guid. نُفذ السجل أولاً في PR #70، ثم أُعيد تأسيسه على `main` ودُمج عبر PR #76. يحقق ذلك طبقة mapping process-local واختباراتها، لكنه لا يحقق بعد composition يربط Domain gameplay aggregate بـCore أو هجرة كاملة.
 
 هذا المستند ليس عقد API نهائياً ولا يجيز cast أو تحويل هوية أو وقت أو حالة أو حدث.
 
@@ -37,7 +37,7 @@
 - يملك Host/Application سجل ربط ثنائي الاتجاه؛ لا يعتمد Domain على Core ولا يعتمد Core على Domain.
 - إنشاء الربط وإزالته مسؤولية lifecycle خادمي موثوق، ولا تقبل أي mapping من payload العميل.
 - يجب فرض one-to-one uniqueness داخل نطاق المباراة، ورفض الربط المكرر أو المفقود أو غير الصالح، مع دعم unbind/rejoin للاعب وteardown للمباراة.
-- PR #70 يضيف تطبيقاً process-local لهذه القواعد واختبارات له؛ لا يثبت persistence أو الاستعادة بعد restart.
+- التطبيق الحالي موجود في `src/CostOfStaying.Host/IdentityMappingRegistry.cs` على `main` بعد دمج PR #76، وهو process-local؛ لا يثبت persistence أو الاستعادة بعد restart.
 
 **ما يزال مفتوحاً:**
 

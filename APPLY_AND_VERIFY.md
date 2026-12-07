@@ -5,10 +5,12 @@
 ## محتويات الحزمة وطريقة تصنيفها
 
 ### ملفات جديدة في جذر المستودع
+
 - `AGENTS.md` — تعليمات وكيل الذكاء الاصطناعي، مع مراعاة أن `ROADMAP.md` الحي هو المرجع لسياسة Git الحالية.
 - `ACCESS_RETRY_RESULT.md` — سجل محاولات الرفع المباشر وسبب تعذرها.
 
 ### ملفات توثيق موجودة تُحدّث بمحتوى الحزمة
+
 - `README.md`
 - `ROADMAP.md`
 - `UPLOAD_PACKAGE_NOTES.md`
@@ -17,6 +19,7 @@
 - `docs/operations/TOOLING_MAP.md`
 
 ### ملفات جديدة ضمن الشجرة
+
 - `.github/workflows/ci.yml`
 - `.github/workflows/core-ci.yml`
 - `docs/operations/RECONCILIATION_2026-11-21.md`

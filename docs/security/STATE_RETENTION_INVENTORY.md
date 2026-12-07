@@ -32,7 +32,7 @@
 | المخزن | موضعه | الحد الحالي | دلالات الاحتفاظ والمخاطر |
 |---|---|---|---|
 | `Match.Events` | Match | غير محدود | سجل مرتب لكل Domain events، ويشمل أحداث اللعب والرفض والتصويت وEcho/Hint. `Emit` يضيف دائماً؛ لا archive أو pruning أو persistence. |
-| `Match.ProcessedRequestIds` | Match | غير محدود | HashSet لمعرفات transfer الناجحة لمنع تكرار mutation. لا TTL أو max length؛ تقليمه يغير نافذة idempotency. |
+| `Match.ProcessedRequestIds` | Match | غير محدود | الخاصية العامة من النوع `IReadOnlyCollection<string>` وتعيد snapshot عبر `Array.AsReadOnly(_processedTransferRequestKeys.ToArray())`؛ التخزين الفعلي `HashSet<string>` خاص داخل Match ويُحدّثه TryTransfer فقط. لا TTL أو max length؛ تقليم المخزن الخاص يغير نافذة idempotency. كل قراءة تنشئ array/wrapper؛ لا يثبت ذلك وحده عيب أداء. |
 | `Player.CollectedEchoIds` | Player | غير محدود | dedupe لمعرفات Echo التي جمعها اللاعب؛ لا حد أو سياسة انتهاء. |
 | `Player.Debuffs` | Player | `MaxActiveDebuffs` في مساري collapse وtransfer | `HasDebuffCapacity` يفحص الحد عند إضافة debuff في `ApplyCollapse` وعند النقل إلى الهدف، لكن List عامة قابلة للتعديل مباشرة. قيمة config غير سالبة ولا يوجد hard upper bound. |
 | `Match.Players` | Match | `PlayerCount` عبر `AddPlayer` فقط | Dictionary عامة قابلة للتعديل مباشرة؛ يمكن تجاوز فحص `PlayerCount` خارج API المقصودة. config يشترط قيمة موجبة فقط ولا يفرض سقفاً عالمياً. |
@@ -59,7 +59,7 @@
 | Match.Players | AddPlayer يتحقق من حالة المباراة، تكرار المفتاح، وPlayerCount ثم ينشئ Player بنفس الهوية | إضافة/حذف/استبدال عناصر تتجاوز سعة المباراة أو تسمح بمفتاح لا يطابق Player.Id. قد يمرر عنصر null إلى مسارات تتوقع Player صالحاً. |
 | Match.Votes | OpenVote ينشئ electorate snapshot من اللاعبين Alive؛ وCastVote يتحقق من العضوية والقيمة | إضافة ناخب غير موجود في snapshot أو حذف ناخب أو تغيير صوته مباشرة قد يغير نتيجة الإجماع؛ لا يمكن اعتبار النتيجة محمية إذا امتلك المستهلك المرجع القابل للتعديل. |
 | Match.Events | Emit يسجل أحداث انتقالات المجال بترتيبها | يمكن لمستهلك حذف/إعادة ترتيب الأحداث أو إضافة DomainEvent منشأ خارج مسارات الانتقال؛ لذلك القائمة ليست audit log موثوقاً أمام مستهلك يملك المرجع. |
-| Match.ProcessedRequestIds | TryTransfer يضيف requestId بعد نجاح النقل لمنع تكرار mutation | إضافة ID مسبقاً تمنع طلباً مشروعاً؛ إزالة ID سابق تسمح بإعادة طلب بعد تحقق بقية الشروط. |
+| Match.ProcessedRequestIds | مخزن HashSet خاص داخل Match؛ الخاصية العامة تعيد snapshot للقراءة فقط، ويضيف TryTransfer requestId بعد نجاح النقل | لا يمكن للمستهلك تعديل المخزن عبر الخاصية العامة. يجب اختبار أن snapshot لا يكشف backing set وأن snapshot مأخوذ سابقاً لا يتغير عند تحديث المخزن لاحقاً؛ تبقى مخاطر الاحتفاظ/التقليم ضمن D-04. |
 | Player.Debuffs | ApplyCollapse وTryTransfer يستعملان HasDebuffCapacity قبل الإضافة | يمكن تجاوز الحد أو إدخال عنصر null؛ هذا قد يفسد TotalDecayPerSecond أو اختيار debuff القابل للنقل. |
 | Player.CollectedEchoIds | CollectEcho يمنع منح Echo سبق جمعه | إضافة ID خارج المسار تمنع المكافأة، وإزالة ID سابق تسمح بتكرار الجمع والمكافأة. |
 
