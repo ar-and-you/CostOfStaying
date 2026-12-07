@@ -3,32 +3,7 @@ using System.Text.Json;
 using CostOfStaying.Domain;
 
 const double transferAtSeconds = 21.0;
-int maxSteps = 250;
-double stepSeconds = 0.1;
-
-int argIndex = 0;
-while (argIndex < args.Length)
-{
-    string name = args[argIndex];
-    if (argIndex + 1 >= args.Length)
-        throw new ArgumentException($"Missing value for {name}.");
-    string value = args[argIndex + 1];
-    switch (name)
-    {
-        case "--steps":
-            if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out maxSteps) || maxSteps <= 0)
-                throw new ArgumentException("--steps must be a positive integer.");
-            break;
-        case "--step-seconds":
-            if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out stepSeconds) ||
-                double.IsNaN(stepSeconds) || double.IsInfinity(stepSeconds) || stepSeconds <= 0)
-                throw new ArgumentException("--step-seconds must be finite and positive.");
-            break;
-        default:
-            throw new ArgumentException($"Unknown argument: {name}");
-    }
-    argIndex += 2;
-}
+(int maxSteps, double stepSeconds) = ParseArguments(args);
 
 var config = new MatchConfig();
 var clock = new ManualClock();
@@ -89,3 +64,35 @@ var output = new
     players
 };
 Console.WriteLine(JsonSerializer.Serialize(output, new JsonSerializerOptions { WriteIndented = true }));
+
+static (int maxSteps, double stepSeconds) ParseArguments(string[] args)
+{
+    int maxSteps = 250;
+    double stepSeconds = 0.1;
+    int argIndex = 0;
+    while (argIndex < args.Length)
+    {
+        string name = args[argIndex];
+        if (argIndex + 1 >= args.Length)
+            throw new ArgumentException($"Missing value for {name}.");
+        string value = args[argIndex + 1];
+        switch (name)
+        {
+            case "--steps":
+                if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int parsedSteps) || parsedSteps <= 0)
+                    throw new ArgumentException("--steps must be a positive integer.");
+                maxSteps = parsedSteps;
+                break;
+            case "--step-seconds":
+                if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsedStepSeconds) ||
+                    double.IsNaN(parsedStepSeconds) || double.IsInfinity(parsedStepSeconds) || parsedStepSeconds <= 0)
+                    throw new ArgumentException("--step-seconds must be finite and positive.");
+                stepSeconds = parsedStepSeconds;
+                break;
+            default:
+                throw new ArgumentException($"Unknown argument: {name}");
+        }
+        argIndex += 2;
+    }
+    return (maxSteps, stepSeconds);
+}

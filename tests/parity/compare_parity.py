@@ -29,14 +29,9 @@ def _is_finite_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
-def _validate_snapshot(
-    data: Any, label: str, tol: float = 0.0
-) -> tuple[list[str], dict[str, dict[str, Any]]]:
-    errors: list[str] = []
-    players_by_id: dict[str, dict[str, Any]] = {}
-    if not isinstance(data, dict):
-        return [f"{label}: snapshot must be a JSON object"], players_by_id
-
+def _validate_top_level(
+    data: dict[str, Any], label: str, errors: list[str]
+) -> tuple[Any, Any]:
     missing_top = _TOP_LEVEL_FIELDS - set(data)
     extra_top = set(data) - _TOP_LEVEL_FIELDS
     if missing_top:
@@ -51,36 +46,42 @@ def _validate_snapshot(
     elapsed = data.get("elapsedSeconds")
     if not _is_finite_number(elapsed) or elapsed < 0:
         errors.append(f"{label}: elapsedSeconds must be a finite non-negative number")
+    return executed, elapsed
 
-    config = data.get("config")
+
+def _validate_config(config: Any, label: str, errors: list[str]) -> None:
     if not isinstance(config, dict):
         errors.append(f"{label}: config must be an object")
-    else:
-        missing = _REQUIRED_CONFIG_FIELDS - set(config)
-        extra = set(config) - _REQUIRED_CONFIG_FIELDS
-        if missing:
-            errors.append(f"{label}: config missing fields: {', '.join(sorted(missing))}")
-        if extra:
-            errors.append(f"{label}: config has unexpected fields: {', '.join(sorted(extra))}")
-        for field in sorted(_CONFIG_NUMERIC_FIELDS & set(config)):
-            value = config[field]
-            if not _is_finite_number(value):
-                errors.append(f"{label}: config.{field} must be a finite number")
-            elif field in _POSITIVE_CONFIG_FIELDS and value <= 0:
-                errors.append(f"{label}: config.{field} must be positive")
-            elif field not in _POSITIVE_CONFIG_FIELDS and value < 0:
-                errors.append(f"{label}: config.{field} must be non-negative")
-        for field in sorted(_CONFIG_INTEGER_FIELDS & set(config)):
-            value = config[field]
-            if isinstance(value, bool) or not isinstance(value, int):
-                errors.append(f"{label}: config.{field} must be an integer")
-            elif value < (1 if field in {"playerCount", "maxSteps"} else 0):
-                errors.append(f"{label}: config.{field} is below its allowed minimum")
+        return
+    missing = _REQUIRED_CONFIG_FIELDS - set(config)
+    extra = set(config) - _REQUIRED_CONFIG_FIELDS
+    if missing:
+        errors.append(f"{label}: config missing fields: {', '.join(sorted(missing))}")
+    if extra:
+        errors.append(f"{label}: config has unexpected fields: {', '.join(sorted(extra))}")
+    for field in sorted(_CONFIG_NUMERIC_FIELDS & set(config)):
+        value = config[field]
+        if not _is_finite_number(value):
+            errors.append(f"{label}: config.{field} must be a finite number")
+        elif field in _POSITIVE_CONFIG_FIELDS and value <= 0:
+            errors.append(f"{label}: config.{field} must be positive")
+        elif field not in _POSITIVE_CONFIG_FIELDS and value < 0:
+            errors.append(f"{label}: config.{field} must be non-negative")
+    for field in sorted(_CONFIG_INTEGER_FIELDS & set(config)):
+        value = config[field]
+        if isinstance(value, bool) or not isinstance(value, int):
+            errors.append(f"{label}: config.{field} must be an integer")
+        elif value < (1 if field in {"playerCount", "maxSteps"} else 0):
+            errors.append(f"{label}: config.{field} is below its allowed minimum")
 
-    players = data.get("players")
+
+def _validate_players(
+    players: Any, label: str, errors: list[str]
+) -> dict[str, dict[str, Any]]:
+    players_by_id: dict[str, dict[str, Any]] = {}
     if not isinstance(players, list) or not players:
         errors.append(f"{label}: players must be a non-empty array")
-        return errors, players_by_id
+        return players_by_id
     expected_player_fields = {"id", "state", "betrayal", "vitality"}
     for index, player in enumerate(players):
         prefix = f"{label}: players[{index}]"
@@ -109,51 +110,79 @@ def _validate_snapshot(
         if not _is_finite_number(vitality) or vitality < 0:
             errors.append(f"{prefix}.vitality must be a finite non-negative number")
         players_by_id[pid] = player
+    return players_by_id
 
+
+def _check_cross_field_invariants(
+    config: Any,
+    players: Any,
+    executed: Any,
+    elapsed: Any,
+    label: str,
+    errors: list[str],
+    tol: float,
+) -> None:
     # Cross-field invariants are part of the snapshot contract, not just JSON types.
-    if isinstance(config, dict):
-        player_count = config.get("playerCount")
-        if isinstance(player_count, int) and not isinstance(player_count, bool) and player_count > 0:
-            if len(players) != player_count:
-                errors.append(
-                    f"{label}: config.playerCount={player_count} does not match "
-                    f"players length={len(players)}"
-                )
-
-        max_steps = config.get("maxSteps")
-        if (
-            isinstance(max_steps, int)
-            and not isinstance(max_steps, bool)
-            and max_steps > 0
-            and isinstance(executed, int)
-            and not isinstance(executed, bool)
-            and executed >= 0
-            and executed > max_steps
-        ):
+    if not isinstance(config, dict) or not isinstance(players, list) or not players:
+        return
+    player_count = config.get("playerCount")
+    if isinstance(player_count, int) and not isinstance(player_count, bool) and player_count > 0:
+        if len(players) != player_count:
             errors.append(
-                f"{label}: executedSteps={executed} exceeds config.maxSteps={max_steps}"
+                f"{label}: config.playerCount={player_count} does not match "
+                f"players length={len(players)}"
             )
 
-        step_seconds = config.get("stepSeconds")
-        if (
-            _is_finite_number(step_seconds)
-            and step_seconds > 0
-            and _is_finite_number(elapsed)
-            and isinstance(executed, int)
-            and not isinstance(executed, bool)
-            and executed >= 0
-            and not math.isclose(
-                float(elapsed),
-                executed * float(step_seconds),
-                abs_tol=max(1e-9, tol),
-                rel_tol=0.0,
-            )
-        ):
-            errors.append(
-                f"{label}: elapsedSeconds={elapsed} is inconsistent with "
-                f"executedSteps={executed} and stepSeconds={step_seconds}"
-            )
+    max_steps = config.get("maxSteps")
+    if (
+        isinstance(max_steps, int)
+        and not isinstance(max_steps, bool)
+        and max_steps > 0
+        and isinstance(executed, int)
+        and not isinstance(executed, bool)
+        and executed >= 0
+        and executed > max_steps
+    ):
+        errors.append(
+            f"{label}: executedSteps={executed} exceeds config.maxSteps={max_steps}"
+        )
 
+    step_seconds = config.get("stepSeconds")
+    if (
+        _is_finite_number(step_seconds)
+        and step_seconds > 0
+        and _is_finite_number(elapsed)
+        and isinstance(executed, int)
+        and not isinstance(executed, bool)
+        and executed >= 0
+        and not math.isclose(
+            float(elapsed),
+            executed * float(step_seconds),
+            abs_tol=max(1e-9, tol),
+            rel_tol=0.0,
+        )
+    ):
+        errors.append(
+            f"{label}: elapsedSeconds={elapsed} is inconsistent with "
+            f"executedSteps={executed} and stepSeconds={step_seconds}"
+        )
+
+
+def _validate_snapshot(
+    data: Any, label: str, tol: float = 0.0
+) -> tuple[list[str], dict[str, dict[str, Any]]]:
+    errors: list[str] = []
+    players_by_id: dict[str, dict[str, Any]] = {}
+    if not isinstance(data, dict):
+        errors.append(f"{label}: snapshot must be a JSON object")
+        return errors, players_by_id
+
+    executed, elapsed = _validate_top_level(data, label, errors)
+    config = data.get("config")
+    _validate_config(config, label, errors)
+    players = data.get("players")
+    players_by_id = _validate_players(players, label, errors)
+    _check_cross_field_invariants(config, players, executed, elapsed, label, errors, tol)
     return errors, players_by_id
 
 
