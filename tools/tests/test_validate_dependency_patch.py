@@ -6,7 +6,6 @@ import subprocess  # nosec B404
 import tempfile
 import unittest
 from pathlib import Path
-from typing import Any
 
 from tools.validate_dependency_patch import (
     MAX_FILES,
@@ -25,13 +24,6 @@ from tools.validate_dependency_patch import (
     verify_applied_files,
     verify_patch_hash,
 )
-
-
-def run_process(
-    *args: Any, check: bool = False, **kwargs: Any
-) -> subprocess.CompletedProcess[Any]:
-    """Run a fixed test argv without a shell (Bandit B603/B607 reviewed)."""
-    return subprocess.run(*args, check=check, **kwargs)  # nosec B603 B607
 
 
 class DependencyPatchValidatorTests(unittest.TestCase):
@@ -67,8 +59,8 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         self.runner_temp = self.root / "runner-temp"
         self.runner_temp.mkdir()
         tempfile.tempdir = str(self.runner_temp)
-        run_process(["git", "init", "-q", str(self.root)], check=True)
-        run_process(
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)  # nosec B603 B607
+        subprocess.run(  # nosec B603 B607
             [
                 "git",
                 "-C",
@@ -79,7 +71,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
             ],
             check=True,
         )
-        run_process(
+        subprocess.run(  # nosec B603 B607
             ["git", "-C", str(self.root), "config", "user.name", "Test"], check=True
         )
         (self.root / "src/App").mkdir(parents=True)
@@ -96,8 +88,10 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         (self.root / "Directory.Packages.props").write_text(
             "<Project />", encoding="utf-8"
         )
-        run_process(["git", "-C", str(self.root), "add", "."], check=True)
-        run_process(["git", "-C", str(self.root), "commit", "-qm", "base"], check=True)
+        subprocess.run(["git", "-C", str(self.root), "add", "."], check=True)  # nosec B603 B607
+        subprocess.run(  # nosec B603 B607
+            ["git", "-C", str(self.root), "commit", "-qm", "base"], check=True
+        )
 
     def tearDown(self):
         tempfile.tempdir = self.original_tempdir
@@ -119,7 +113,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         test_project = self.root / "tests/App.Tests/App.Tests.csproj"
         test_project.parent.mkdir(parents=True)
         test_project.write_text("<Project />", encoding="utf-8")
-        run_process(
+        subprocess.run(  # nosec B603 B607
             ["git", "-C", str(self.root), "add", "tests/App.Tests/App.Tests.csproj"],
             check=True,
         )
@@ -131,7 +125,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
     def test_lock_file_requires_enabled_setting_and_tracked_file(self):
         lock = self.root / "src/App/packages.lock.json"
         lock.write_text("{}", encoding="utf-8")
-        run_process(["git", "-C", str(self.root), "add", str(lock)], check=True)
+        subprocess.run(["git", "-C", str(self.root), "add", str(lock)], check=True)  # nosec B603 B607
         self.assertIn("src/App/packages.lock.json", build_allowlist())
 
     def test_untracked_lock_file_outside_expected_project_path_is_rejected(self):
@@ -144,7 +138,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         (self.root / "src/App/App.csproj").write_text("<Project />", encoding="utf-8")
         lock = self.root / "src/App/packages.lock.json"
         lock.write_text("{}", encoding="utf-8")
-        run_process(
+        subprocess.run(  # nosec B603 B607
             ["git", "-C", str(self.root), "add", "src/App/App.csproj", str(lock)],
             check=True,
         )
@@ -154,7 +148,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
         (self.root / "src/Other").mkdir()
         lock = self.root / "src/Other/packages.lock.json"
         lock.write_text("{}", encoding="utf-8")
-        run_process(["git", "-C", str(self.root), "add", str(lock)], check=True)
+        subprocess.run(["git", "-C", str(self.root), "add", str(lock)], check=True)  # nosec B603 B607
         self.assertNotIn("src/Other/packages.lock.json", build_allowlist())
 
     def test_missing_expected_lock_file_is_allowed_when_enabled(self):
@@ -173,7 +167,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
             "</PropertyGroup></Project>",
             encoding="utf-8",
         )
-        run_process(
+        subprocess.run(  # nosec B603 B607
             ["git", "-C", str(self.root), "add", "Directory.Build.props"], check=True
         )
         self.assertIn("src/App/packages.lock.json", build_allowlist())
@@ -186,7 +180,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
             "</PropertyGroup></Project>",
             encoding="utf-8",
         )
-        run_process(
+        subprocess.run(  # nosec B603 B607
             ["git", "-C", str(self.root), "add", "Directory.Packages.props"], check=True
         )
         self.assertIn("src/App/packages.lock.json", build_allowlist())
@@ -199,7 +193,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
             "</PropertyGroup></Project>",
             encoding="utf-8",
         )
-        run_process(
+        subprocess.run(  # nosec B603 B607
             ["git", "-C", str(self.root), "add", "Directory.Build.props"], check=True
         )
         self.assertNotIn("src/App/packages.lock.json", build_allowlist())
@@ -212,7 +206,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
             "</RestorePackagesWithLockFile></PropertyGroup></Project>",
             encoding="utf-8",
         )
-        run_process(
+        subprocess.run(  # nosec B603 B607
             ["git", "-C", str(self.root), "add", "src/App/App.csproj"], check=True
         )
         self.assertNotIn("src/App/packages.lock.json", build_allowlist())
@@ -224,7 +218,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
             "</PropertyGroup></Project>",
             encoding="utf-8",
         )
-        run_process(
+        subprocess.run(  # nosec B603 B607
             ["git", "-C", str(self.root), "add", "src/App/App.csproj"], check=True
         )
         self.assertNotIn("src/App/packages.lock.json", build_allowlist())
@@ -262,9 +256,9 @@ class DependencyPatchValidatorTests(unittest.TestCase):
             hashlib.sha256(project.read_bytes()).hexdigest(),
         )
         patch_path = self.runner_temp / "patch.diff"
-        run_process(["git", "reset", "--hard", "HEAD"], check=True)
-        run_process(["git", "apply", "--check", str(patch_path)], check=True)
-        run_process(["git", "apply", str(patch_path)], check=True)
+        subprocess.run(["git", "reset", "--hard", "HEAD"], check=True)  # nosec B603 B607
+        subprocess.run(["git", "apply", "--check", str(patch_path)], check=True)  # nosec B603 B607
+        subprocess.run(["git", "apply", str(patch_path)], check=True)  # nosec B603 B607
         verify_applied_files(files, verified)
 
     def test_accepts_package_version_only_msbuild_change(self):
