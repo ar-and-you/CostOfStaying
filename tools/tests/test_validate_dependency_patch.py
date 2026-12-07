@@ -385,7 +385,7 @@ class DependencyPatchValidatorTests(unittest.TestCase):
 
     def test_rejects_absolute_ambiguous_and_whitespace_paths(self):
         for name in (
-            "/tmp/escape.csproj",
+            os.path.join(tempfile.gettempdir(), "escape.csproj"),
             "src//App.csproj",
             "src/./App.csproj",
             "src/App File.csproj",

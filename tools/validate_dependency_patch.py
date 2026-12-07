@@ -229,7 +229,7 @@ def tracked_files() -> set[str]:
     return {item.decode("utf-8") for item in raw.split(b"\0") if item}
 
 
-def lock_enabled(project: Path, repo_root: Path) -> bool:
+def collect_lock_config_candidates(project: Path, repo_root: Path) -> list[Path]:
     candidates = [project]
     for name in (
         "Directory.Build.props",
@@ -245,36 +245,45 @@ def lock_enabled(project: Path, repo_root: Path) -> bool:
             if candidate.is_file():
                 candidates.append(candidate)
                 break
+    return candidates
 
-    values = []
+
+def read_lock_setting(candidate: Path) -> tuple[list[bool], bool]:
+    try:
+        candidate_bytes = candidate.read_bytes()
+    except OSError as exc:
+        fail(f"Cannot safely inspect MSBuild file {candidate}: {exc}")
+    try:
+        reject_xml_dtd(candidate_bytes, str(candidate))
+        xml_root = ET.fromstring(candidate_bytes)
+    except ET.ParseError as exc:
+        fail(f"Cannot safely inspect MSBuild file {candidate}: {exc}")
+    values: list[bool] = []
     ambiguous = False
-    for candidate in dict.fromkeys(candidates):
-        try:
-            candidate_bytes = candidate.read_bytes()
-        except OSError as exc:
-            fail(f"Cannot safely inspect MSBuild file {candidate}: {exc}")
-        try:
-            reject_xml_dtd(candidate_bytes, str(candidate))
-            xml_root = ET.fromstring(candidate_bytes)
-        except ET.ParseError as exc:
-            fail(f"Cannot safely inspect MSBuild file {candidate}: {exc}")
-        if xml_root.findall(".//Import") or xml_root.findall(".//ImportGroup"):
-            ambiguous = True
-        for group in xml_root.findall(".//PropertyGroup"):
-            for prop in group.findall("RestorePackagesWithLockFile"):
-                if (
-                    group.get("Condition") is not None
-                    or prop.get("Condition") is not None
-                ):
-                    ambiguous = True
-                    continue
-                value = (prop.text or "").strip().lower()
-                if value == "true":
-                    values.append(True)
-                elif value == "false":
-                    values.append(False)
-                else:
-                    ambiguous = True
+    if xml_root.findall(".//Import") or xml_root.findall(".//ImportGroup"):
+        ambiguous = True
+    for group in xml_root.findall(".//PropertyGroup"):
+        for prop in group.findall("RestorePackagesWithLockFile"):
+            if group.get("Condition") is not None or prop.get("Condition") is not None:
+                ambiguous = True
+                continue
+            value = (prop.text or "").strip().lower()
+            if value == "true":
+                values.append(True)
+            elif value == "false":
+                values.append(False)
+            else:
+                ambiguous = True
+    return values, ambiguous
+
+
+def lock_enabled(project: Path, repo_root: Path) -> bool:
+    values: list[bool] = []
+    ambiguous = False
+    for candidate in dict.fromkeys(collect_lock_config_candidates(project, repo_root)):
+        candidate_values, candidate_ambiguous = read_lock_setting(candidate)
+        values.extend(candidate_values)
+        ambiguous = ambiguous or candidate_ambiguous
     return bool(values) and all(values) and not ambiguous
 
 
@@ -321,6 +330,50 @@ def _local_xml_name(tag: object) -> object:
     return tag
 
 
+def diff_msbuild_attributes(
+    relative_path: str,
+    element_name: object,
+    old_attrs: dict,
+    new_attrs: dict,
+) -> int:
+    """Count allowed version-only attribute changes and reject anything else."""
+    if old_attrs.keys() != new_attrs.keys():
+        fail(f"MSBuild attributes were added or removed: {relative_path}")
+    allowed = 0
+    for key, old_value in old_attrs.items():
+        new_value = new_attrs[key]
+        if old_value == new_value:
+            continue
+        attr_name = _local_xml_name(key)
+        if (
+            element_name in {"PackageReference", "PackageVersion"}
+            and attr_name in {"Version", "VersionOverride"}
+            and is_literal_nuget_version(new_value)
+        ):
+            allowed += 1
+        else:
+            fail(f"Non-version MSBuild attribute changed in {relative_path}: {key}")
+    return allowed
+
+
+def diff_msbuild_text(
+    relative_path: str,
+    element_name: object,
+    parent_name: str | None,
+    old_node: ET.Element,
+    new_node: ET.Element,
+) -> int:
+    if old_node.text == new_node.text:
+        return 0
+    if (
+        element_name == "Version"
+        and parent_name in {"PackageReference", "PackageVersion"}
+        and is_literal_nuget_version(new_node.text or "")
+    ):
+        return 1
+    fail(f"MSBuild content changed outside package versions: {relative_path}")
+
+
 def validate_msbuild_dependency_only(files: list[str]) -> None:
     """Allow only existing PackageReference/PackageVersion version-value edits."""
     root = Path.cwd().resolve()
@@ -361,38 +414,19 @@ def validate_msbuild_dependency_only(files: list[str]) -> None:
                 )
 
             element_name = _local_xml_name(old_node.tag)
-            old_attrs = dict(old_node.attrib)
-            new_attrs = dict(new_node.attrib)
-            if old_attrs.keys() != new_attrs.keys():
-                fail(f"MSBuild attributes were added or removed: {relative_path}")
-
-            for key, old_value in old_attrs.items():
-                new_value = new_attrs[key]
-                if old_value == new_value:
-                    continue
-                attr_name = _local_xml_name(key)
-                if (
-                    element_name in {"PackageReference", "PackageVersion"}
-                    and attr_name in {"Version", "VersionOverride"}
-                    and is_literal_nuget_version(new_value)
-                ):
-                    allowed_changes += 1
-                else:
-                    fail(
-                        f"Non-version MSBuild attribute changed in {relative_path}: {key}"
-                    )
-
-            if old_node.text != new_node.text:
-                if (
-                    element_name == "Version"
-                    and parent_name in {"PackageReference", "PackageVersion"}
-                    and is_literal_nuget_version(new_node.text or "")
-                ):
-                    allowed_changes += 1
-                else:
-                    fail(
-                        f"MSBuild content changed outside package versions: {relative_path}"
-                    )
+            allowed_changes += diff_msbuild_attributes(
+                relative_path,
+                element_name,
+                dict(old_node.attrib),
+                dict(new_node.attrib),
+            )
+            allowed_changes += diff_msbuild_text(
+                relative_path,
+                element_name,
+                parent_name,
+                old_node,
+                new_node,
+            )
 
             if old_node.tail != new_node.tail:
                 fail(f"MSBuild formatting or mixed content changed in {relative_path}")
