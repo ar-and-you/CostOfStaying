@@ -38,7 +38,8 @@ public sealed class TrustedMatchRuntimeTests
             new ManualClock(),
             membership,
             mappings,
-            4));
+            4,
+            1.0));
 
         Assert.Throws<ArgumentOutOfRangeException>(() => new TrustedMatchRuntime(
             composition.MatchId,
@@ -47,7 +48,8 @@ public sealed class TrustedMatchRuntimeTests
             new ManualClock(),
             membership,
             mappings,
-            0));
+            0,
+            1.0));
     }
 
     [Test]
@@ -300,7 +302,7 @@ public sealed class TrustedMatchRuntimeTests
             membership,
             mappings,
             mailboxCapacity,
-            maximumTickDeltaSeconds: 1.0,
+            maximumTickDeltaSeconds,
             resourceBudget);
     }
 }
