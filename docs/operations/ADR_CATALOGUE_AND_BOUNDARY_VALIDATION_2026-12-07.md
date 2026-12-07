@@ -97,7 +97,6 @@
 | `python3 -m unittest discover -s tools/repo_boundary_tests -v` على SHA `3f8feafb6003fed46a90d309537197f8eee5f8bf` | 5 tests OK في GitHub Actions |
 | `ruff check tools/` + `ruff format --check tools/` | نظيف |
 
-
 ## Post-merge integration recheck — 2026-12-07
 
 PR #89 was merged to `main` as
