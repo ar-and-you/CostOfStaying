@@ -308,7 +308,7 @@ flowchart LR
 
 ## 15. القرارات التي لا يحسمها هذا التصميم
 
-D-03 collection encapsulation/API compatibility؛ D-04/F-003 retention/idempotency؛ D-06 delayed Tick policy؛ D-07 time/state/event contract؛ D-R1..R7 product rules؛ F-001 gameplay command catalog؛ D-R3 reconnect/multi-session; D5a Unity/editor؛ D5b transport/serialization/credential provider؛ D6 hosting/data residency؛ D9 pre-production exit. هذا التصميم لا يغلق أياً منها ولا يختار مزوداً أو أرقام توازن.
+القرارات المفتوحة المتبقية: D-04/F-003 retention/idempotency؛ D-R1..R7 product rules؛ F-001 gameplay command catalog؛ D-R3 reconnect/multi-session؛ D5a Unity/editor؛ D5b transport/serialization/credential provider؛ D6 hosting/data residency؛ D9 pre-production exit. D2/D-07 (ADR-101) وD-03 (ADR-105) وD-06 (ADR-106) محسومة؛ لا تُعاد فتحها ضمن هذا التصميم دون دليل/متطلب جديد. هذا التصميم لا يختار مزوداً أو أرقام توازن.
 
 ## 16. سجل التغيير
 
