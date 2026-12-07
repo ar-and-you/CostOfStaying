@@ -49,23 +49,27 @@ python3 tools/playtest/run_sessions.py --sessions 10 --preset default
 - يوضح [جدول فحوص CI](docs/quality/CI_MATRIX.md) نطاق الاختبارات والأتمتة؛ وجود ملف Workflow لا يعني نجاح آخر تشغيل.
 - يفحص Gitleaks نطاق PR/push، وتوجد مهمة CLI منفصلة لمسح كل تاريخ Git المتاح عبر `git log --all` على main والجدولة والتشغيل اليدوي؛ لا يُعلن اكتمال المسح التاريخي قبل أول تشغيل ناجح وفرز نتائجه. ويفحص actionlint تعريفات Workflows، ويفحص zizmor مخاطر GitHub Actions. مراجع Actions مثبتة على SHAs كاملة، وzizmor مثبت على 1.33.1.
 - يثبت خط Python أداة Ruff على 0.17.6 ويفحص التنسيق والمخالفات في `tools/`. للتشغيل المحلي بعد تثبيت Ruff:
+
   ```bash
   ruff format --check tools/
   ruff check tools/
   ```
+
 - إعداد `stryker-config.json` مخصص لتجربة Mutation Testing في Domain يدوياً، وليس خطوة CI أو دليلاً على جودة الاختبارات. بعد تثبيت الأداة 5.1.0:
+
   ```bash
   dotnet tool install --global dotnet-stryker --version 5.1.0
   cd tests/CostOfStaying.Domain.Tests
   dotnet stryker --config-file ../../stryker-config.json
   ```
+
 - إعداد Workflow لا يثبت نجاح CI. يجب التحقق من نتيجة GitHub Actions الفعلية وربطها بـcommit SHA قبل وصف الفحوص بأنها `VERIFIED`.
 - آخر قراءة موثقة لإعدادات Secret scanning وPush protection كانت بتاريخ 2026-11-24؛ لا يوجد استنتاج بأن التنبيهات خالية. تعذرت قراءة Dependabot وCode Scanning alerts بسبب قيود صلاحيات التكامل. لا يُفعّل Dependabot security updates تلقائياً في هذه الدفعة.
 
 ## التوثيق والمساهمة
 
 - راجع `CONTRIBUTING.md` لسياسة المساهمة والاختبارات، و`docs/README.md` لفهرس الوثائق.
-- سجلات ADR غير موجودة حالياً على `main`؛ يوضح `docs/adr/README.md` طريقة التعامل مع المصادر الأرشيفية المتعارضة.
+- توجد على `main` سجلات ADR معتمدة (`ADR-102` و`ADR-103` و`ADR-104` اعتباراً من 2026-12-07) ومسودة واحدة `PROPOSED` (`ADR-101`)؛ يوضح `docs/adr/README.md` الحالة وطريقة التعامل مع المصادر الأرشيفية المتعارضة.
 - السياسات الإجرائية الحالية وفهرسها موجودة في `docs/governance/`؛ أما قواعد اللعب وحد Domain/Core وبعض السياسات التقنية فما زالت مقترحة أو مفتوحة.
 - يحدد `docs/quality/VERIFICATION_SCOPE_NOTE_2026-11-23.md` SHA ونطاق تشغيلات CI وCodeQL وحدود قراءة التنبيهات.
 

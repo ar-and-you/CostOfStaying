@@ -1,0 +1,371 @@
+# التصميم الهندسي الشامل لـ Trusted Match Host
+
+**الحالة:** `PROPOSED ENGINEERING BLUEPRINT` مع مبدأ ملكية حالة معتمد من المالك في المحادثة بتاريخ 2026-12-06؛ ليس ADR مقبولاً ولا يثبت تنفيذ Host.
+**النطاق:** تصميم حد تنفيذ المباراة الموثوق، من ingress حتى Domain mutation والنتيجة والمراقبة، فوق مشاريع Domain وCore وHost وServer.Runtime الحالية.
+**المراجع الحاكمة:** `AGENTS.md`، `CONTRIBUTING.md`، `docs/governance/PROJECT_GOVERNANCE.md`، `docs/governance/OPEN_DECISION_REGISTER.md`، D2، D-03، D-04، D-06، F-001، Issue #66، و[HOST_RUNTIME_BOUNDARY.md](HOST_RUNTIME_BOUNDARY.md).
+
+---
+
+## 1. قرار الملكية الذي اعتمده المالك
+
+اعتمد المالك المبدأ التالي صراحةً في المحادثة بتاريخ 2026-12-06:
+
+1. `Domain.Match` هو المصدر الوحيد لحالة اللعب، بما فيها Vitality وLifecycle وحالة المباراة والانتقالات والأحداث التي تنتج عن قواعد اللعب.
+2. `Core` يملك البنية التقنية للجلسات والاتصالات والعضوية التقنية والتسلسل والقبول وإعادة التشغيل/منع التكرار ضمن حدود قرارات الاحتفاظ؛ ولا ينشئ نسخة موازية من Vitality أو Lifecycle أو أي حالة لعب.
+3. `Host` يملك التركيب ودورة حياة Match runtime، ويربط الهويات والجلسات التقنية بـDomain aggregate دون نقل ملكية قواعد اللعب إليه.
+4. `Server.Runtime` يوفر primitives للتشغيل والـmailbox والموارد والنقل، ولا يصبح مصدر حقيقة للعبة.
+
+**حدود الموافقة:** هذه موافقة مالك على مبدأ مصدر الحقيقة وملكية المسؤوليات فقط. لا تعني اعتماد ADR كامل، ولا تحسم التحويلات بين أنواع الهوية/الوقت/الأحداث، ولا تعتمد أوامر Gameplay أو سياسات reconnect أو retention أو tick catch-up أو transport أو hosting. يجب تحويل المبدأ إلى ADR محدود النطاق وفق سياسة المشروع قبل أي تغيير سلوكي في Core أو Domain.
+
+### نتيجة مباشرة على التنفيذ الحالي
+
+يوجد في Core حالياً `MatchPlayerRegistry` يعتمد على `IVitalityAccount`، وتستخدم بعض خدمات admission/authorization حالة هذا الحساب. هذا السلوك لا يطابق الهدف إذا استُخدم باعتباره مرجع أهلية اللاعب داخل اللعبة. **يحظر نسخ Vitality/Lifecycle من Domain إلى Core أو العكس لإرضاء هذا المسار.** يلزم حسم عقد D2/D-07 وتعديل حد Core بحيث يقتصر قرار Core على الهوية والجلسة والعضوية التقنية والتسلسل؛ وتُفحص أهلية Gameplay من `Domain.Match` داخل Match Host. هذا هدف تصميمي غير منفذ، وليس وصفاً للسلوك الحالي.
+
+## 2. مبادئ التصميم غير القابلة للتفاوض
+
+- **Single writer لكل Match:** كل قراءة/تغيير حساس لحالة المباراة يتم من Match owner واحد، بما في ذلك Core admission الذي يقرأ أو يغير session/sequence/queue state الخاصة بنطاق المباراة.
+- **Domain is canonical:** لا توجد VitalityAccount ثانية ولا Lifecycle mirror ولا projection يعاد استخدامه كسلطة قرار.
+- **No client authority:** العميل يرسل intent فقط؛ لا يرسل ActorId موثوقاً أو MatchId مرجعياً أو ServerTick أو نتيجة محسوبة.
+- **Fail closed:** غياب binding أو mismatch أو stale session أو عدم عضوية أو sequence غير صالح يعني الرفض قبل Domain mutation.
+- **Validate then commit:** كل رفض يجب أن يحدث قبل أول تعديل في Domain، مع إثبات عدم تغير canonical snapshot/revision/event count.
+- **No false atomicity:** mailbox و`MatchExecutionGate` ليسا transaction ولا rollback. لا يعلن نجاح أمر قبل اكتمال Domain operation والنتيجة.
+- **Bounded resources:** كل mailbox/connection/session/frame/outbound queue له حد وسلوك امتلاء صريح.
+- **Determinism:** الاختبارات تستخدم clock وscheduler ومصادر عشوائية قابلة للتحكم؛ لا تعتمد على wall-clock أو ترتيب thread غير محدد.
+- **Decision traceability:** كل سياسة غير محسومة تبقى `OPEN/TBD`، وكل تنفيذ يربط بـIssue وPR وSHA واختبارات.
+- **Transport neutrality:** لا يختار التصميم مزود TCP/UDP/WebSocket أو Unity networking package.
+
+## 3. خريطة المكونات والمسؤوليات
+
+| المكوّن | المسؤولية المستهدفة | ممنوع عليه |
+|---|---|---|
+| Transport Adapter | framing، connection lifecycle، bounded decode/encode، backpressure إلى Host | اختيار ActorId/MatchId من payload، Gameplay authorization، Domain mutation |
+| Host Ingress Boundary | التحقق من اتصال خادمي، ربطه بجلسة pending/authenticated، credential verification عبر provider معتمد | حفظ كلمة مرور/رمز خام أو تقرير حالة اللاعب |
+| Host Match Directory | توجيه connection/session إلى Match Host عبر binding خادمي موثوق | قبول MatchId غير موثوق من العميل |
+| Match Host | إنشاء/إغلاق aggregate وCore scope، امتلاك owner loop، تنسيق جميع العمليات | تكرار قواعد اللعبة أو امتلاك Vitality |
+| Match Mailbox | FIFO bounded work queue لمباراة واحدة، single consumer، backpressure | اعتبار enqueue نجاح Gameplay أو توفير rollback |
+| Core Composition | جلسات، session state، connection binding، match scope، sequence/replay admission التقني | Gameplay lifecycle/Vitality أو تقرير قابلية تنفيذ فعل اللعب |
+| Identity Mapping Registry | mapping ثنائي الاتجاه MatchId/ActorId إلى Domain Guid وفق D2 Option A | توليد mapping من بيانات العميل أو الادعاء باستمراره بعد restart |
+| Domain Match | قواعد اللعب والحالة canonical وVitality/Lifecycle/Events | معرفة sockets أو credentials أو Core types |
+| Outbound Dispatcher | نشر نتائج/أحداث مصرح بها بعد اكتمال operation | قراءة mutable Domain state خارج owner أو إرسال نجاح مبكر |
+| Persistence (لاحقاً) | تخزين/recovery بعد قرار retention/replay/schema | تغيير مصدر الحقيقة إلى cache أو mirror غير متزامن |
+| Telemetry | metrics/logs/traces محدودة cardinality | تسجيل credentials أو raw private payloads |
+
+### اتجاه الاعتماد
+
+```text
+Transport
+   |
+   v
+Host Ingress ---- Credential Provider (not selected)
+   |
+   v
+Host Session/Match Routing
+   |
+   v
+MatchMailbox (one per Match)
+   |
+   v
+MatchHost Owner Loop
+   |---------------- CoreComposition
+   |                   |-- Session / Connection / Sequence
+   |                   |-- Technical membership only (target contract)
+   |
+   |---------------- IdentityMappingRegistry
+   |
+   |---------------- Domain.Match  <-- canonical gameplay state
+   |
+   v
+Result + Authorized Snapshot/Events
+   |
+   v
+Outbound Dispatcher -> Transport
+```
+
+لا يعتمد Domain على Core أو Host. لا يعتمد Core على Domain. Host فقط يراجع الاثنين ويملك التركيب. لا تنشأ ProjectReference عكسية لتسهيل الربط.
+
+## 4. دورة حياة Match Host
+
+الحالات التالية حالات تشغيلية مقترحة للـHost وليست حالات Domain Player:
+
+| Host state | المعنى | السماح بالأوامر |
+|---|---|---|
+| `Creating` | حجز الموارد وإنشاء Domain.Match وCore scope والـmailbox | لا |
+| `Ready` | اكتمل التركيب وتحقق invariants الأولية | وفق session/admission |
+| `Running` | Match يقبل work items المسموح بها | وفق قرارات Gameplay المعتمدة |
+| `Draining` | إيقاف ingress وإنهاء الأعمال المقبولة | لا work جديدة |
+| `Faulted` | خطأ تنفيذ يهدد سلامة الحالة أو عدم القدرة على إثبات النتيجة | لا Gameplay mutation |
+| `Disposed` | تحرير الموارد بعد drain أو سياسة إغلاق فشل موثقة | لا |
+
+قواعد الانتقال:
+
+- إنشاء Match Host ذري من منظور directory: إما يظهر كاملاً في directory أو تُحرر الموارد التي حجزها.
+- لا يسجل Host match على أنه `Ready` قبل نجاح إنشاء mailbox وCore scope وDomain aggregate وربط Match identity.
+- `Draining` يوقف قبول الأعمال الجديدة ثم يصرف المقبول وفق سياسة معلنة.
+- `Faulted` لا يعود تلقائياً إلى `Running`; يلزم مسار استعادة معتمد أو teardown.
+- لا يقرر Host حالات Player مثل Alive/Dead/Spirit؛ تلك في Domain وحده.
+
+## 5. تسلسل الأمر من الشبكة إلى Domain
+
+1. **Frame ingress:** يفرض Transport الحد الأقصى لحجم frame قبل parsing، وحد decompressed bytes/depth/count قبل إنشاء كائنات عميقة.
+2. **Connection binding:** ConnectionId يصدر من الخادم، ولا يعاد استخدامه بلا generation/fencing. لا تقبل connection ID من العميل.
+3. **Pending session:** ينشئ Host SessionId خادمياً ويحجز resource lease محدوداً؛ فشل أي خطوة يعكس ما سبق.
+4. **Credential verification:** يتحقق provider معتمد من credential. لا تستنتج الهوية من payload. لا يوجد provider حقيقي حالياً.
+5. **Actor binding:** بعد نجاح التحقق، يربط Host account identity بـActorId خادمي. سياسة الحساب/الجلسة/reconnect لا تزال تتطلب قراراً.
+6. **Core session setup:** يستدعي Host Core APIs بعد المصادقة، ويربط SessionId وConnectionId وActorId وMatch scope. `TryAuthenticate` لا يتحقق من credentials بنفسه؛ هو يثق في ActorId الذي يمرره Host.
+7. **Decode and freeze:** يحول payload إلى command envelope محدود وغير قابل للتغيير، أو ينقل ملكيته حصرياً. لا تحتفظ بمراجع mutable مشتركة.
+8. **Route:** يحدد Host MatchId من binding داخلي، لا من الحقل الذي يرسله العميل.
+9. **Enqueue:** يرسل work item إلى mailbox المباراة. الامتلاء ينتج رفض backpressure محدداً ولا يراكم ذاكرة غير محدودة.
+10. **Owner admission:** داخل consumer الوحيد، يعيد التحقق من binding والجلسة والحالة التقنية والنطاق والتسلسل/التكرار. لا تنفذ Core admission على callback الشبكة قبل mailbox.
+11. **Gameplay authorization:** بعد حسم عقد Core بحيث لا يكرر حالة اللعب، يتحقق Host/handler من أهلية الفعل باستخدام `Domain.Match` canonical state.
+12. **Validate:** يتحقق handler من جميع الشروط والمدخلات دون تعديل Domain.
+13. **Commit:** ينفذ Domain operation المعتمدة داخل نفس owner turn.
+14. **Publish:** بعد اكتمال العملية، يصدر result وsnapshot/event projection مصرح بهما. لا ينشر نجاحاً قبل commit.
+15. **Observe:** يسجل نتيجة محدودة السبب والمدة والـSHA/trace correlation دون أسرار أو payload حساس.
+
+## 6. ملكية الحالة ومنع ازدواجيتها
+
+| المعلومة | المصدر الوحيد | من يقرأها |
+|---|---|---|
+| Vitality الحالية والقصوى/decay/debuff effect | Domain Player/Match وفق النموذج الحالي | Domain handlers وprojection داخل owner |
+| Player Lifecycle (Alive/Dead/Spirit/...) | Domain Player/Match | Gameplay handlers؛ Core لا ينسخها |
+| Match phase/votes/events/gameplay ledger | Domain Match | Host عبر owner turn |
+| Domain Guid ↔ Core typed IDs | Host IdentityMappingRegistry | Host فقط |
+| Session state وConnection binding | Core/Host حسب API الحالية | owner loop |
+| command sequence/replay window | Core scope | owner loop |
+| queue depth/resource leases/rate counters | Server.Runtime/Host | Host/operations |
+| client presentation cache | Client فقط | لا سلطة له على الخادم |
+| persisted snapshot (إن أُضيف) | لا يوجد حالياً؛ يحدد ADR مصدره/نسخته | لا تُستخدم قبل عقد recovery |
+
+**منع المزامنة ثنائية الاتجاه:** لا توجد عملية `SyncVitality` أو `CopyLifecycle` أو periodic reconciliation بين Domain وCore. إذا احتاج Core معرفة صلاحية تقنية، تُعرّف كعضوية/session capability لا كنسخة من حالة اللاعب. وإذا احتاج Gameplay قراراً عن حياة اللاعب، يقرأ Domain داخل owner.
+
+**حالة انتقالية حرجة:** ما دام Core الحالي يربط admission بحالة `IVitalityAccount`, فلا يجوز اعتبار التصميم منفذاً أو بناء Gameplay handlers فوق mirror مؤقت. يجب أولاً اعتماد/تنفيذ عقد Core الذي يفصل التقنية عن Gameplay، مع اختبارات compatibility ورفض cross-match.
+
+## 7. Tick والوقت
+
+- Domain الحالي يملك `IMatchClock` و`Tick(deltaSeconds)`; Core يستخدم `ServerTick` في عقود التسلسل.
+- لا تفترض أن ثانية Domain تساوي ServerTick واحداً.
+- Host هو من يزوّد clock monotonic موثوقاً ويحوّل أحداث الوقت إلى owner work items، لكن وحدة التحويل وepoch وfrequency وprecision وoverflow تحتاج قرار D2/D-07.
+- لا يقبل timestamp من العميل.
+- D-06 يظل مفتوحاً: skip أو bounded catch-up أو replay لم يُعتمد.
+- لا تنفذ scheduler إنتاجياً أو catch-up policy قبل قرار D-06.
+- في اختبارات H0/H1، يسمح بحقن ManualClock وTick work item مصطنع فقط لاختبار serialization، دون اعتماد سياسة تأخر Tick.
+
+## 8. عقد الأوامر والنتائج
+
+F-001 كتالوج أوامر Gameplay ما زال بانتظار موافقة مالك المنتج؛ لذلك لا تحدد هذه الوثيقة أسماء أوامر نهائية أو DTOs أو سياسات Gameplay جديدة.
+
+كل أمر مستقبلي يجب أن يحدد قبل التنفيذ:
+
+- نوع envelope ونسخة schema وحدود payload.
+- command ID / sequence scope وسياسة duplicate/retry.
+- session/actor/match binding requirements.
+- شروط Domain precondition ومصدرها.
+- النتيجة المسموحة وأحداث Domain الناتجة.
+- هل ينتج snapshot revision أو event cursor.
+- سياسة الرفض وهل يستهلك sequence.
+- صلاحيات قراءة النتيجة لكل لاعب.
+- timeout/cancellation semantics.
+
+شكل نتيجة محايد مقترح:
+
+- `Accepted`: قُبل تقنياً فقط؛ لا يعني أن Gameplay اكتمل.
+- `Rejected`: رفض موثق قبل أي Domain mutation.
+- `Committed`: Domain operation اكتملت وتوجد نتيجة نهائية.
+- `Faulted`: لا يمكن إثبات اكتمال العملية؛ Match runtime معزول/موقوف وفق سياسة الفشل.
+
+لا تستخدم `Accepted` أو نجاح enqueue كإقرار بنجاح فعل اللعب.
+
+## 9. حدود الذرية والفشل
+
+### ما يضمنه التصميم وما لا يضمنه
+
+- FIFO + single consumer يضمنان ترتيب دخول work items إلى owner loop، لا atomic rollback.
+- `MatchExecutionGate` يمنع التداخل/reentrancy ضمن نفس instance، لا يصنع transaction.
+- validation قبل mutation يقلل مسارات الرفض بعد التغيير، لكنه لا يمنع exception أثناء mutation.
+- لا يجوز نشر `Committed` قبل اكتمال العملية وكل invariant postcondition.
+
+### بروتوكول التنفيذ المستهدف
+
+1. تحقق من كل المدخلات والهوية والعضوية وsequence والـpreconditions قبل mutation.
+2. أنشئ خطة تغيير/قيمة وسيطة immutable لا تلمس aggregate (إذا كان ذلك ممكناً وفق API).
+3. نفذ mutation واحدة أو عملية Domain مصممة لتكون all-or-nothing.
+4. تحقق من postconditions وحدث revision/event trace وفق عقد معتمد.
+5. أرسل النتيجة بعد اكتمال الخطوات السابقة.
+
+### Exception policy
+
+- Exception قبل mutation: سجل fault، أعد رفضاً/خطأً مضبوطاً، وتحقق أن snapshot/revision/events لم تتغير.
+- Exception بعد بداية mutation أو عند غموض موضعها: لا تعلن نجاحاً ولا تعاود تنفيذ الأمر تلقائياً؛ انقل Match Host إلى `Faulted`, أوقف mutations اللاحقة، واحفظ diagnostics غير حساسة.
+- لا تدّعِ أن هذه السياسة أعادت الحالة السابقة. قد تكون الحالة في الذاكرة جزئية؛ لا تستأنف اللعب قبل آلية recovery معتمدة.
+- لا يثبت no-half-applied-state حتى توفر Domain operations ذرية أو transaction/commit model مثبتاً باختبارات fault injection.
+
+### معيار #66
+
+كل رفض يجب أن يثبت عدم تغير canonical snapshot وrevision وevent count. وكل نجاح يجب أن يغير الحالة مرة واحدة. يجب اختبار الفشل قبل/بعد نقطة mutation. إذا لم يستطع التصميم الحالي إثبات عدم وجود partial mutation، تبقى بوابة #66 غير مغلقة.
+
+## 10. Snapshot وRevision وEvents
+
+- لا expose لمراجع mutable من `Match.Players/Events/Votes` أو `Player.Debuffs/CollectedEchoIds` خارج owner.
+- D-03 مفتوح؛ لا تغير public Domain API أو تفترض immutable aggregate قبل قرار التوافق.
+- يمكن تصميم Host read model كنسخة immutable منفصلة، منشأة داخل owner turn، مع تصفية حسب صلاحية اللاعب.
+- لا تسجل revision كضمان متين قبل تعريف نقطة commit: متى يزيد؟ هل الرفض لا يغيره؟ كيف يرتبط بDomain events؟
+- Event ordering بين Domain `AtSeconds` وCore `EventSequenceId/ServerTick` يحتاج عقد D2/D-07.
+- snapshot لا يصبح persistence ولا recovery point بمجرد كونه immutable.
+
+## 11. Idempotency وRetention وRestart
+
+- Core sequence/replay الحالي per-session وذاكري؛ لا يثبت idempotency عبر reconnect أو restart.
+- D-04/F-003 مفتوحان: مدة الاحتفاظ، الحد الأقصى، eviction، نتيجة الأمر المخزنة، وربطها بالأحداث وإعادة التشغيل لم تعتمد.
+- لا تضف TTL أو LRU أو cap أو cleanup behavior من تلقاء نفسك.
+- لا تعِد تنفيذ command عند timeout غير محسوم؛ يجب أن يكون للعميل مسار query/result أو سياسة retry معتمدة قبل transport production.
+- لا تعد باستمرارية mapping أو sessions أو replay بعد restart؛ identity registry الحالي process-local.
+
+## 12. Disconnect وReconnect وCleanup
+
+- callback الشبكة يوقف ingress ويضع disconnect work item؛ لا يعدل Domain/Core registries مباشرة.
+- ينفذ detach/cleanup داخل owner loop، مع drain scoped للجلسة المغادرة، دون انتظار طابور المباراة كله إذا لم تكن المباراة تنهى.
+- لا تزل mailbox للمباراة عند مغادرة لاعب واحد.
+- لا تقبل commands بعد detach أو من generation قديم.
+- D-R3 مفتوح: SessionId جديد بعد disconnect، إعادة اللاعب إلى roster/vote، multi-session، lease/TTL، واستعادة match كلها تحتاج قرار مالك.
+- لا تطبق reconnect semantics أو تنقل لاعباً بين حالات Domain بسبب انقطاع الشبكة قبل اعتماد القرار.
+
+## 13. الأمن والموارد
+
+- لا ActorId/MatchId/Domain Guid أو role من العميل كمرجع موثوق.
+- credential verification في Host provider، وليس Core `TryAuthenticate`.
+- frame bytes وdecompressed bytes وserialization depth/count محدودة قبل parsing الكامل.
+- pending auth TTL ومحاولات auth وconnections/sessions/matches/mailbox/outbound queue لها caps واضحة بعد قرار/اختبار.
+- rate limits per connection/session/actor/match/global وفق threat model.
+- immutable command envelope بعد validation.
+- لا log tokens/passwords/raw payloads أو معرفات شخصية غير لازمة.
+- عزل Match scope في جميع registries/queues/ledgers ومنع cross-match reuse.
+- إغلاق fail-closed عند stale binding أو missing identity mapping أو capacity exhaustion.
+- لا مزود auth أو transport أو hosting مختار في هذا التصميم.
+
+## 14. Observability والتشغيل
+
+المقاييس المقترحة ذات cardinality محدودة:
+
+- active matches/connections/sessions وpending auth age.
+- ingress accepted/rejected حسب reason code، frame size rejects، rate-limit events.
+- mailbox depth/full count/wait time، handler duration، tick duration/missed deadlines.
+- Domain commit/reject/fault counts، match faulted count، snapshot projection duration.
+- per-session cleanup latency وstale binding rejects.
+- outbound queue depth/drops/slow consumer disconnects.
+- process CPU/RSS/GC allocations وresource budget exhaustion.
+
+كل benchmark/test report يسجل commit SHA وruntime/OS/config/seed/workload. لا تسجل قيم Vitality أو تفاصيل قرارات اللاعب في logs العامة إلا إذا كان ذلك مطلوباً ومسموحاً بسياسة D7/D4.
+
+## 15. خطة الاختبارات والقبول
+
+| المجموعة | حالات إلزامية | دليل القبول |
+|---|---|---|
+| Composition | create/duplicate create/dispose/partial create failure | لا تسرب resource ولا Match directory نصف مكتمل |
+| Single writer | concurrent ingress/tick/disconnect submissions | consumer واحد؛ لا overlapping Domain/Core mutation |
+| Identity | missing/duplicate/cross-match/stale mapping | fail closed قبل Domain |
+| Session | pending/authenticated/disconnected/closed/expiry | لا command بلا session binding صالح |
+| Admission | invalid sequence/duplicate/replay/queue full | لا Domain mutation؛ sequence semantics وفق Core contract |
+| Domain authorization | dead/Spirit/phase-invalid/unknown player | يقرأ Domain canonical state؛ لا Core vitality mirror |
+| Rejection invariants | كل rejection class | snapshot/revision/events unchanged |
+| Success | accepted gameplay command | Domain transition/event واحدة فقط |
+| Payload | oversized/decompression bomb/depth/count/mutable-after-handoff | bounded decode وثبات envelope |
+| Cleanup | disconnect مع in-flight handler وأوامر جلسات أخرى | cleanup scoped؛ لا حذف مبكر أو block عالمي |
+| Tick ordering | Tick قبل/بعد command وdisconnect | ترتيب owner loop deterministic؛ لا catch-up policy بلا D-06 |
+| Fault injection | throw قبل mutation وأثناءها وبعدها | pre-mutation unchanged؛ post-mutation faulted/no false success |
+| Isolation | حمل متزامن على Match A/B | لا state/identity/queue leakage |
+| Restart | process termination/restart | لا ادعاء persistence/replay ما لم يضاف adapter وعقد |
+| Determinism | نفس seed + ordered commands + ticks | snapshot وevent trace متطابقان |
+| Security | spoofed identity, stale connection, flood, malformed frame | fail closed وحدود موارد قابلة للقياس |
+| Performance | mailbox wait, command latency, tick budget, memory | workload موثق وP50/P95/P99؛ لا أرقام إنتاجية قبل القياس |
+
+**قواعد الدليل:** CI على exact head SHA؛ لا تذكر نجاح اختبار لم يظهر في GitHub Actions. لا build محلياً أو Unity/Android/network integration مفترضاً.
+
+## 16. خطة التنفيذ H0–H7
+
+| الشريحة | النطاق | المخرجات | بوابة الدخول/التوقف |
+|---|---|---|---|
+| H0 — Composition skeleton | Host-only composition وlifecycle states وresource ownership | إنشاء/إتلاف Match runtime دون Gameplay handlers | يبدأ بعد مراجعة ADR scope؛ لا يغير Domain/Core |
+| H1 — Serialized owner loop | توصيل bounded mailbox إلى owner واحد لكل Match واختبارات ordering | كل Host-owned work items تمر عبر consumer واحد | لا Tick scheduler/catch-up أو Core admission خارج owner |
+| H2 — Trusted session binding | Host connection/session/actor/match binding باستخدام test identity adapter | اختبارات spoof/stale/cross-match/cleanup | لا provider production ولا reconnect policy؛ D-R3 وD5b مفتوحان |
+| H3 — Domain safety boundary | حسم Core vitality dependency، D-03، snapshots/revision، owner-only Domain access | contract tests تثبت Domain مصدر الحقيقة | يتطلب قرار D2/D-07 وD-03؛ لا mirror ولا public API change بلا قرار |
+| H4 — Command contract/handlers | اعتماد F-001 ثم typed command envelopes/policies/handlers | handlers للأوامر المعتمدة فقط | ممنوع قبل F-001-B owner approval |
+| H5 — Commit/failure semantics | all-or-nothing Domain operation، result publication، idempotency | rejection-no-mutation + success-once + fault injection | D-03/D-04/F-003 وعقد commit؛ لا ادعاء rollback |
+| H6 — Deterministic transport harness | in-memory/loopback adapter واختبارات loss/reorder/duplicate/disconnect | evidence for #33 and command ordering | لا production transport selection |
+| H7 — Benchmark/provider decision | benchmark adapter candidates and hosting implications | report + ADR recommendation | D5b/D6 owner decision؛ لا اختيار تلقائي |
+
+### ترتيب الاعتماديات
+
+```text
+Owner principle (approved in conversation)
+             |
+             v
+ADR scope + Core/Domain contract (D2/D-07)
+             |
+      +------+------+
+      |             |
+      v             v
+H0 composition   D-03 encapsulation decision
+      |
+      v
+H1 owner loop
+      |
+      v
+H2 trusted test binding
+      |
+      v
+H3 canonical Domain boundary + snapshots
+      |
+      +------ F-001 approval ------> H4 handlers
+      |
+      +------ D-04/F-003 ----------> H5 idempotency/retention
+      |
+      +------ D-06 ---------------> Tick scheduler/catch-up
+      |
+      v
+H6 deterministic harness
+      |
+      v
+H7 benchmark -> D5b/D6 decisions
+```
+
+## 17. سجل القرارات المفتوحة ذات الصلة
+
+| القرار | ما يلزم حسمه | ما يمنع |
+|---|---|---|
+| D2/D-07 | عقد Domain/Core، هوية الضحية، time/tick، lifecycle/vitality separation، events/sequence | H3 وCore admission النهائي |
+| D-03 | encapsulation للمجموعات الخمس وخطة التوافق | snapshots الآمنة وعقد mutation |
+| D-04/F-003 | retention/caps/idempotency/result storage/restart | retry/result guarantees وH5 الكامل |
+| D-06 | delayed tick skip/catch-up/replay وmaximum delta | scheduler الإنتاجي |
+| F-001-B | قائمة Gameplay commands والسياسات المعتمدة | H4 |
+| F-002 | Trusted Betrayal handler/ledger boundary | تنفيذ Betrayal عبر Host |
+| D-R3 | reconnect/multi-session/roster/vote effects | reconnect production |
+| D5a | Unity/editor/version/AOT | Unity client integration |
+| D5b | transport/serialization/credential provider | production ingress/egress |
+| D6 | hosting/operations/data residency | deployment |
+| D7 | privacy/consent/deletion implementation | human playtest collection |
+| D9 | pre-production exit criteria | إعلان الجاهزية |
+
+## 18. ما لا يدخل في هذه الموافقة
+
+- لا تغيير في Domain/Core contracts أو project references قبل ADR.
+- لا gameplay handlers أو command DTOs قبل F-001.
+- لا تغيير في Vitality/Betrayal/balance أو قواعد التصويت/Collapse.
+- لا reconnect/multi-session policy.
+- لا Tick catch-up أو scheduler production.
+- لا retention/eviction/idempotency TTL.
+- لا transport/credential provider أو Unity package أو hosting vendor.
+- لا persistence/recovery أو ادعاء no-half-applied-state.
+- لا merge لـPR #87 تلقائياً؛ يظل Draft حتى مراجعة المالك ومتطلبات CI/حوكمة PR.
+
+## 19. معايير الخروج من التصميم
+
+يمكن اعتبار التصميم الهندسي مغطى عندما:
+
+1. يكون مصدر الحقيقة وملكية كل نوع state محددين بلا ازدواجية.
+2. يكون ingress-to-commit sequence موثقاً، بما فيه auth/session/identity/queue/admission/handler/publish.
+3. تكون حالات failure/cleanup/retirement وresource ownership موثقة.
+4. تكون الذرية والـsnapshot/revision/idempotency وحدود ما لا يضمنه التصميم صريحة.
+5. تكون مصفوفة الاختبارات والـH0–H7 والاعتماديات قابلة للتتبع إلى #66 والقرارات المفتوحة.
+6. لا تتحول أي مسألة OPEN إلى APPROVED بسبب وجود هذا الملف.
+
+**الحالة:** التغطية التصميمية المقترحة مكتوبة؛ التنفيذ غير منفذ، وADR الرسمي وبوابات القرارات المذكورة ما زالت مطلوبة.

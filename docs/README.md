@@ -11,14 +11,15 @@
 - [ضبط الوثائق والفهرسة](governance/DOCUMENT_CONTROL.md)
 - [التحكم في التغيير والاعتماد](governance/CHANGE_CONTROL.md)
 - [سياسة Git والدمج](governance/GIT_AND_MERGE_POLICY.md)
-- [سياسة دورة حياة الفروع والحذف بعد الدمج](governance/BRANCH_LIFECYCLE_POLICY.md) — ACTIVE بعد دمج PR #61؛ إعداد الحذف التلقائي مفعّل، والتحقق من إلزام فحص الحالة في حماية `main` ما زال مطلوباً.
-- [سجل قرارات سياسة Git: GOV-01 التاريخي وGOV-02 النافذ](governance/GIT_POLICY_RESOLUTION.md) — فروع عمل وPull Requests إلى `main` المحمي؛ GOV-01 محفوظ كسجل تاريخي مستبدل.
+- [سياسة دورة حياة الفروع والحذف بعد الدمج](governance/BRANCH_LIFECYCLE_POLICY.md) — ACTIVE بعد دمج PR #61؛ الحذف التلقائي مفعّل. أظهرت لقطة GitHub API بتاريخ 2026-12-06 `protected=false` وقائمة rulesets فارغة، لكن endpoint التفصيلي لحماية الفرع أعاد 403؛ لذلك لا يوجد دليل متاح على فرض required checks حالياً، ويلزم تحقق مسؤول المستودع.
+- [سجل قرارات سياسة Git: GOV-01 التاريخي وGOV-02 النافذ](governance/GIT_POLICY_RESOLUTION.md) — فروع عمل وPull Requests إلى `main`؛ الحماية الفعلية إعداد GitHub منفصل وغير مثبت في اللقطة الحالية؛ GOV-01 محفوظ كسجل تاريخي مستبدل.
 - [حزمة تدقيق خط الأساس التاريخي Phase 0 وملحق الحالة الحالية](audit/baseline-summary.md) — 19 وثيقة (10 تقارير baseline و9 وثائق ضبط تنفيذ)؛ يتضمن الملخص فهرس الروابط وقرارات المعالجة.
 - [حالات العمل ومعايير الأدلة](governance/STATUS_AND_EVIDENCE.md)
 - [سجل القرارات المفتوحة وبوابات الاعتماد](governance/OPEN_DECISION_REGISTER.md)
 - [سياسة الوكلاء والأتمتة](governance/AI_AND_AUTOMATION_POLICY.md)
 - [سجل الحالة المؤرخ للمشروع](governance/PROJECT_STATUS.md)
 - [خطة التنفيذ الشاملة — 2026-12-04 (PROPOSED)](plans/EXECUTION_PLAN_2026-12-04.md) — خطة التنفيذ والتدقيق والبوابات ومصفوفة التحقق.
+- [تسلسل التنفيذ — 2026-12-07](plans/EXECUTION_SEQUENCE_2026-12-07.md) — ما نُفذ في D-03، ما بقي مغلقاً، وأين رُفع الفرع.
 - [خطة التنفيذ الاستشارية — 2026-11-26 (PROPOSED)](plans/ADVISORY_PLAN_2026-11-26.md)
 - [سجل مصالحة الإصلاح — 2026-11-26](operations/RECONCILIATION_2026-11-26.md)
 - [تتبع المتطلبات وحدود التحقق](traceability/REQUIREMENTS_TRACEABILITY.md)
@@ -54,15 +55,18 @@
 - [سجل ربط هويات Host بين Core وDomain — D2 Option A APPROVED](architecture/IDENTITY_MAPPING_REGISTRY.md)
 - [معمارية البيانات](architecture/DATA_ARCHITECTURE.md)
 - [معمارية الشبكة المقترحة](architecture/NETWORK_ARCHITECTURE.md)
-- [عقد حد تشغيل الخادم — مواصفة مقترحة](architecture/HOST_RUNTIME_BOUNDARY.md) — Host/Transport/Match mailbox وingress وcleanup وresource budgets وبوابات التحقق؛ لا يعتمد مزوداً أو سياسة reconnect.
+- [عقد حد تشغيل الخادم — خط أساس حي وتصميم تكامل مقترح](architecture/HOST_RUNTIME_BOUNDARY.md)
+- [التصميم الهندسي الشامل لـ Trusted Match Host](architecture/MATCH_HOST_ENGINEERING_BLUEPRINT.md) — يميز Host identity mapping وCore gate وServer.Runtime mailbox المدمجة عن Domain-owning Host والـactor loop والـauth/transport providers غير المنفذة؛ ويغطي ingress-to-commit، ownership، tick، failure/atomicity، snapshots، idempotency، security، tests، وخطة H0–H7. التصميم مقترح وليس ADR أو تنفيذًا.
 - [الخلفية والاستضافة](architecture/BACKEND_AND_HOSTING.md)
 - [معمارية النشر](architecture/DEPLOYMENT_ARCHITECTURE.md)
 - [تخطيط المستودع — مسودة غير ملزمة](architecture/REPO_LAYOUT.md)
 - [فهرس ADR وقواعد القبول](adr/README.md)
 - [قالب ADR](adr/ADR_TEMPLATE.md)
+- [ADR-105 — تغليف مجموعات Domain العامة (تسجيل قرار D-03 النافذ)](adr/ADR-105_DOMAIN_PUBLIC_COLLECTIONS_ENCAPSULATION.md) — PROPOSED؛ القرار المصدر نافذ منذ 2026-12-07 والتنفيذ مدمج عبر PR #106.
+- [ADR-106 — سياسة Collapse عند تأخر Tick (D-06)](adr/ADR-106_COLLAPSE_CATCHUP_POLICY.md) — PROPOSED؛ توصية باعتماد سلوك lag الحالي دون تغيير أرقام التوازن.
 - [F-003 — سياسة الاحتفاظ وحدود الذاكرة وإعادة التشغيل](decisions/F-003_RETENTION_POLICY.md) — Proposed؛ مكملة لـD-04 ولا تعتمد eviction أو مدد احتفاظ.
 - [D2 — عقد التوافق بين Domain وCore](decisions/D2_DOMAIN_CORE_CONTRACT.md) — Proposed؛ توثق الفروق دون اعتماد تحويلات.
-- [D-03 — تغليف مجموعات Domain العامة وخطة التوافق](decisions/D-03_DOMAIN_ENCAPSULATION.md) — Proposed؛ لا تغيير API.
+- [D-03 — تغليف مجموعات Domain العامة وخطة التوافق](decisions/D-03_DOMAIN_ENCAPSULATION.md) — DECIDED 2026-12-07؛ واجهات قراءة فقط داخل Domain، بلا تغيير لقواعد اللعب أو D-04.
 - [D7 — الخصوصية والموافقة والاحتفاظ والحذف](decisions/D7_PRIVACY_POLICY.md) — APPROVED (LIMITED SCOPE)؛ اعتمدت معرفات جلسات مستعارة، ومهلة حذف قصوى 14 يوماً مع التحقق، والاحتفاظ بسجلات لعب مجهولة الهوية بصورة غير قابلة للعكس. بقية مسائل الخصوصية/القانون/التشغيل مفتوحة؛ ولا يسمح الاعتماد ببدء جلسات بشرية قبل تنفيذ واختبار الموافقة والانسحاب والحذف واستكمال المراجعات المطلوبة.
 - [D8 — بروتوكول اختبار اللعب البشري](decisions/D8_HUMAN_PLAYTEST_PROTOCOL.md) — Proposed؛ لا جلسات بشرية قبل اعتماد المالك والتحقق التقني من الموافقة والحذف.
 - [المرحلة 71 — تطبيع فهرس ADR والمرشحات المتعارضة](operations/ARCHIVE_RECONCILIATION_STAGE71_ADR_CATALOGUE_NORMALIZATION_2026-11-27.md)
@@ -75,7 +79,7 @@
 - [المرحلة 78 — حدود الثقة الأساسية لـCore](operations/ARCHIVE_RECONCILIATION_STAGE78_CORE_TRUST_BOUNDARIES_2026-11-27.md) — تقرير baseline؛ قرارات المنتج ما زالت مفتوحة.
 - [بيان متابعة 2026-11-28](operations/FOLLOWUP_MANIFEST_2026-11-28.md) — بصمات ملفات هذه الحزمة وأدلة CI المؤرخة.
 
-لا يحتوي `main` حالياً سجلات ADR مقبولة. القالب والفهرس لا يشكلان بحد ذاتهما قراراً معمارياً.
+اعتباراً من 2026-12-07 توجد على `main` سجلات ADR معتمدة (ADR-102 وADR-103 وADR-104) ومسودة `PROPOSED` واحدة (ADR-101)؛ راجع [فهرس ADR](adr/README.md) للحالة الدقيقة. القالب والفهرس لا يشكلان بحد ذاتهما قراراً معمارياً.
 
 ## البحث والتخطيط التنفيذي
 
@@ -105,7 +109,7 @@
 - [مصفوفة CI الفعلية](quality/CI_MATRIX.md) — مطابقة لملفات Workflows المتتبعة على SHA اللقطة.
 - [خطة تكافؤ Python وC#](quality/PARITY_PLAN.md) — Planned؛ لا يوجد تكافؤ مباشر مثبت حالياً.
 - [تدقيق ما قبل بوابة التكافؤ Python ↔ C# — 2026-11-30](quality/PYTHON_CSHARP_PARITY_AUDIT_2026-11-30.md) — PRE-FLIGHT / NO-GO؛ التنفيذ مشروط بقرار المالك، وإذا اختير مسار التكافؤ فـC# Domain هو مصدر expected snapshots؛ لا يوجد قرار تنفيذ أو تحقق parity مباشر بعد.
-- [بحث المنتديات والمشاريع المشابهة — 2026-12-04](research/FORUM_RESEARCH_AND_EXECUTION_BLUEPRINT_2026-12-04.md) — PROPOSED؛ مرجع بحث فقط، ومخطط التنفيذ المعتمد يبقى في PR #51.
+- [بحث المنتديات والمشاريع المشابهة — 2026-12-04](research/FORUM_RESEARCH_AND_EXECUTION_BLUEPRINT_2026-12-04.md) — PROPOSED؛ مرجع بحث فقط. PR #51 مغلق وليس مرجع التنفيذ الحالي؛ ولا يمنح هذا البحث اعتماداً لخطة تنفيذ.
 - [تدقيق حتمية محاكاة اللعب — 2026-11-30](quality/PLAYTEST_DETERMINISM_PREFLIGHT_2026-11-30.md) — يفصل result عن run metadata ويغطي same-seed في PR #19؛ تحقق runtime مربوط بفحوص SHA المحدد فقط، ولا يثبت parity أو human playtest.
 - [مراجعة عيوب Domain والإصلاحات — 2026-11-25](quality/DOMAIN_DEFECT_REVIEW_2026-11-25.md)
 - [مصالحة تقرير الفحص العميق الأرشيفي مع المصدر الحي — 2026-11-26](quality/DEEP_AUDIT_ARCHIVE_CROSSCHECK_2026-11-26.md)

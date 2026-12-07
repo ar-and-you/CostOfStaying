@@ -1,15 +1,20 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 
 namespace CostOfStaying.Domain
 {
     /// <summary>
-    /// Player state within the Domain aggregate. Scalar setters are internal;
-    /// public collection properties remain mutable and are tracked as an
-    /// encapsulation risk (D-03), not a client/server security boundary.
+    /// Player state within the Domain aggregate. Scalar setters and collection
+    /// mutations are internal. Public collection surfaces are read-only wrappers
+    /// so a caller cannot replace or mutate the backing stores (D-03).
     /// </summary>
     public sealed class Player
     {
+        private readonly List<Debuff> _debuffs = new List<Debuff>();
+        private readonly HashSet<string> _collectedEchoIds = new HashSet<string>(StringComparer.Ordinal);
+        private readonly ReadOnlyCollection<Debuff> _debuffsView;
+
         public Guid Id { get; }
 
         public PlayerState State { get; internal set; } = PlayerState.Connecting;
@@ -24,7 +29,7 @@ namespace CostOfStaying.Domain
         public double BaseDecayPerSecond { get; internal set; }
 
         /// <summary>Active debuffs, in application order. The last transferable one is the transfer candidate.</summary>
-        public List<Debuff> Debuffs { get; } = new List<Debuff>();
+        public IReadOnlyList<Debuff> Debuffs => _debuffsView;
 
         /// <summary>Betrayal points. Cost only; never win points (RULE-05).</summary>
         public int BetrayalPoints { get; internal set; }
@@ -43,13 +48,22 @@ namespace CostOfStaying.Domain
         public int EchoFragments { get; internal set; }
         public int WitnessScore { get; internal set; }
         public double LastHintAtSeconds { get; internal set; } = double.NegativeInfinity;
-        public HashSet<string> CollectedEchoIds { get; } = new HashSet<string>();
+
+        /// <summary>Number of distinct echo ids this spirit has collected.</summary>
+        public int CollectedEchoCount => _collectedEchoIds.Count;
 
         public Player(Guid id, MatchConfig config)
         {
             Id = id;
             Vitality = config.StartingVitality;
             BaseDecayPerSecond = config.BaseDecayPerSecond;
+            _debuffsView = new ReadOnlyCollection<Debuff>(_debuffs);
+        }
+
+        /// <summary>Returns whether this spirit has already collected <paramref name="echoId"/>.</summary>
+        public bool HasCollectedEcho(string echoId)
+        {
+            return !string.IsNullOrEmpty(echoId) && _collectedEchoIds.Contains(echoId);
         }
 
         /// <summary>Total decay per second: base rate plus active debuff bonuses.</summary>
@@ -58,7 +72,7 @@ namespace CostOfStaying.Domain
             get
             {
                 double total = BaseDecayPerSecond;
-                foreach (Debuff debuff in Debuffs)
+                foreach (Debuff debuff in _debuffs)
                 {
                     total += debuff.DecayBonusPerSecond;
                 }
@@ -69,11 +83,11 @@ namespace CostOfStaying.Domain
         /// <summary>Last active transferable debuff, or null. This is the transfer candidate (RULE-02).</summary>
         public Debuff? FindLastTransferableDebuff()
         {
-            for (int i = Debuffs.Count - 1; i >= 0; i--)
+            for (int i = _debuffs.Count - 1; i >= 0; i--)
             {
-                if (Debuffs[i].Transferable)
+                if (_debuffs[i].Transferable)
                 {
-                    return Debuffs[i];
+                    return _debuffs[i];
                 }
             }
             return null;
@@ -81,7 +95,32 @@ namespace CostOfStaying.Domain
 
         public bool HasDebuffCapacity(MatchConfig config)
         {
-            return Debuffs.Count < config.MaxActiveDebuffs;
+            return _debuffs.Count < config.MaxActiveDebuffs;
+        }
+
+        internal void AddDebuff(Debuff debuff)
+        {
+            _debuffs.Add(debuff ?? throw new ArgumentNullException(nameof(debuff)));
+        }
+
+        internal void ClearDebuffs()
+        {
+            _debuffs.Clear();
+        }
+
+        internal bool RemoveDebuff(Debuff debuff)
+        {
+            return _debuffs.Remove(debuff);
+        }
+
+        internal void RemoveDebuffAt(int index)
+        {
+            _debuffs.RemoveAt(index);
+        }
+
+        internal void RememberCollectedEcho(string echoId)
+        {
+            _collectedEchoIds.Add(echoId);
         }
     }
 }

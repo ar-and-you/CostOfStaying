@@ -39,7 +39,7 @@ namespace CostOfStaying.Domain.Tests
             var match = new Match(Guid.NewGuid(), config, clock);
             var a = Guid.NewGuid(); var b = Guid.NewGuid();
             match.AddPlayer(a); match.AddPlayer(b); match.Start();
-            match.Players[a].Debuffs.Add(new Debuff("d", 0.01, 10, true));
+            match.Players[a].AddDebuff(new Debuff("d", 0.01, 10, true));
             // A supplied value of 10m exceeds the configured range and is rejected.
             var r = match.TryTransfer(a, b, distanceMeters: 10.0, requestId: "r");
             Assert.That(r, Is.EqualTo(Match.TransferResult.RejectedOutOfRange));
@@ -53,11 +53,11 @@ namespace CostOfStaying.Domain.Tests
             var match = new Match(Guid.NewGuid(), config, clock);
             var a = Guid.NewGuid(); var b = Guid.NewGuid();
             match.AddPlayer(a); match.AddPlayer(b); match.Start();
-            match.Players[a].Debuffs.Add(new Debuff("d", 0.01, 10, true));
+            match.Players[a].AddDebuff(new Debuff("d", 0.01, 10, true));
             var r1 = match.TryTransfer(a, b, 1.0, "replay-id");
             Assert.That(r1, Is.EqualTo(Match.TransferResult.Success));
             // Attacker replays same requestId
-            match.Players[a].Debuffs.Add(new Debuff("d2", 0.01, 10, true));
+            match.Players[a].AddDebuff(new Debuff("d2", 0.01, 10, true));
             var r2 = match.TryTransfer(a, b, 1.0, "replay-id");
             Assert.That(r2, Is.EqualTo(Match.TransferResult.RejectedDuplicateRequest));
         }
@@ -70,7 +70,7 @@ namespace CostOfStaying.Domain.Tests
             var match = new Match(Guid.NewGuid(), config, clock);
             var a = Guid.NewGuid(); var b = Guid.NewGuid();
             match.AddPlayer(a); match.AddPlayer(b); match.Start();
-            match.Players[a].Debuffs.Add(new Debuff("d", 0.01, 10, true));
+            match.Players[a].AddDebuff(new Debuff("d", 0.01, 10, true));
             match.TryTransfer(a, b, 10.0, "fail"); // out of range
             Assert.That(match.Players[a].BetrayalPoints, Is.EqualTo(0));
             match.TryTransfer(a, b, 1.0, "ok");
@@ -130,7 +130,7 @@ namespace CostOfStaying.Domain.Tests
             match.AddPlayer(sourceId);
             match.AddPlayer(targetId);
             match.Start();
-            match.Players[sourceId].Debuffs.Add(new Debuff("d", 0.01, 10, true));
+            match.Players[sourceId].AddDebuff(new Debuff("d", 0.01, 10, true));
 
             Assert.That(match.TryTransfer(sourceId, targetId, double.NaN, "nan"),
                 Is.EqualTo(Match.TransferResult.RejectedInvalidDistance));
@@ -160,7 +160,7 @@ namespace CostOfStaying.Domain.Tests
             match.AddPlayer(targetId);
             match.AddPlayer(spiritId);
             match.Start();
-            match.Players[sourceId].Debuffs.Add(new Debuff("d", 0.01, 10, true));
+            match.Players[sourceId].AddDebuff(new Debuff("d", 0.01, 10, true));
             match.Players[spiritId].State = PlayerState.Spirit;
             clock.Advance(1);
             match.Tick(1);

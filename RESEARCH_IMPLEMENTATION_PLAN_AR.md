@@ -92,13 +92,13 @@
 
 ## المراجع
 
-- [1]: https://github.com/PlayFab/PlayFabGameServer "PlayFab Custom Game Server"
-- [2]: https://github.com/heroiclabs/nakama "Nakama open-source game backend"
-- [3]: https://github.com/FirstGearGames/FishNet-Documentation "FishNet Documentation"
-- [4]: https://github.com/MirrorNetworking/Mirror "Mirror Networking"
-- [5]: https://docs.unity.com/en-us/multiplayer/netcode/netcode "Unity netcode packages"
-- [6]: https://www.reddit.com/r/gamedev/comments/wvd88d/multiplayer_architecture_for_authoritative_server/ "Authoritative server world states discussion"
-- [7]: https://docs.github.com/code-security/code-scanning/introduction-to-code-scanning/about-code-scanning-with-codeql "CodeQL code scanning"
-- [8]: https://docs.github.com/en/actions/concepts/security/artifact-attestations "GitHub artifact attestations"
-- [9]: https://github.com/marketplace/actions/dependency-review "Dependency Review Action"
-- [10]: https://github.com/actions/attest "actions/attest usage and permissions"
+- [1] [PlayFab Custom Game Server](https://github.com/PlayFab/PlayFabGameServer)
+- [2] [Nakama open-source game backend](https://github.com/heroiclabs/nakama)
+- [3] [FishNet Documentation](https://github.com/FirstGearGames/FishNet-Documentation)
+- [4] [Mirror Networking](https://github.com/MirrorNetworking/Mirror)
+- [5] [Unity netcode packages](https://docs.unity.com/en-us/multiplayer/netcode/netcode)
+- [6] [Authoritative server world states discussion](https://www.reddit.com/r/gamedev/comments/wvd88d/multiplayer_architecture_for_authoritative_server/)
+- [7] [CodeQL code scanning](https://docs.github.com/code-security/code-scanning/introduction-to-code-scanning/about-code-scanning-with-codeql)
+- [8] [GitHub artifact attestations](https://docs.github.com/en/actions/concepts/security/artifact-attestations)
+- [9] [Dependency Review Action](https://github.com/marketplace/actions/dependency-review)
+- [10] [actions/attest usage and permissions](https://github.com/actions/attest)

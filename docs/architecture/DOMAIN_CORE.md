@@ -11,7 +11,7 @@
 | `tests/CostOfStaying.Domain.Tests/` | اختبارات Domain | `.NET 10` |
 | `tests/CostOfStaying.Core.Tests/` | اختبارات Core | `.NET 10` عبر `global.json` الجذري |
 
-المشروعان منفصلان. Core لا يحتوي حالياً `Match` gameplay aggregate من Domain، ولا توجد هجرة كاملة. قرار D2 Option A لربط الهوية اعتمده المالك في Issue #66؛ يضيف Draft PR #70 سجل mapping في طبقة Host/Application، لكنه لم يُدمج بعد ولا يعني وجود Domain host أو gameplay composition. لا تنفذ النقل أو توحيد المشروعين اعتماداً على وثيقة أرشيفية.
+المشروعان منفصلان. Core لا يحتوي حالياً `Match` gameplay aggregate من Domain، ولا توجد هجرة كاملة. قرار D2 Option A لربط الهوية اعتمده المالك في Issue #66، ونُفذ سجل الربط المملوك لـHost في PR #70 ثم أُعيد تأسيسه على `main` ودُمج عبر PR #76. التنفيذ الحالي process-local ولا يعني وجود Domain host أو gameplay composition أو persistence. لا تنفذ النقل أو توحيد المشروعين اعتماداً على وثيقة أرشيفية.
 
 ## 2. ملاحظات تنفيذ موثقة
 
@@ -27,7 +27,7 @@
 
 | البعد | Domain | Core | فجوة الدمج |
 |---|---|---|---|
-| هوية المباراة | Match.Id: Guid | MatchId: ulong typed؛ الصفر invalid sentinel | Option A: Host-owned bidirectional registry approved; PR #70 adds process-local implementation (not merged) |
+| هوية المباراة | Match.Id: Guid | MatchId: ulong typed؛ الصفر invalid sentinel | Option A: Host-owned bidirectional registry approved and merged via PR #76; process-local implementation only |
 | هوية اللاعب | Player.Id: Guid | ActorId: ulong typed؛ الصفر invalid sentinel | Match-scoped one-to-one mapping approved; session binding and restart persistence remain open |
 | Vitality | double مع decay per-second وDebuff contributions | uint Current/Maximum مع Lose/Restore | يلزم تحديد precision/rounding/units/max؛ لا تكافؤ تلقائي |
 | Lifecycle | Connecting/Alive/Dead/Spirit/Disconnected/Spectating | Alive/Spirit/Eliminated | لا تطابق كامل؛ Dead enum في Domain غير مستخدم كمسار active، وEliminated Core terminal |
@@ -35,13 +35,13 @@
 | Time | IMatchClock.NowSeconds: double وTick(deltaSeconds) | ServerTick: ulong وStateRevision: ulong | يلزم تعريف tick frequency والتحويل والـmonotonic source |
 | Replay/sequence | RequestId: string لنقل Debuff؛ مجموعة per-Match في الذاكرة | CommandSequenceId per-session وsequence tracker | مختلفان في scope والهوية والاحتفاظ؛ لا يستبدل أحدهما الآخر |
 | Events | DomainEvent داخل Match event list | EventSequenceId typed في Core contracts | يلزم عقد ترتيب وربط/تخزين، لا يوجد adapter حالياً |
-| مسؤولية المشروع | gameplay aggregate وقواعد المباراة | admission/authorization/session/registry primitives | لا توجد ProjectReference أو composition تربطهما |
+| مسؤولية المشروع | gameplay aggregate وقواعد المباراة | admission/authorization/session/registry primitives | يوجد مشروع Host يشير إلى Core وDomain ويحتوي سجل الهوية؛ لا توجد بعد gameplay composition تملك Domain Match وتربط مسار admission بالتنفيذ |
 
-Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي يتطلب ActorId، ولا يحتوي Collapse أو Debuff أو Vote أو Spirit economy. كما أن Core لا يملك Domain MatchId/Guid mapping أو clock adapter.
+Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي يتطلب ActorId، ولا يحتوي Collapse أو Debuff أو Vote أو Spirit economy. كما أن Core لا يملك clock adapter. ربط MatchId/ActorId بهويات Domain موجود الآن في `CostOfStaying.Host.IdentityMappingRegistry`، لكنه process-local ولا يربط بعد جلسة مصادقاً عليها بمثيل Domain Match حي.
 
 ### متطلبات قرار الترحيل
 
-1. تم اعتماد Option A: إبقاء Guid وulong مستقلين وربطهما بسجل Host موثوق؛ persistence/recovery للمابّينغ عبر restart ما زالت مفتوحة.
+1. تم اعتماد وتنفيذ Option A: إبقاء Guid وulong مستقلين وربطهما بسجل Host موثوق؛ السجل process-local، وpersistence/recovery للمابّينغ عبر restart ما زالت مفتوحة.
 2. تحديد Vitality unit/precision/rounding/max والحدود المقبولة.
 3. تحديد mapping lifecycle بما يشمل Dead/Eliminated/Spirit وقرار resurrection.
 4. تعريف clock adapter من monotonic seconds إلى ServerTick، وتحديد من يملك الوقت.
@@ -51,9 +51,21 @@ Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي 
 لا يمكن اختيار هذه التحويلات من الأرشيف أو من اختلاف الأنواع وحده؛ يلزم قرار معماري مقبول قبل الدمج.
 - لا تحتوي المكتبتان مراجع Unity أو FishNet في المشروعين الحاليين.
 
+## قيد ملكية الحالة — أقرّه المالك في 2026-12-06
+
+أقرّ المالك المبدأ التالي ضمن نطاق محدد، وسُجل في ADR-101 بوصفه قيداً معتمداً جزئياً لا قبولاً كاملاً للسجل:
+
+- `Domain.Match` هو المصدر الوحيد لحالة اللعب، بما فيها Vitality وLifecycle.
+- `Core` مسؤول عن الجلسات والاتصالات والعضوية التقنية والتسلسل والقبول التقني. لا يجوز أن تكون `IVitalityAccount` نسخة بديلة من Domain أو مرجع Gameplay eligibility.
+- `Host` يملك Match runtime composition وowner loop، ويربط الهوية التقنية بـDomain، ويطلب من Domain تقييم شروط اللعب وتنفيذ قواعدها.
+
+**الأثر على التنفيذ الحالي:** اعتماد Core على `IVitalityAccount` في `MatchPlayerRegistry` وبعض مسارات admission/authorization فجوة تعاقدية يجب حلها قبل Gameplay Handlers. لا تُحل الفجوة بنسخ Vitality/Lifecycle من Domain إلى Core. يلزم عقد يميز technical membership/session admission عن Gameplay authorization، مع اختبارات تثبت أن قرارات اللعب تقرأ Domain canonical state. لا يغير هذا القيد أي API أو سلوك قائم تلقائياً.
+
+**الحالة:** قيد الملكية أقرّه المالك؛ ADR-101 وD2/D-07 ما زالت مفتوحة لبقية تفاصيل الهوية والوقت والأنواع والأحداث والتسلسل والاحتفاظ.
+
 ## 3. ما لا يوجد
 
-لا Unity project، ولا FishNet adapter، ولا Dedicated Server، ولا نقل Domain إلى Core، ولا Android/iOS build. وجود العقود وخدمات Core لا يثبت تكامل الشبكة أو المصادقة الإنتاجية.
+يوجد Host assembly وسجل هوية، لكن لا Domain-owning Match Host أو actor loop متكامل. لا يوجد Unity project أو FishNet/production transport provider أو Dedicated Server أو credential provider أو persistence أو Android/iOS build. وجود عقد ITransportAdapter وServer.Runtime mailbox لا يثبت تكامل شبكة أو مصادقة إنتاجية.
 
 ## 4. قرار التغيير
 
@@ -64,7 +76,7 @@ Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي 
 4. اختبارات انحدار تغطي قواعد Domain وخدمات Core معاً.
 5. تشغيل CI على SHA الترحيل وتحديث الوثائق والفهارس في الدفعة نفسها.
 
-لا يوجد ADR مقبول على `main` حالياً؛ السجلات المتنافسة محفوظة في `docs/archive/` فقط.
+لا يوجد ADR مقبول في `docs/adr/` على `main` حالياً؛ موافقة D2 Option A مسجلة بقرار مالك في Issue #66 ومحدودة بالهوية فقط، ولا تعني قبول ADR-101 أو اعتماد بقية عقد Domain/Core.
 
 
 ## حدود الذاكرة في Core

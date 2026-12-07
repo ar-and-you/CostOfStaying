@@ -7,7 +7,7 @@
 | GOV-001 | مصدر الحقيقة وفض التعارض | ACTIVE | `PROJECT_GOVERNANCE.md` | كل المشروع |
 | GOV-002 | ضبط الوثائق والفهرس | ACTIVE | `DOCUMENT_CONTROL.md` | الوثائق |
 | GOV-003 | تغيير السياسات والقرارات | ACTIVE | `CHANGE_CONTROL.md` | جميع التغييرات |
-| GOV-004 | Git والدمج ودورة حياة الفروع | ACTIVE (السياسة الأساسية وملحق دورة الحياة؛ PR #61) | `GIT_AND_MERGE_POLICY.md` + `BRANCH_LIFECYCLE_POLICY.md` + `ROADMAP.md` | المستودع |
+| GOV-004 | Git والدمج ودورة حياة الفروع | ACTIVE (السياسة الأساسية وملحق دورة الحياة؛ PR #61؛ موثقة في ADR-103 المقبول 2026-12-07) | `GIT_AND_MERGE_POLICY.md` + `BRANCH_LIFECYCLE_POLICY.md` + `ROADMAP.md` + `../adr/ADR-103_BRANCH_AND_PR_POLICY.md` | المستودع |
 | GOV-005 | حالات العمل والأدلة | ACTIVE | `STATUS_AND_EVIDENCE.md` | التقارير وCI |
 | GOV-006 | الوكلاء والأتمتة | ACTIVE | `AI_AND_AUTOMATION_POLICY.md` + `AGENTS.md` | الأتمتة |
 | GOV-007 | تشغيل الوكلاء وحوكمتهم | ACTIVE | `../ai/AI_AGENT_OPERATING_MODEL.md` + `../ai/AI_AGENT_GOVERNANCE_POLICY.md` | استخدام الوكلاء والمهارات ومزودي النماذج |

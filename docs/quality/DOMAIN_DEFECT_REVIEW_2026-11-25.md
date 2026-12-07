@@ -53,6 +53,8 @@
 
 **المعالجة قبل أول تكامل:** backing collections خاصة؛ Players/Votes عبر ReadOnlyDictionary حقيقي، Events/Debuffs عبر ReadOnlyCollection، وإخفاء ProcessedRequestIds/CollectedEchoIds مع count/query APIs. تُنقل fixture mutations إلى internal builders/mutators لا يراها إلا test assembly عبر InternalsVisibleTo، وتضاف اختبارات تثبت أن read-only views لا يمكن cast منها إلى backing collection. هذا تغيير public API ويحتاج قرار توافق صريح؛ لم ينفذ هنا.
 
+**تنفيذ 2026-12-07:** نُفذت هذه المعالجة في المصدر بعد قرار D-03. نموذج اللعب الداخلي `CostOfStaying.Playtest` أُضيف إلى `InternalsVisibleTo` لأنه يبذر fixtures داخل المستودع وليس عميلاً. D-04 لم يُغلق.
+
 ### D-04 — نمو سجل الأحداث ومفاتيح Idempotency
 
 `Events` و`ProcessedRequestIds` لا يظهر لهما حد احتفاظ داخل مجمع Domain. قد يزيد استهلاك الذاكرة في مباراة طويلة أو عند كثرة الطلبات المرفوضة. لا يضاف حد عشوائي قبل تحديد سياسة الاحتفاظ وإعادة الإرسال والتدقيق.
