@@ -1,6 +1,6 @@
 # Vertical Slice Execution Plan
 
-**Status:** Domain-backed experiment harness added; trusted-host integration contract documented; host implementation and Unity remain pending.
+**Status:** Domain-backed experiment harness and partial trusted Host runtime are implemented on `main`; the end-to-end trusted host, network adapter and Unity client remain pending.
 
 ## Scope
 
@@ -23,7 +23,7 @@ The seeded batch simulation currently schedules only synthetic transfer attempts
 - [x] Add built-in regression checks for vitality decay, Collapse/debuff application, transfer ownership, eligibility, cooldown, capacity, Betrayal accounting, Echo/hint actions, vote outcomes, endgame precedence and deterministic replay.
 - [x] Drive the prototype through the production Domain aggregate rather than maintaining a parallel rules implementation.
 - [ ] Move prototype-specific scenario checks into a dedicated NUnit test project.
-- [x] Document trusted-host authority, serialization, time, transfer, retention and verification contract.\n- [ ] Implement and test the trusted host boundary: authoritative time/distance, actor ownership, serialized aggregate access, ingress limits and retention.
+- [x] Document trusted-host authority, serialization, time, transfer, retention and verification contract.\n- [~] Partial Host boundary merged in PR #91: Domain.Match ownership, bounded single-consumer mailbox for AddPlayer/Start/Tick/Actor operations, identity mapping and membership revalidation. Remaining work: verified session→actor binding, typed gameplay handlers after F-001 approval, immutable projections/revision, atomic mutation/failure injection, reconnect, retention and transport integration.
 - [ ] Add Unity client shell and four-player local test scene.
 - [ ] Add authoritative host/server adapter; clients submit intents only.
 - [ ] Implement the single MVP map and navigation/blockout.
@@ -31,13 +31,17 @@ The seeded batch simulation currently schedules only synthetic transfer attempts
 - [ ] Confirm prototype, Domain, Core and documentation CI checks pass on the latest commit.
 - [ ] Conduct at least ten valid human four-player playtest sessions before approving balance.
 
-## Trusted host gate\n\nSee [Trusted Match Host Contract](TRUSTED_MATCH_HOST_CONTRACT.md). The contract is documentation, not an implementation: the current aggregate is not thread-safe, exposes mutable collections, accepts caller-supplied tick delta/distance, and applies at most one overdue Collapse per player per Tick. Network playtests remain blocked until the host boundary and delayed-tick behavior are implemented and tested.\n\n## Design constraints
+## Trusted host gate
+
+See [Trusted Match Host Contract](TRUSTED_MATCH_HOST_CONTRACT.md) and [Host runtime boundary](../architecture/HOST_RUNTIME_BOUNDARY.md). The merged `TrustedMatchRuntime` owns a Domain.Match and serializes selected operations through a bounded single-consumer mailbox; this is a partial execution boundary, not a production server. Domain aggregate collections are read-only after D-03/ADR-105, but the Host still lacks an immutable authorized snapshot/revision contract, verified session→actor binding, typed gameplay handlers, atomic mutation guarantees, reconnect and persistence/recovery. The current Domain API still accepts caller-supplied tick delta and distance; a configurable upper bound for Host tick delta is proposed in PR #122 and is not yet merged. Network playtests remain blocked.
+
+## Design constraints
 
 - Do not add unapproved Betrayal thresholds.
 - Do not let Spirit change Vitality, move world objects, transfer Debuffs or vote.
 - Do not trust client-provided elapsed time, distance, damage or outcome.
 - Keep simulation outputs separate from human playtest evidence.
-- Preserve the existing Domain/Core boundary until a reviewed architecture decision changes it.
+- Preserve the accepted Domain/Core boundary in ADR-101. Any API migration must follow the reversible compatibility and exact-head test gates in `docs/architecture/DOMAIN_CORE.md`.
 
 ## Map blockout: The Last Sanctuary
 
