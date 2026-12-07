@@ -105,6 +105,10 @@ namespace CostOfStaying.Core.Tests
             Assert.That(entry.IsValid, Is.True);
             Assert.That(entry.ActorId, Is.EqualTo(new ActorId(10)));
             Assert.That(entry.VictimId, Is.EqualTo(new VictimId(10)));
+
+            var ledger = new BetrayalLedger(new MatchId(1));
+            Assert.That(ledger.TryRecord(entry), Is.True);
+            Assert.That(ledger.ScoreFor(new ActorId(10)), Is.EqualTo(1UL));
         }
 
         [Test]
