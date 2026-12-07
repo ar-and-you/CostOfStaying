@@ -95,5 +95,21 @@ class CompareParityTests(unittest.TestCase):
         self.assertTrue(any("executedSteps" in e for e in compare_snapshots(py_data, cs_data)))
 
 
+    def test_rejects_player_count_that_does_not_match_roster(self) -> None:
+        py_data, cs_data = snapshot(), snapshot()
+        py_data["config"]["playerCount"] = 3
+        self.assertTrue(any("playerCount" in e for e in compare_snapshots(py_data, cs_data)))
+
+    def test_rejects_executed_steps_above_maximum(self) -> None:
+        py_data, cs_data = snapshot(), snapshot()
+        py_data["executedSteps"] = 251
+        self.assertTrue(any("exceeds config.maxSteps" in e for e in compare_snapshots(py_data, cs_data)))
+
+    def test_rejects_elapsed_time_inconsistent_with_step_count(self) -> None:
+        py_data, cs_data = snapshot(), snapshot()
+        py_data["elapsedSeconds"] = 24.0
+        self.assertTrue(any("inconsistent with" in e for e in compare_snapshots(py_data, cs_data)))
+
+
 if __name__ == "__main__":
     unittest.main()
