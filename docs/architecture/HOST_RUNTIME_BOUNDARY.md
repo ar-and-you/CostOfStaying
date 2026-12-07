@@ -156,7 +156,7 @@
 - D-04/F-003: retention/idempotency/persistence وسقف سجل BetrayalLedger.
 - D-06: مغلق بقرار ADR-106؛ تبقى قيم الزمن والـtick interval النهائية خاضعة لقرارات اللعب والاختبار البشري.
 
-أي اختيار من هذه القائمة يحتاج ADR/قرار مالك مستقل. لا تعتمد هذه المواصفة أياً منها ضمنياً؛ D2/D-07/D-03/D-06 لم تعد ضمن القرارات المفتوحة. حد `maximumTickDeltaSeconds` لم يُدمج بعد؛ PR #122 يحمل تطبيقه واختباراته مع CI أخضر على رأسه الحالي.
+أي اختيار من هذه القائمة يحتاج ADR/قرار مالك مستقل. لا تعتمد هذه المواصفة أياً منها ضمنياً؛ D2/D-07/D-03/D-06 لم تعد ضمن القرارات المفتوحة. حد `maximumFrameDeltaSignalSeconds` لإشارة caller لم يُدمج بعد؛ PR #122 يحمل تطبيقه واختباراته، ويجب عدم اعتباره حداً للزمن الفعلي المقروء من الساعة. PR #125 يطابق تنفيذ Collapse مع ADR-106 skip (CI قيد التشغيل).
 
 ## 10. ترتيب التنفيذ المقترح — من baseline الجزئي إلى التكامل الكامل
 
@@ -240,7 +240,7 @@ flowchart LR
 - Host وحده يقرأ monotonic clock؛ لا wall-clock ولا client timestamp لتقدم المحاكاة.
 - `IMatchClock.NowSeconds` هو الزمن الذي يراه Domain. لا تفترض أن `ServerTick` في Core يساوي ثانية أو يطابقه واحداً لواحد.
 - Tick رسالة داخل mailbox، لا callback مباشر إلى `Match.Tick`.
-- ADR-106 حسم D-06 باعتماد skip semantics: لا replay لكل interval فائت، وتطبق Collapse واحدة بحد أقصى لكل لاعب حي في Tick ثم تعاد الجدولة من الوقت الحالي. لا تضف catch-up/replay يغير هذه الدلالة. يبقى ضبط `tickInterval` وحد `maximumTickDeltaSeconds` ومحاذاة الساعة واختبارات jitter/pause مطلوباً؛ PR #122 يضيف حداً configurable لكنه غير مدمج بعد.
+- ADR-106 حسم D-06 باعتماد skip semantics: لا replay لكل interval فائت، وتطبق Collapse واحدة بحد أقصى لكل لاعب حي في Tick ثم تعاد الجدولة من الوقت الحالي. لا تضف catch-up/replay يغير هذه الدلالة. يبقى ضبط `tickInterval` وحد إشارة `maximumFrameDeltaSignalSeconds` ومحاذاة الساعة واختبارات jitter/pause مطلوباً؛ PR #122 يضيف التحقق من الإشارة فقط، وPR #125 يصلح تطبيق skip في Domain.
 - اختبار Host يستخدم ManualClock وتقدمات زمنية صريحة قابلة للتكرار.
 
 ### 11.7 commit والذرية وState Revision
