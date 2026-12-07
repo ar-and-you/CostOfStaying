@@ -1,6 +1,6 @@
 # Project boundary regression tests
 
-Regression guards for the current Domain/Core project separation, run in the
+Regression guards for the current Domain/Core project separation. The tests use pinned `defusedxml` with DTD, entity, and external resolution disabled. They run in the
 Domain and Python CI workflow (`python3 -m unittest discover -s tools/repo_boundary_tests -v`).
 
 - No `ProjectReference` may be declared by `src/CostOfStaying.Domain` or
