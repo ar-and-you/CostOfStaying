@@ -41,7 +41,7 @@ Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي 
 
 ### متطلبات قرار الترحيل
 
-1. تم اعتماد Option A: إبقاء Guid وulong مستقلين وربطهما بسجل Host موثوق؛ persistence/recovery للمابّينغ عبر restart ما زالت مفتوحة.
+1. تم اعتماد وتنفيذ Option A: إبقاء Guid وulong مستقلين وربطهما بسجل Host موثوق؛ السجل process-local، وpersistence/recovery للمابّينغ عبر restart ما زالت مفتوحة.
 2. تحديد Vitality unit/precision/rounding/max والحدود المقبولة.
 3. تحديد mapping lifecycle بما يشمل Dead/Eliminated/Spirit وقرار resurrection.
 4. تعريف clock adapter من monotonic seconds إلى ServerTick، وتحديد من يملك الوقت.
@@ -51,9 +51,21 @@ Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي 
 لا يمكن اختيار هذه التحويلات من الأرشيف أو من اختلاف الأنواع وحده؛ يلزم قرار معماري مقبول قبل الدمج.
 - لا تحتوي المكتبتان مراجع Unity أو FishNet في المشروعين الحاليين.
 
+## قيد ملكية الحالة — أقرّه المالك في 2026-12-06
+
+أقرّ المالك المبدأ التالي ضمن نطاق محدد، وسُجل في ADR-101 بوصفه قيداً معتمداً جزئياً لا قبولاً كاملاً للسجل:
+
+- `Domain.Match` هو المصدر الوحيد لحالة اللعب، بما فيها Vitality وLifecycle.
+- `Core` مسؤول عن الجلسات والاتصالات والعضوية التقنية والتسلسل والقبول التقني. لا يجوز أن تكون `IVitalityAccount` نسخة بديلة من Domain أو مرجع Gameplay eligibility.
+- `Host` يملك Match runtime composition وowner loop، ويربط الهوية التقنية بـDomain، ويطلب من Domain تقييم شروط اللعب وتنفيذ قواعدها.
+
+**الأثر على التنفيذ الحالي:** اعتماد Core على `IVitalityAccount` في `MatchPlayerRegistry` وبعض مسارات admission/authorization فجوة تعاقدية يجب حلها قبل Gameplay Handlers. لا تُحل الفجوة بنسخ Vitality/Lifecycle من Domain إلى Core. يلزم عقد يميز technical membership/session admission عن Gameplay authorization، مع اختبارات تثبت أن قرارات اللعب تقرأ Domain canonical state. لا يغير هذا القيد أي API أو سلوك قائم تلقائياً.
+
+**الحالة:** قيد الملكية أقرّه المالك؛ ADR-101 وD2/D-07 ما زالت مفتوحة لبقية تفاصيل الهوية والوقت والأنواع والأحداث والتسلسل والاحتفاظ.
+
 ## 3. ما لا يوجد
 
-لا Unity project، ولا FishNet adapter، ولا Dedicated Server، ولا نقل Domain إلى Core، ولا Android/iOS build. وجود العقود وخدمات Core لا يثبت تكامل الشبكة أو المصادقة الإنتاجية.
+يوجد Host assembly وسجل هوية، لكن لا Domain-owning Match Host أو actor loop متكامل. لا يوجد Unity project أو FishNet/production transport provider أو Dedicated Server أو credential provider أو persistence أو Android/iOS build. وجود عقد ITransportAdapter وServer.Runtime mailbox لا يثبت تكامل شبكة أو مصادقة إنتاجية.
 
 ## 4. قرار التغيير
 
@@ -64,7 +76,7 @@ Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي 
 4. اختبارات انحدار تغطي قواعد Domain وخدمات Core معاً.
 5. تشغيل CI على SHA الترحيل وتحديث الوثائق والفهارس في الدفعة نفسها.
 
-لا يوجد ADR مقبول على `main` حالياً؛ السجلات المتنافسة محفوظة في `docs/archive/` فقط.
+لا يوجد ADR مقبول في `docs/adr/` على `main` حالياً؛ موافقة D2 Option A مسجلة بقرار مالك في Issue #66 ومحدودة بالهوية فقط، ولا تعني قبول ADR-101 أو اعتماد بقية عقد Domain/Core.
 
 
 ## حدود الذاكرة في Core

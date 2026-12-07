@@ -11,8 +11,8 @@
 - [ضبط الوثائق والفهرسة](governance/DOCUMENT_CONTROL.md)
 - [التحكم في التغيير والاعتماد](governance/CHANGE_CONTROL.md)
 - [سياسة Git والدمج](governance/GIT_AND_MERGE_POLICY.md)
-- [سياسة دورة حياة الفروع والحذف بعد الدمج](governance/BRANCH_LIFECYCLE_POLICY.md) — ACTIVE بعد دمج PR #61؛ إعداد الحذف التلقائي مفعّل، والتحقق من إلزام فحص الحالة في حماية `main` ما زال مطلوباً.
-- [سجل قرارات سياسة Git: GOV-01 التاريخي وGOV-02 النافذ](governance/GIT_POLICY_RESOLUTION.md) — فروع عمل وPull Requests إلى `main` المحمي؛ GOV-01 محفوظ كسجل تاريخي مستبدل.
+- [سياسة دورة حياة الفروع والحذف بعد الدمج](governance/BRANCH_LIFECYCLE_POLICY.md) — ACTIVE بعد دمج PR #61؛ الحذف التلقائي مفعّل. أظهرت لقطة GitHub API بتاريخ 2026-12-06 `protected=false` وقائمة rulesets فارغة، لكن endpoint التفصيلي لحماية الفرع أعاد 403؛ لذلك لا يوجد دليل متاح على فرض required checks حالياً، ويلزم تحقق مسؤول المستودع.
+- [سجل قرارات سياسة Git: GOV-01 التاريخي وGOV-02 النافذ](governance/GIT_POLICY_RESOLUTION.md) — فروع عمل وPull Requests إلى `main`؛ الحماية الفعلية إعداد GitHub منفصل وغير مثبت في اللقطة الحالية؛ GOV-01 محفوظ كسجل تاريخي مستبدل.
 - [حزمة تدقيق خط الأساس التاريخي Phase 0 وملحق الحالة الحالية](audit/baseline-summary.md) — 19 وثيقة (10 تقارير baseline و9 وثائق ضبط تنفيذ)؛ يتضمن الملخص فهرس الروابط وقرارات المعالجة.
 - [حالات العمل ومعايير الأدلة](governance/STATUS_AND_EVIDENCE.md)
 - [سجل القرارات المفتوحة وبوابات الاعتماد](governance/OPEN_DECISION_REGISTER.md)
@@ -54,7 +54,8 @@
 - [سجل ربط هويات Host بين Core وDomain — D2 Option A APPROVED](architecture/IDENTITY_MAPPING_REGISTRY.md)
 - [معمارية البيانات](architecture/DATA_ARCHITECTURE.md)
 - [معمارية الشبكة المقترحة](architecture/NETWORK_ARCHITECTURE.md)
-- [عقد حد تشغيل الخادم — مواصفة مقترحة](architecture/HOST_RUNTIME_BOUNDARY.md) — Host/Transport/Match mailbox وingress وcleanup وresource budgets وبوابات التحقق؛ لا يعتمد مزوداً أو سياسة reconnect.
+- [عقد حد تشغيل الخادم — خط أساس حي وتصميم تكامل مقترح](architecture/HOST_RUNTIME_BOUNDARY.md)
+- [التصميم الهندسي الشامل لـ Trusted Match Host](architecture/MATCH_HOST_ENGINEERING_BLUEPRINT.md) — يميز Host identity mapping وCore gate وServer.Runtime mailbox المدمجة عن Domain-owning Host والـactor loop والـauth/transport providers غير المنفذة؛ ويغطي ingress-to-commit، ownership، tick، failure/atomicity، snapshots، idempotency، security، tests، وخطة H0–H7. التصميم مقترح وليس ADR أو تنفيذًا.
 - [الخلفية والاستضافة](architecture/BACKEND_AND_HOSTING.md)
 - [معمارية النشر](architecture/DEPLOYMENT_ARCHITECTURE.md)
 - [تخطيط المستودع — مسودة غير ملزمة](architecture/REPO_LAYOUT.md)
@@ -105,7 +106,7 @@
 - [مصفوفة CI الفعلية](quality/CI_MATRIX.md) — مطابقة لملفات Workflows المتتبعة على SHA اللقطة.
 - [خطة تكافؤ Python وC#](quality/PARITY_PLAN.md) — Planned؛ لا يوجد تكافؤ مباشر مثبت حالياً.
 - [تدقيق ما قبل بوابة التكافؤ Python ↔ C# — 2026-11-30](quality/PYTHON_CSHARP_PARITY_AUDIT_2026-11-30.md) — PRE-FLIGHT / NO-GO؛ التنفيذ مشروط بقرار المالك، وإذا اختير مسار التكافؤ فـC# Domain هو مصدر expected snapshots؛ لا يوجد قرار تنفيذ أو تحقق parity مباشر بعد.
-- [بحث المنتديات والمشاريع المشابهة — 2026-12-04](research/FORUM_RESEARCH_AND_EXECUTION_BLUEPRINT_2026-12-04.md) — PROPOSED؛ مرجع بحث فقط، ومخطط التنفيذ المعتمد يبقى في PR #51.
+- [بحث المنتديات والمشاريع المشابهة — 2026-12-04](research/FORUM_RESEARCH_AND_EXECUTION_BLUEPRINT_2026-12-04.md) — PROPOSED؛ مرجع بحث فقط. PR #51 مغلق وليس مرجع التنفيذ الحالي؛ ولا يمنح هذا البحث اعتماداً لخطة تنفيذ.
 - [تدقيق حتمية محاكاة اللعب — 2026-11-30](quality/PLAYTEST_DETERMINISM_PREFLIGHT_2026-11-30.md) — يفصل result عن run metadata ويغطي same-seed في PR #19؛ تحقق runtime مربوط بفحوص SHA المحدد فقط، ولا يثبت parity أو human playtest.
 - [مراجعة عيوب Domain والإصلاحات — 2026-11-25](quality/DOMAIN_DEFECT_REVIEW_2026-11-25.md)
 - [مصالحة تقرير الفحص العميق الأرشيفي مع المصدر الحي — 2026-11-26](quality/DEEP_AUDIT_ARCHIVE_CROSSCHECK_2026-11-26.md)

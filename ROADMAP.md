@@ -18,9 +18,11 @@ The live `main` branch is authoritative for current files and history. The conso
 
 ## Git policy
 
-`main` هو الفرع الدائم المحمي. تُنفذ التغييرات عبر فروع عمل قصيرة العمر وPull Requests إلى `main`. لا تدفع مباشرة إلى `main`، ولا تتجاوز حماية الفرع أو required status checks. لا تدمج PR إلا بعد اجتياز الفحوص والمراجعة المطلوبة. يحظر `force push` وحذف `main` واستبدال `.git`. إذا تعذر إنشاء فرع أو PR بسبب الصلاحيات، توقف ووثّق العائق.
+`main` هو الفرع الدائم والمرجع الرسمي. تُنفذ التغييرات عبر فروع عمل قصيرة العمر وPull Requests إلى `main`؛ تمنع سياسة المشروع الدفع المباشر حتى إن لم تكن حماية GitHub مفعّلة. لا تتجاوز أي حماية أو required status checks إذا فُعّلت. لا تدمج PR إلا بعد اجتياز الفحوص المتاحة والمراجعة المطلوبة. يحظر `force push` وحذف `main` واستبدال `.git`. إذا تعذر إنشاء فرع أو PR بسبب الصلاحيات، توقف ووثّق العائق.
 
-قرار المالك الصريح بتاريخ 2026-12-01، مع رفض GitHub الدفع المباشر برسالة حماية الفرع التي تتطلب 3 فحوص حالة، اعتمد مسار الفروع وPull Requests. هذا تحديث سياسة تشغيلي صادر عن المالك، وليس اعتماداً تلقائياً لمحتوى ADR-028 الأرشيفي؛ لا تستورد ADR-028 دون مراجعة منفصلة.
+**لقطة إعدادات GitHub — 2026-12-06:** أظهر branch metadata أن `protected=false`، وأعاد استعلام repository rulesets (مع `includes_parents=true`) قائمة فارغة. تعذر قراءة endpoint التفصيلي لحماية الفرع بسبب `403`. لذلك لا توصف `main` حالياً بأنه محمي، ولا يُدّعى أن required checks مفروضة إدارياً؛ يلزم مسؤول المستودع للتحقق/تفعيلها. رفض الدفع المباشر في 2026-12-01 واقعة تاريخية لا تثبت حالة الإعداد الحالية.
+
+قرار المالك الصريح بتاريخ 2026-12-01 اعتمد مسار الفروع وPull Requests بعد رفض GitHub محاولة دفع مباشر برسالة تفيد بوجود حماية و3 فحوص حالة. هذه واقعة مؤرخة ولا تثبت أن حماية الفرع ما زالت مفعّلة في لقطة 2026-12-06. القرار التشغيلي يمنع الدفع المباشر بصرف النظر عن إعدادات GitHub، وليس اعتماداً تلقائياً لمحتوى ADR-028 الأرشيفي؛ لا تستورد ADR-028 دون مراجعة منفصلة.
 
 ## Phase 0 — Repository setup and guardrails
 
@@ -29,7 +31,7 @@ The live `main` branch is authoritative for current files and history. The conso
 - [x] 0.3 Review `.gitignore` for .NET, Python and Unity; Unity `.meta` files must remain versioned.
 - [x] 0.4 Record the archive/live-tree divergence in `docs/operations/RECONCILIATION_2026-11-21.md`.
 - [x] 0.5 Add contribution guidance, a documentation index, and explicit verification/CI procedures.
-- [x] 0.6 Review branch safeguards without bypassing them; on 2026-12-01 GitHub rejected a direct update to `main` because the branch is protected and requires 3 of 3 status checks. The integration cannot read the exact rule/check names (403); preserve protection and use PRs.
+- [x] 0.6 Review branch safeguards without bypassing them; on 2026-12-01 GitHub rejected a direct update to `main` with a message citing 3 of 3 required status checks. This is a historical observation. The 2026-12-06 branch metadata returned `protected=false`, the repository rulesets query returned an empty list, and the detailed protection endpoint returned 403; current enforcement therefore requires administrator verification. Continue using PRs under the owner's policy.
 
 ## Phase 1 — Documentation and decisions
 
@@ -37,7 +39,7 @@ The live `main` branch is authoritative for current files and history. The conso
 - [x] 1.2 Correct documentation that described absent tools, workflows, or integrations as active.
 - [ ] 1.3 Import and reconcile the ADR catalogue; validate dependencies and cross-references.
 - [ ] 1.4 Finalize the accepted Domain/Core boundary before any code migration.
-- [x] 1.5 Reconcile the archived branch-policy proposal against the owner's explicit 2026-12-01 decision and observed protected-main requirement; the active policy is branch + PR, without importing or accepting archive-only ADR-028.
+- [x] 1.5 Reconcile the archived branch-policy proposal against the owner's explicit 2026-12-01 decision and the historical GitHub rejection; the active policy is branch + PR, without importing or accepting archive-only ADR-028. Do not conflate that historical rejection with current branch-protection settings.
 - [x] 1.6 Run `tools/docs_audit.sh` and verify the Documentation Governance workflow on `9213e4e96e3a3a680fa39d02935208958238b229` (run `45704375790`, `completed/success`).
 - [x] 1.7 Establish provider-neutral AI agent roles, least-privilege permissions, safety policy, evaluation protocol, toolchain guidance, and six portable skills.
 
