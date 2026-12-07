@@ -41,7 +41,9 @@ The live `main` branch is authoritative for current files and history. The conso
 - [x] 1.6 Run `tools/docs_audit.sh` and verify the Documentation Governance workflow on `9213e4e96e3a3a680fa39d02935208958238b229` (run `45704375790`, `completed/success`).
 - [x] 1.7 Establish provider-neutral AI agent roles, least-privilege permissions, safety policy, evaluation protocol, toolchain guidance, and six portable skills.
 
-The live `docs/adr/` directory contains no accepted ADR records. Reference archives include conflicting candidates (including two differently titled ADR-005 records), so 1.3–1.4 remain open pending a source-by-source review and owner decisions; see `docs/adr/README.md`. Do not import those records in bulk or infer acceptance.
+The live `docs/adr/` directory contains no accepted ADR records. Reference archives include conflicting candidates (including two differently titled ADR-005 records), so 1.3–1.4 remain open pending owner decisions; see `docs/adr/README.md`. Do not import those records in bulk or infer acceptance.
+
+A source-by-source catalogue and boundary validation pass was completed on 2026-12-07 (`main` at `c8c9a9b87a33eb251070b8e3aee0df8a3eb88971`): every live ADR reference resolves to either the three `PROPOSED` intake records (ADR-101/102/103) or explicitly non-accepted archive material, and the Domain/Core project boundary was verified clean (no `ProjectReference` or namespace references between Domain and Core; Host is the only composition point). The separation is now guarded by `tools/repo_boundary_tests` in Domain and Python CI. Importing, accepting, and finalizing the boundary remain `TBD` owner decisions gated by `D2`/`D-07`; see `docs/operations/ADR_CATALOGUE_AND_BOUNDARY_VALIDATION_2026-12-07.md`.
 
 ## Phase 2 — Domain and Core architecture
 
