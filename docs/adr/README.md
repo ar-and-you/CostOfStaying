@@ -16,7 +16,7 @@
 |---|---|---|---|---|
 | [ADR-101](ADR-101_DOMAIN_CORE_BOUNDARY.md) | حد Domain/Core والهوية والوقت والأحداث | ACCEPTED (2026-12-07؛ الحزمة كاملة بالتوصيات) | `CAND-ARCH-01`، `D2`، `D-07` | تم: اعتمد المالك ملحق الحسم كاملاً ([PR #117](https://github.com/ar-and-you/CostOfStaying/pull/117))؛ أي ترحيل يبقى قراراً منفصلاً وفق §4 من DOMAIN_CORE.md |
 | [ADR-102](ADR-102_ADR_NUMBERING_AND_ARCHIVE_CONFLICTS.md) | ترقيم سجلات ADR الحية وتسوية تعارضات الأرشيف | ACCEPTED (2026-12-07) | شروط `D1` (القسم 5/البند 3 من المرحلة 71) | تم: وقّع المالك على مخطط الترقيم `101+` |
-| [ADR-103](ADR-103_BRANCH_AND_PR_POLICY.md) | سياسة الفروع وPull Requests و`main` المحمي | ACCEPTED (2026-12-07؛ يسجل قراراً نافذاً) | `GOV-02`، `D3` | تم: وقّع المالك بصيغة ADR؛ السياسة نافذة أصلاً |
+| [ADR-103](ADR-103_BRANCH_AND_PR_POLICY.md) | سياسة الفروع وPull Requests وحالة حماية `main` | ACCEPTED (2026-12-07؛ يسجل قراراً نافذاً) | `GOV-02`، `D3` | تم: وقّع المالك بصيغة ADR؛ السياسة نافذة أصلاً |
 | [ADR-104](ADR-104_SIMULATOR_OUTPUT_NOT_BALANCE_EVIDENCE.md) | مخرجات المحاكي ليست دليل توازن؛ سياسة تصويت البوتات موثقة ومثبتة بالاختبارات | ACCEPTED (2026-12-07؛ التنفيذ مدمج على `main` عبر PR #96) | ROADMAP 4.4/7.1 | تم: وقّع المالك على القاعدة الحاكمية (السياسة A1–A6 كما هي) |
 | [ADR-105](ADR-105_DOMAIN_PUBLIC_COLLECTIONS_ENCAPSULATION.md) | تغليف مجموعات Domain العامة: المجمّع هو الوحيد المعدِّل (تسجيل قرار D-03 النافذ) | ACCEPTED (2026-12-07؛ القرار المصدر نافذ والتنفيذ مدمج عبر PR #106) | D-03 | تم: وقّع المالك بصيغة ADR |
 | [ADR-106](ADR-106_COLLAPSE_CATCHUP_POLICY.md) | سياسة Collapse عند تأخر Tick (D-06): اعتماد دلالات skip الحالية | ACCEPTED (2026-12-07؛ دلالات skip نافذة) | D-06 (مغلقة)، المرحلة 56 | تم: وقّع المالك؛ الأرقام تبقى PROPOSED FOR PLAYTEST |
