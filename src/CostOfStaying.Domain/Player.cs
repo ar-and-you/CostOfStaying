@@ -100,9 +100,7 @@ namespace CostOfStaying.Domain
 
         internal void AddDebuff(Debuff debuff)
         {
-            if (debuff == null)
-                throw new ArgumentNullException(nameof(debuff));
-            _debuffs.Add(debuff);
+            _debuffs.Add(debuff ?? throw new ArgumentNullException(nameof(debuff)));
         }
 
         internal void ClearDebuffs()

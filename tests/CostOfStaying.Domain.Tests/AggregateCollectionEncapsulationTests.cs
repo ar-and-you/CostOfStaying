@@ -67,12 +67,20 @@ namespace CostOfStaying.Domain.Tests
             int playerCount = match.Players.Count;
             int eventCount = match.Events.Count;
 
+            IDictionary playersDictionary = match.Players as IDictionary;
+            Assert.That(playersDictionary, Is.Not.Null, "read-only wrapper should implement IDictionary");
             Assert.Throws<NotSupportedException>(() =>
-                ((IDictionary)match.Players).Add(Guid.NewGuid(), match.Players[aliveId]));
+                playersDictionary.Add(Guid.NewGuid(), match.Players[aliveId]));
+
+            IList eventsList = match.Events as IList;
+            Assert.That(eventsList, Is.Not.Null, "read-only wrapper should implement IList");
             Assert.Throws<NotSupportedException>(() =>
-                ((IList)match.Events).Add(match.Events[0]));
+                eventsList.Add(match.Events[0]));
+
+            IList debuffsList = match.Players[aliveId].Debuffs as IList;
+            Assert.That(debuffsList, Is.Not.Null, "read-only wrapper should implement IList");
             Assert.Throws<NotSupportedException>(() =>
-                ((IList)match.Players[aliveId].Debuffs).Add(new Debuff("injected", 0.01, 10, true)));
+                debuffsList.Add(new Debuff("injected", 0.01, 10, true)));
 
             Assert.That(match.Players.Count, Is.EqualTo(playerCount));
             Assert.That(match.Events.Count, Is.EqualTo(eventCount));
