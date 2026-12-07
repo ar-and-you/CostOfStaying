@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 
 namespace CostOfStaying.Domain
@@ -20,11 +21,18 @@ namespace CostOfStaying.Domain
         public MatchOutcome Outcome { get; private set; } = MatchOutcome.None;
         public Guid? WinnerId { get; private set; }
 
-        /// <summary>Players by id. Includes Alive and Spirit participants.</summary>
-        public Dictionary<Guid, Player> Players { get; } = new Dictionary<Guid, Player>();
+        private readonly Dictionary<Guid, Player> _players = new Dictionary<Guid, Player>();
+        private readonly List<DomainEvent> _events = new List<DomainEvent>();
+        private readonly Dictionary<Guid, VoteChoice> _votes = new Dictionary<Guid, VoteChoice>();
+        private readonly ReadOnlyDictionary<Guid, Player> _playersView;
+        private readonly ReadOnlyCollection<DomainEvent> _eventsView;
+        private readonly ReadOnlyDictionary<Guid, VoteChoice> _votesView;
 
-        /// <summary>Ordered domain events emitted since match creation.</summary>
-        public List<DomainEvent> Events { get; } = new List<DomainEvent>();
+        /// <summary>Players by id. Includes Alive and Spirit participants. Read-only view of the aggregate roster.</summary>
+        public IReadOnlyDictionary<Guid, Player> Players => _playersView;
+
+        /// <summary>Ordered domain events emitted since match creation. Callers cannot append or reorder the log.</summary>
+        public IReadOnlyList<DomainEvent> Events => _eventsView;
 
         /// <summary>Idempotency store for transfer request ids (SUFFERING_TRANSFER_SYSTEM).</summary>
         private readonly HashSet<string> _processedTransferRequestKeys = new HashSet<string>();
@@ -36,7 +44,9 @@ namespace CostOfStaying.Domain
         // --- Vote state (RULE-03) ---
         public double? VoteOpenedAtSeconds { get; private set; }
         public double? VoteDeadlineSeconds { get; private set; }
-        public Dictionary<Guid, VoteChoice> Votes { get; } = new Dictionary<Guid, VoteChoice>();
+
+        /// <summary>Electorate captured when the vote opened. Votes change only through <see cref="CastVote"/>.</summary>
+        public IReadOnlyDictionary<Guid, VoteChoice> Votes => _votesView;
         public bool VoteHasBeenOpened { get; private set; }
 
         // --- Time limit reference ---
@@ -62,6 +72,9 @@ namespace CostOfStaying.Domain
             Id = id;
             _config = (config ?? throw new ArgumentNullException(nameof(config))).CreateValidatedSnapshot();
             Clock = clock ?? throw new ArgumentNullException(nameof(clock));
+            _playersView = new ReadOnlyDictionary<Guid, Player>(_players);
+            _eventsView = new ReadOnlyCollection<DomainEvent>(_events);
+            _votesView = new ReadOnlyDictionary<Guid, VoteChoice>(_votes);
         }
 
         // -----------------------------------------------------------------
@@ -81,12 +94,22 @@ namespace CostOfStaying.Domain
                 throw new InvalidOperationException($"Match is full ({_config.PlayerCount}).");
 
             var player = new Player(playerId, _config);
-            Players[playerId] = player;
+            _players[playerId] = player;
 
             if (State == MatchState.Created)
                 State = MatchState.Waiting;
 
             return player;
+        }
+
+        /// <summary>
+        /// Detaches a player without a Spirit transition. Friend assemblies use this
+        /// to prove vote admission fails closed if the roster and the vote snapshot diverge.
+        /// It is not a gameplay command and is invisible to other assemblies.
+        /// </summary>
+        internal bool RemovePlayerFromRoster(Guid playerId)
+        {
+            return _players.Remove(playerId);
         }
 
         public void Start()
@@ -294,7 +317,7 @@ namespace CostOfStaying.Domain
                     decayBonusPerSecond: _config.DebuffDecayBonusPerSecond,
                     durationSeconds: _config.DebuffDurationSeconds,
                     transferable: true);
-                player.Debuffs.Add(debuff);
+                player.AddDebuff(debuff);
             }
 
             double interval = CurrentCollapseIntervalSeconds();
@@ -451,10 +474,10 @@ namespace CostOfStaying.Domain
                 throw new InvalidOperationException("Successful transfer validation did not resolve its source, target, and debuff.");
 
             // ---- Atomic move ----
-            source.Debuffs.Remove(candidate);
+            source.RemoveDebuff(candidate);
             // Preserve remaining duration and bonus.
             var moved = new Debuff(candidate.Id, candidate.DecayBonusPerSecond, candidate.RemainingSeconds, candidate.Transferable);
-            target.Debuffs.Add(moved);
+            target.AddDebuff(moved);
 
             source.BetrayalPoints += 1;
             source.LastTransferAtSeconds = now;
@@ -565,11 +588,11 @@ namespace CostOfStaying.Domain
             State = MatchState.VoteOpen;
             VoteOpenedAtSeconds = now;
             VoteDeadlineSeconds = now + _config.VoteDurationSeconds;
-            Votes.Clear();
+            _votes.Clear();
             // Voters are the currently alive players; store Abstain as default
             foreach (Player player in Players.Values.Where(p => p.State == PlayerState.Alive))
             {
-                Votes[player.Id] = VoteChoice.Abstain;
+                _votes[player.Id] = VoteChoice.Abstain;
             }
             Emit(DomainEventKind.VoteOpened, null, null, $"deadline={VoteDeadlineSeconds.Value:F1}s voters={Votes.Count}");
         }
@@ -583,7 +606,8 @@ namespace CostOfStaying.Domain
             if (!Votes.ContainsKey(playerId))
                 return false;
             // The electorate snapshot does not replace current roster/state validation.
-            // Reject stale voters if the public roster was modified outside the aggregate.
+            // Reject a voter who is no longer Alive. The public roster cannot be edited;
+            // this remains as a fail-closed guard if friend code detaches a player.
             if (!Players.TryGetValue(playerId, out Player? player) || player.State != PlayerState.Alive)
                 return false;
 
@@ -594,7 +618,7 @@ namespace CostOfStaying.Domain
                 return false;
             }
 
-            Votes[playerId] = choice;
+            _votes[playerId] = choice;
             Emit(DomainEventKind.VoteCast, playerId, null, choice.ToString());
             if (Votes.Count > 0 && Votes.Values.All(v => v == VoteChoice.Yes))
                 CloseVote(now);
@@ -626,7 +650,7 @@ namespace CostOfStaying.Domain
             State = MatchState.Running;
             VoteOpenedAtSeconds = null;
             VoteDeadlineSeconds = null;
-            Votes.Clear();
+            _votes.Clear();
 
             // Reschedule collapses to the 3-alive interval (15s initial value)
             RescheduleCollapses(now);
@@ -644,10 +668,10 @@ namespace CostOfStaying.Domain
                 return false;
             if (player.State != PlayerState.Spirit)
                 return false;
-            if (player.CollectedEchoIds.Contains(echoId))
+            if (player.HasCollectedEcho(echoId))
                 return false;
 
-            player.CollectedEchoIds.Add(echoId);
+            player.RememberCollectedEcho(echoId);
             player.EchoFragments += 1;
             player.WitnessScore += 1; // 1:1 for MVP; balance may change after playtest
             Emit(DomainEventKind.EchoCollected, playerId, null, echoId);
@@ -760,7 +784,7 @@ namespace CostOfStaying.Domain
                 for (int i = player.Debuffs.Count - 1; i >= 0; i--)
                 {
                     if (player.Debuffs[i].RemainingSeconds <= 0)
-                        player.Debuffs.RemoveAt(i);
+                        player.RemoveDebuffAt(i);
                 }
 
                 // The next segment ends at the earliest debuff expiry, or at the end of the tick.
@@ -786,13 +810,13 @@ namespace CostOfStaying.Domain
             for (int i = player.Debuffs.Count - 1; i >= 0; i--)
             {
                 if (player.Debuffs[i].RemainingSeconds <= 0)
-                    player.Debuffs.RemoveAt(i);
+                    player.RemoveDebuffAt(i);
             }
         }
 
         private void Emit(DomainEventKind kind, Guid? playerId, Guid? targetId, string? detail)
         {
-            Events.Add(new DomainEvent(kind, _eventTimeOverride ?? Clock.NowSeconds, playerId, targetId, detail));
+            _events.Add(new DomainEvent(kind, _eventTimeOverride ?? Clock.NowSeconds, playerId, targetId, detail));
         }
     }
 }

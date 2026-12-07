@@ -8,7 +8,7 @@
 
 - توجد مخازن محددة السعة في Core، لكن سعتها تأتي من المضيف كقيم موجبة وقت الإنشاء؛ لا يوجد global active-match cap أو حد تشغيلي أعلى موحد لهذه القيم.
 - توجد مخازن Domain وCore غير محددة السعة. أهمها Domain event log وtransfer request dedupe وecho dedupe وCore BetrayalLedger event history.
-- بعض collections مكشوفة كـpublic mutable collections؛ لذلك حدود API مثل `AddPlayer` و`HasDebuffCapacity` لا تضمن السعة إذا عدّل مستهلك خارجي الـcollection مباشرة. هذه أيضاً فجوة encapsulation مسجلة ضمن D-03.
+- بعد D-03 (2026-12-07) لم يعد المستهلك الخارجي قادراً على تعديل مجموعات Domain العامة مباشرة؛ `AddPlayer` و`HasDebuffCapacity` لم يعودا قابلين للتجاوز عبر `List`/`Dictionary` عام. السعة غير المحدودة لسجل الأحداث ومفاتيح النقل ما زالت فجوة D-04، لا فجوة تعديل مباشر.
 - لا توجد سياسة persistence/snapshot/restore أو retention/TTL موحدة.
 - **لا تنفذ تقليماً أو eviction أو cap اعتباطياً الآن.** بعض المخازن جزء من exact replay أو deduplication؛ حذف عناصرها يغير دلالات السلوك.
 
@@ -32,7 +32,7 @@
 | المخزن | موضعه | الحد الحالي | دلالات الاحتفاظ والمخاطر |
 |---|---|---|---|
 | `Match.Events` | Match | غير محدود | سجل مرتب لكل Domain events، ويشمل أحداث اللعب والرفض والتصويت وEcho/Hint. `Emit` يضيف دائماً؛ لا archive أو pruning أو persistence. |
-| `Match.ProcessedRequestIds` | Match | غير محدود | HashSet لمعرفات transfer الناجحة لمنع تكرار mutation. لا TTL أو max length؛ تقليمه يغير نافذة idempotency. |
+| `Match.ProcessedRequestIds` | Match | غير محدود | الخاصية العامة من النوع `IReadOnlyCollection<string>` وتعيد snapshot عبر `Array.AsReadOnly(_processedTransferRequestKeys.ToArray())`؛ التخزين الفعلي `HashSet<string>` خاص داخل Match ويُحدّثه TryTransfer فقط. لا TTL أو max length؛ تقليم المخزن الخاص يغير نافذة idempotency. كل قراءة تنشئ array/wrapper؛ لا يثبت ذلك وحده عيب أداء. |
 | `Player.CollectedEchoIds` | Player | غير محدود | dedupe لمعرفات Echo التي جمعها اللاعب؛ لا حد أو سياسة انتهاء. |
 | `Player.Debuffs` | Player | `MaxActiveDebuffs` في مساري collapse وtransfer | `HasDebuffCapacity` يفحص الحد عند إضافة debuff في `ApplyCollapse` وعند النقل إلى الهدف، لكن List عامة قابلة للتعديل مباشرة. قيمة config غير سالبة ولا يوجد hard upper bound. |
 | `Match.Players` | Match | `PlayerCount` عبر `AddPlayer` فقط | Dictionary عامة قابلة للتعديل مباشرة؛ يمكن تجاوز فحص `PlayerCount` خارج API المقصودة. config يشترط قيمة موجبة فقط ولا يفرض سقفاً عالمياً. |
@@ -59,7 +59,7 @@
 | Match.Players | AddPlayer يتحقق من حالة المباراة، تكرار المفتاح، وPlayerCount ثم ينشئ Player بنفس الهوية | إضافة/حذف/استبدال عناصر تتجاوز سعة المباراة أو تسمح بمفتاح لا يطابق Player.Id. قد يمرر عنصر null إلى مسارات تتوقع Player صالحاً. |
 | Match.Votes | OpenVote ينشئ electorate snapshot من اللاعبين Alive؛ وCastVote يتحقق من العضوية والقيمة | إضافة ناخب غير موجود في snapshot أو حذف ناخب أو تغيير صوته مباشرة قد يغير نتيجة الإجماع؛ لا يمكن اعتبار النتيجة محمية إذا امتلك المستهلك المرجع القابل للتعديل. |
 | Match.Events | Emit يسجل أحداث انتقالات المجال بترتيبها | يمكن لمستهلك حذف/إعادة ترتيب الأحداث أو إضافة DomainEvent منشأ خارج مسارات الانتقال؛ لذلك القائمة ليست audit log موثوقاً أمام مستهلك يملك المرجع. |
-| Match.ProcessedRequestIds | TryTransfer يضيف requestId بعد نجاح النقل لمنع تكرار mutation | إضافة ID مسبقاً تمنع طلباً مشروعاً؛ إزالة ID سابق تسمح بإعادة طلب بعد تحقق بقية الشروط. |
+| Match.ProcessedRequestIds | مخزن HashSet خاص داخل Match؛ الخاصية العامة تعيد snapshot للقراءة فقط، ويضيف TryTransfer requestId بعد نجاح النقل | لا يمكن للمستهلك تعديل المخزن عبر الخاصية العامة. يجب اختبار أن snapshot لا يكشف backing set وأن snapshot مأخوذ سابقاً لا يتغير عند تحديث المخزن لاحقاً؛ تبقى مخاطر الاحتفاظ/التقليم ضمن D-04. |
 | Player.Debuffs | ApplyCollapse وTryTransfer يستعملان HasDebuffCapacity قبل الإضافة | يمكن تجاوز الحد أو إدخال عنصر null؛ هذا قد يفسد TotalDecayPerSecond أو اختيار debuff القابل للنقل. |
 | Player.CollectedEchoIds | CollectEcho يمنع منح Echo سبق جمعه | إضافة ID خارج المسار تمنع المكافأة، وإزالة ID سابق تسمح بتكرار الجمع والمكافأة. |
 
@@ -73,7 +73,9 @@
 4. إضافة اختبارات تثبت أن المستهلك لا يستطيع cast أو الوصول إلى backing collection، وأن تغيير snapshot لا يغير aggregate.
 5. توثيق دورة إهمال للخصائص العامة الحالية قبل حذفها أو تغيير أنواعها؛ لا يتم تغيير API العام دون قرار D-03 وخطة توافق.
 
-**قرار التنفيذ:** لا تغيير source API في هذه المرحلة. السبب: الخصائص العامة مستخدمة كعقود Domain، وتحويلها الآن إلى read-only أو snapshots قد يكسر مستهلكين خارجيين أو اختبارات/أدوات غير ظاهرة في هذا الجرد. D-03 يبقى OPEN_OWNER_DECISION، مع توثيق الآثار المحددة أعلاه.
+**قرار التنفيذ (تاريخي، 2026-11):** لا تغيير source API في تلك المرحلة. السبب آنذاك: الخصائص العامة مستخدمة كعقود Domain. D-03 بقي OPEN_OWNER_DECISION حتى قرار لاحق.
+
+**ملحق 2026-12-07:** اعتُمد D-03 ونُفذ في المصدر. المجموعات الخمس لم تعد قابلة للتعديل من خارج المجمّع. هذه الفقرة لا تغلق D-04 ولا تضيف سقوف احتفاظ.
 
 ## 4. قرارات لازمة قبل تصميم retention
 

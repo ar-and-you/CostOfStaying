@@ -44,7 +44,7 @@ D2 is now **APPROVED — Option A**. PR #70 implements the first approved slice:
 
 This resolves the identity-mapping decision, but it does **not** yet bind a live Domain `Match` instance to the Core execution gate. `MatchExecutionGate` still protects only operations explicitly routed through its shared instance. No claim is made that it currently locks Domain `Match.Tick` or gameplay mutations. The generic Server.Runtime `MatchMailbox<TMessage>` remains a separate bounded single-consumer primitive and is not yet wired to the Domain aggregate.
 
-The next host integration must create and own the Domain aggregate, resolve its approved identity mapping, and route host-owned Tick and every future mutation through one shared serialized execution path. Do not add typed gameplay handlers until the command catalog and authorization contracts are approved. Do not claim atomicity or no-half-applied-state: the Core gate cannot roll back mutations after an exception. The Domain aggregate also currently exposes mutable `Players`, `Events`, `Votes`, and player collections; safe host ownership requires addressing the D-03 encapsulation risk before exposing snapshots or state to external callers.
+The next host integration must create and own the Domain aggregate, resolve its approved identity mapping, and route host-owned Tick and every future mutation through one shared serialized execution path. Do not add typed gameplay handlers until the command catalog and authorization contracts are approved. Do not claim atomicity or no-half-applied-state: the Core gate cannot roll back mutations after an exception. As of the 2026-12-07 D-03 decision, `Players`, `Events`, `Votes`, and `Debuffs` are read-only wrappers and echo ids are query-only; that does not make the aggregate thread-safe or a durable snapshot.
 
 The remaining implementation boundary for #66 is therefore the concrete Domain-owning host, trusted session-to-actor binding, serialized execution integration, atomic mutation/revision strategy, idempotency and retention policy, and deterministic integration tests. D2 approval does not approve gameplay policy changes or D-06 catch-up semantics.
 
@@ -73,11 +73,11 @@ Domain validates the supplied distance but does not measure positions or authent
 The current aggregate exposes collections whose growth is not bounded by an adapter policy:
 
 - `Match.Events`;
-- `Match.ProcessedRequestIds`;
+- `Match.ProcessedRequestIds` (a public read-only snapshot over a private, unbounded idempotency store);
 - `Match.Votes`;
 - `Player.Debuffs` and `Player.CollectedEchoIds`.
 
-The host must apply bounded ingress, request-id limits, active-match limits, match lifetime limits, and an explicit event/idempotency retention policy. Do not clear or evict idempotency/event state while a request can still be replayed. Define persistence/recovery semantics before enabling process restart or reconnect. The mutable collection exposure is separately tracked by D-03; read-only wrappers alone are insufficient if callers can recover the backing collection by casting.
+The host must apply bounded ingress, request-id limits, active-match limits, match lifetime limits, and an explicit event/idempotency retention policy. Do not clear or evict idempotency/event state while a request can still be replayed. Define persistence/recovery semantics before enabling process restart or reconnect. D-03 (2026-12-07) closed public mutation of `Match.Players`, `Match.Events`, `Match.Votes`, `Player.Debuffs`, and the former `Player.CollectedEchoIds` set: the dictionary and list surfaces are `ReadOnlyDictionary`/`ReadOnlyCollection` wrappers, which cannot be cast back to the backing stores, and echo membership is `HasCollectedEcho`/`CollectedEchoCount`. `Match.ProcessedRequestIds` remains a snapshot. D-04 retention caps are still open. Wrappers are not a substitute for host serialization.
 
 ## 6. Command-specific authorization
 

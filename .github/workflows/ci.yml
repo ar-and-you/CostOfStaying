@@ -39,7 +39,7 @@ jobs:
           python-version: "3.12"
 
       - name: Set up Go for actionlint
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: "1.26.0"
           cache: false
@@ -53,7 +53,7 @@ jobs:
         run: actionlint
 
       - name: Set up uv for zizmor
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.10"
           checksum: "bf65ac1a0af10f92c522d91ac096c7c0a39657647b155577e7836c2cbbb4526c"
@@ -83,6 +83,9 @@ jobs:
 
       - name: Run balance sweep statistics tests
         run: python3 tools/balance_simulator/test_sweep.py
+
+      - name: Run bot-voting assumption tests
+        run: python3 tools/balance_simulator/test_bot_voting.py
 
       - name: Generate exploratory balance sweeps for all presets
         run: |

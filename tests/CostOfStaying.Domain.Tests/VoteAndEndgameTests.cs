@@ -56,8 +56,9 @@ namespace CostOfStaying.Domain.Tests
             Assert.That(match.State, Is.EqualTo(MatchState.VoteOpen));
             Assert.That(match.Votes[ids[0]], Is.EqualTo(VoteChoice.Abstain));
 
-            // Simulate an out-of-band roster mutation through the currently public collection.
-            Assert.That(match.Players.Remove(ids[0]), Is.True);
+            // Friend-only seam: the public roster is no longer mutable.
+            Assert.That(match.RemovePlayerFromRoster(ids[0]), Is.True);
+            Assert.That(match.Players.ContainsKey(ids[0]), Is.False);
 
             Assert.That(match.CastVote(ids[0], VoteChoice.Yes), Is.False);
             Assert.That(match.Votes[ids[0]], Is.EqualTo(VoteChoice.Abstain));
@@ -254,7 +255,7 @@ namespace CostOfStaying.Domain.Tests
             match.Tick(30);
 
             Assert.That(match.State, Is.EqualTo(MatchState.Running));
-            var voteClosed = match.Events.Find(e => e.Kind == DomainEventKind.VoteClosed);
+            var voteClosed = match.Events.FirstOrDefault(e => e.Kind == DomainEventKind.VoteClosed);
             Assert.That(voteClosed, Is.Not.Null);
             Assert.That(voteClosed!.AtSeconds, Is.EqualTo(20).Within(1e-9));
         }
@@ -284,11 +285,11 @@ namespace CostOfStaying.Domain.Tests
             match.Tick(10);
 
             Assert.That(match.Outcome, Is.EqualTo(MatchOutcome.TimeLimit));
-            var ended = match.Events.Find(e => e.Kind == DomainEventKind.MatchEnded);
+            var ended = match.Events.FirstOrDefault(e => e.Kind == DomainEventKind.MatchEnded);
             Assert.That(ended, Is.Not.Null);
             Assert.That(ended!.AtSeconds, Is.EqualTo(5).Within(1e-9));
-            var collapses = match.Events.FindAll(e => e.Kind == DomainEventKind.CollapseApplied);
-            Assert.That(collapses.ConvertAll(e => e.AtSeconds), Is.EqualTo(new[] { 2.0, 4.0 }));
+            var collapses = match.Events.Where(e => e.Kind == DomainEventKind.CollapseApplied).Select(e => e.AtSeconds).ToList();
+            Assert.That(collapses, Is.EqualTo(new[] { 2.0, 4.0 }));
         }
     }
 }

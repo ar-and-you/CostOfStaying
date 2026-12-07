@@ -70,7 +70,7 @@ namespace CostOfStaying.Domain.Tests
         public void Spirit_Cannot_Transfer()
         {
             var (match, clock, alive, spirit) = Setup();
-            match.Players[spirit].Debuffs.Add(new Debuff("d", 0.01, 10, true));
+            match.Players[spirit].AddDebuff(new Debuff("d", 0.01, 10, true));
             var result = match.TryTransfer(spirit, alive, 1.0, "req-spirit");
             Assert.That(result, Is.EqualTo(Match.TransferResult.RejectedNotAlive));
         }

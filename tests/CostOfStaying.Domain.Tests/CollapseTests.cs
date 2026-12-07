@@ -177,8 +177,8 @@ namespace CostOfStaying.Domain.Tests
             Assert.That(coarsePlayer.BaseDecayPerSecond, Is.EqualTo(steppedPlayer.BaseDecayPerSecond).Within(1e-9));
             Assert.That(coarsePlayer.NextCollapseAtSeconds, Is.EqualTo(steppedPlayer.NextCollapseAtSeconds).Within(1e-9));
             Assert.That(coarsePlayer.Debuffs.Count, Is.EqualTo(steppedPlayer.Debuffs.Count));
-            var coarseCollapses = coarse.Events.FindAll(e => e.Kind == DomainEventKind.CollapseApplied);
-            var steppedCollapses = stepped.Events.FindAll(e => e.Kind == DomainEventKind.CollapseApplied);
+            var coarseCollapses = coarse.Events.Where(e => e.Kind == DomainEventKind.CollapseApplied).ToList();
+            var steppedCollapses = stepped.Events.Where(e => e.Kind == DomainEventKind.CollapseApplied).ToList();
             Assert.That(coarseCollapses.Count, Is.EqualTo(steppedCollapses.Count));
             for (int i = 0; i < coarseCollapses.Count; i++)
             {
@@ -209,7 +209,7 @@ namespace CostOfStaying.Domain.Tests
             match.Start();
 
             Player player = match.Players[playerId];
-            player.Debuffs.Add(new Debuff("expiring", 0.05, 30, true));
+            player.AddDebuff(new Debuff("expiring", 0.05, 30, true));
 
             // A single tick spanning the whole 30s debuff plus 10s without it.
             clock.Advance(40);
@@ -252,8 +252,18 @@ namespace CostOfStaying.Domain.Tests
 
             Assert.That(match.Players[dyingId].State, Is.EqualTo(PlayerState.Spirit));
             Assert.That(match.Players[survivingId].State, Is.EqualTo(PlayerState.Alive));
-            var deathIndex = match.Events.FindIndex(e => e.Kind == DomainEventKind.PlayerDied);
-            var collapseIndex = match.Events.FindIndex(e =>
+            int FindEventIndex(Func<DomainEvent, bool> predicate)
+            {
+                for (int i = 0; i < match.Events.Count; i++)
+                {
+                    if (predicate(match.Events[i]))
+                        return i;
+                }
+                return -1;
+            }
+
+            var deathIndex = FindEventIndex(e => e.Kind == DomainEventKind.PlayerDied);
+            var collapseIndex = FindEventIndex(e =>
                 e.Kind == DomainEventKind.CollapseApplied && e.PlayerId == survivingId);
             Assert.That(deathIndex, Is.GreaterThanOrEqualTo(0));
             Assert.That(collapseIndex, Is.GreaterThan(deathIndex));
@@ -287,8 +297,8 @@ namespace CostOfStaying.Domain.Tests
             match.Tick(10);
 
             Assert.That(match.Players[playerId].State, Is.EqualTo(PlayerState.Spirit));
-            Assert.That(match.Events.FindAll(e => e.Kind == DomainEventKind.CollapseApplied).Count, Is.EqualTo(2));
-            var death = match.Events.Find(e => e.Kind == DomainEventKind.PlayerDied);
+            Assert.That(match.Events.Count(e => e.Kind == DomainEventKind.CollapseApplied), Is.EqualTo(2));
+            var death = match.Events.FirstOrDefault(e => e.Kind == DomainEventKind.PlayerDied);
             Assert.That(death, Is.Not.Null);
             Assert.That(death!.AtSeconds, Is.LessThan(6));
         }
@@ -326,8 +336,8 @@ namespace CostOfStaying.Domain.Tests
             var first = CreateReplay();
             var second = CreateReplay();
 
-            var firstIds = first.Players[playerId].Debuffs.ConvertAll(debuff => debuff.Id);
-            var secondIds = second.Players[playerId].Debuffs.ConvertAll(debuff => debuff.Id);
+            var firstIds = first.Players[playerId].Debuffs.Select(debuff => debuff.Id).ToList();
+            var secondIds = second.Players[playerId].Debuffs.Select(debuff => debuff.Id).ToList();
 
             Assert.That(firstIds, Is.EqualTo(secondIds));
             Assert.That(firstIds, Has.Count.EqualTo(2));
@@ -359,14 +369,14 @@ namespace CostOfStaying.Domain.Tests
             // The monotonic clock cursor must still process every due event.
             match.Tick(1);
 
-            var collapses = match.Events.FindAll(e => e.Kind == DomainEventKind.CollapseApplied);
+            var collapses = match.Events.Where(e => e.Kind == DomainEventKind.CollapseApplied).ToList();
             Assert.That(collapses.ConvertAll(e => e.AtSeconds),
                 Is.EqualTo(new[] { 2.0, 4.0, 6.0, 8.0, 10.0 }));
 
             int eventsAfterCatchUp = match.Events.Count;
             match.Tick(1); // Same clock sample must not replay the elapsed interval.
             Assert.That(match.Events.Count, Is.EqualTo(eventsAfterCatchUp));
-            Assert.That(match.Events.FindAll(e => e.Kind == DomainEventKind.CollapseApplied).Count,
+            Assert.That(match.Events.Count(e => e.Kind == DomainEventKind.CollapseApplied),
                 Is.EqualTo(5));
         }
 
@@ -404,7 +414,7 @@ namespace CostOfStaying.Domain.Tests
             Assert.That(match.Players[playerId].Debuffs, Is.Empty);
 
             match.Tick(1); // Resume and finish the deferred chronological work.
-            Assert.That(match.Events.FindAll(e => e.Kind == DomainEventKind.CollapseApplied).Count,
+            Assert.That(match.Events.Count(e => e.Kind == DomainEventKind.CollapseApplied),
                 Is.EqualTo(200000));
             Assert.That(match.TryTransfer(playerId, targetId, 0, "after-catch-up"),
                 Is.EqualTo(Match.TransferResult.RejectedNotAlive));

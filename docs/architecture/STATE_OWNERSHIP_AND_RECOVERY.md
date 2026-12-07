@@ -17,7 +17,7 @@
 | الحالة | المالك الحالي | نطاقها وعمرها | ما هو مثبت | ما لا يضمنه التنفيذ |
 |---|---|---|---|---|
 | Match lifecycle, Outcome, WinnerId, StartedAt, vote state | Domain `Match` | كائن Match داخل العملية | methods المجال تنفذ انتقالات الحالة | لا snapshot/restore ولا استعادة بعد restart |
-| Player vitality, lifecycle, debuffs, Spirit counters | Domain `Player` المملوك من Match المقصود | عمر كائن اللاعب/المباراة | scalar setters داخلية ومسارات انتقال Domain | لا persistence ولا concurrency isolation؛ collections العامة ما زالت قابلة للتعديل كما في D-03 |
+| Player vitality, lifecycle, debuffs, Spirit counters | Domain `Player` المملوك من Match المقصود | عمر كائن اللاعب/المباراة | scalar setters داخلية؛ مجموعات Debuffs/Echo للقراءة أو الاستعلام بعد D-03 (2026-12-07) | لا persistence ولا concurrency isolation؛ D-04 (سقوف الاحتفاظ) ما زال مفتوحاً |
 | Domain Events | `Match.Events` | عمر Match في الذاكرة | ترتيب الإضافة داخل القائمة | ليست durable audit log؛ لا replay بعد restart ولا retention policy |
 | Transfer dedupe | `Match.ProcessedRequestIds` | عمر Match في الذاكرة | منع تكرار الطلبات الناجحة داخل المجموعة الحالية | لا idempotency عبر restart أو reconnect؛ لا نافذة احتفاظ معتمدة |
 | Echo dedupe | `Player.CollectedEchoIds` | عمر Player في الذاكرة | منع التكرار داخل المجموعة الحالية | لا استعادة أو retention policy |

@@ -162,7 +162,7 @@ internal sealed class MatchSimulation
         }
 
         _match.Start();
-        _match.Players[PlayerId(1)].Debuffs.Add(
+        _match.Players[PlayerId(1)].AddDebuff(
             new Debuff("prototype-initial-burden", preset.DebuffDecayBonusPerSecond,
                 preset.DebuffDurationSeconds, transferable: true));
     }
@@ -278,7 +278,7 @@ internal static class SelfTest
                 var (match, clock, source, target) = TestMatch.CreateWithTransferBurden();
                 if (match.TryTransfer(source, target, 1, "once") != Match.TransferResult.Success)
                     throw new Exception("Initial transfer failed.");
-                match.Players[source].Debuffs.Add(new Debuff("second", .01, 20, true));
+                match.Players[source].AddDebuff(new Debuff("second", .01, 20, true));
                 if (match.TryTransfer(source, target, 1, "twice") != Match.TransferResult.RejectedCooldown ||
                     match.TryTransfer(source, target, 1, "once") != Match.TransferResult.RejectedDuplicateRequest ||
                     match.Players[source].BetrayalPoints != 1)
@@ -288,7 +288,7 @@ internal static class SelfTest
             {
                 var (match, _, source, target) = TestMatch.CreateWithTransferBurden();
                 for (var i = 0; i < 3; i++)
-                    match.Players[target].Debuffs.Add(new Debuff($"full-{i}", .01, 20, true));
+                    match.Players[target].AddDebuff(new Debuff($"full-{i}", .01, 20, true));
                 if (match.TryTransfer(source, target, 1, "full-1") != Match.TransferResult.RejectedTargetFull ||
                     match.Players[source].Debuffs.Count != 1 || match.Players[source].BetrayalPoints != 0)
                     throw new Exception("Domain target-capacity rule mismatch.");
@@ -308,7 +308,7 @@ internal static class SelfTest
             ("Spirit cannot transfer and can collect each Echo only once", () =>
             {
                 var (match, _, spiritId, aliveId) = TestMatch.CreateWithSpirit();
-                match.Players[spiritId].Debuffs.Add(new Debuff("spirit-burden", .01, 10, true));
+                match.Players[spiritId].AddDebuff(new Debuff("spirit-burden", .01, 10, true));
                 if (match.TryTransfer(spiritId, aliveId, 1, "spirit-transfer") != Match.TransferResult.RejectedNotAlive)
                     throw new Exception("Spirit was allowed to transfer.");
                 if (!match.CollectEcho(spiritId, "echo-1") || match.CollectEcho(spiritId, "echo-1") ||
@@ -391,7 +391,7 @@ internal static class SelfTest
                     config.CollapseIntervalSeconds = 100;
                     config.CollapseIntervalThreeAliveSeconds = 100;
                 });
-                match.Players[ids[3]].Debuffs.Add(new Debuff("vote-trigger", 200, 60, true));
+                match.Players[ids[3]].AddDebuff(new Debuff("vote-trigger", 200, 60, true));
                 clock.Advance(1);
                 match.Tick(1);
                 if (match.State != MatchState.VoteOpen || match.Votes.Count != 3)
@@ -405,7 +405,7 @@ internal static class SelfTest
                     config.CollapseIntervalSeconds = 100;
                     config.CollapseIntervalThreeAliveSeconds = 100;
                 });
-                match.Players[ids[3]].Debuffs.Add(new Debuff("vote-trigger", 200, 60, true));
+                match.Players[ids[3]].AddDebuff(new Debuff("vote-trigger", 200, 60, true));
                 clock.Advance(1);
                 match.Tick(1);
                 foreach (var id in ids.Take(3))
@@ -422,7 +422,7 @@ internal static class SelfTest
                     config.CollapseIntervalSeconds = 100;
                     config.CollapseIntervalThreeAliveSeconds = 100;
                 });
-                match.Players[ids[3]].Debuffs.Add(new Debuff("vote-trigger", 200, 60, true));
+                match.Players[ids[3]].AddDebuff(new Debuff("vote-trigger", 200, 60, true));
                 clock.Advance(1);
                 match.Tick(1);
                 match.CastVote(ids[0], VoteChoice.Yes);
@@ -441,7 +441,7 @@ internal static class SelfTest
                     config.CollapseIntervalThreeAliveSeconds = 100;
                 });
                 for (var i = 1; i < ids.Length; i++)
-                    match.Players[ids[i]].Debuffs.Add(new Debuff($"time-limit-{i}", 200, 60, true));
+                    match.Players[ids[i]].AddDebuff(new Debuff($"time-limit-{i}", 200, 60, true));
                 clock.Advance(1);
                 match.Tick(1);
                 if (match.Outcome != MatchOutcome.LastSurvivor || match.WinnerId != ids[0])
@@ -522,7 +522,7 @@ internal static class TestMatch
         var match = new Match(Guid.NewGuid(), Config(), clock);
         for (var i = 1; i <= 4; i++) match.AddPlayer(PlayerId(i));
         match.Start();
-        match.Players[PlayerId(1)].Debuffs.Add(new Debuff("test-burden", .05, 30, true));
+        match.Players[PlayerId(1)].AddDebuff(new Debuff("test-burden", .05, 30, true));
         return (match, clock, PlayerId(1), PlayerId(2));
     }
 
@@ -534,7 +534,7 @@ internal static class TestMatch
         var match = new Match(Guid.NewGuid(), config, clock);
         for (var i = 1; i <= 4; i++) match.AddPlayer(PlayerId(i));
         match.Start();
-        match.Players[PlayerId(1)].Debuffs.Add(new Debuff("lethal-test-burden", 200, 30, true));
+        match.Players[PlayerId(1)].AddDebuff(new Debuff("lethal-test-burden", 200, 30, true));
         clock.Advance(1);
         match.Tick(1);
         return (match, clock, PlayerId(1), PlayerId(2));

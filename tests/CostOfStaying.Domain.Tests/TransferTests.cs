@@ -30,7 +30,7 @@ namespace CostOfStaying.Domain.Tests
             match.AddPlayer(b);
             match.Start();
             // Give A a debuff via manual injection for deterministic test
-            match.Players[a].Debuffs.Add(new Debuff("test-debuff", 0.05, 30, true));
+            match.Players[a].AddDebuff(new Debuff("test-debuff", 0.05, 30, true));
             return (match, clock, a, b);
         }
 
@@ -81,7 +81,7 @@ namespace CostOfStaying.Domain.Tests
             var (match, clock, a, b) = SetupTwoPlayers();
             match.TryTransfer(a, b, 1.0, "req-4");
             // Give A another debuff
-            match.Players[a].Debuffs.Add(new Debuff("second", 0.05, 30, true));
+            match.Players[a].AddDebuff(new Debuff("second", 0.05, 30, true));
             // Immediate second attempt should fail cooldown
             int eventsBefore = match.Events.Count;
             var r2 = match.TryTransfer(a, b, 1.0, "req-5");
@@ -97,9 +97,9 @@ namespace CostOfStaying.Domain.Tests
         {
             var (match, clock, a, b) = SetupTwoPlayers();
             // Fill target
-            match.Players[b].Debuffs.Add(new Debuff("x1", 0.01, 10, true));
-            match.Players[b].Debuffs.Add(new Debuff("x2", 0.01, 10, true));
-            match.Players[b].Debuffs.Add(new Debuff("x3", 0.01, 10, true));
+            match.Players[b].AddDebuff(new Debuff("x1", 0.01, 10, true));
+            match.Players[b].AddDebuff(new Debuff("x2", 0.01, 10, true));
+            match.Players[b].AddDebuff(new Debuff("x3", 0.01, 10, true));
             int eventsBefore = match.Events.Count;
             int processedIdsBefore = match.ProcessedRequestIds.Count;
             var result = match.TryTransfer(a, b, 1.0, "req-6");
@@ -129,8 +129,8 @@ namespace CostOfStaying.Domain.Tests
         {
             var (match, clock, a, b) = SetupTwoPlayers();
             // Replace with non-transferable
-            match.Players[a].Debuffs.Clear();
-            match.Players[a].Debuffs.Add(new Debuff("nt", 0.02, 10, false));
+            match.Players[a].ClearDebuffs();
+            match.Players[a].AddDebuff(new Debuff("nt", 0.02, 10, false));
             var result = match.TryTransfer(a, b, 1.0, "req-8");
             Assert.That(result, Is.EqualTo(Match.TransferResult.RejectedNoDebuff));
         }
@@ -142,7 +142,7 @@ namespace CostOfStaying.Domain.Tests
             var r1 = match.TryTransfer(a, b, 1.0, "dup-id");
             Assert.That(r1, Is.EqualTo(Match.TransferResult.Success));
             // Re-add a debuff to source to test duplicate should not re-apply
-            match.Players[a].Debuffs.Add(new Debuff("again", 0.05, 30, true));
+            match.Players[a].AddDebuff(new Debuff("again", 0.05, 30, true));
             var r2 = match.TryTransfer(a, b, 1.0, "dup-id");
             Assert.That(r2, Is.EqualTo(Match.TransferResult.RejectedDuplicateRequest));
             // Betrayal not double-counted beyond first success
@@ -196,7 +196,7 @@ namespace CostOfStaying.Domain.Tests
             Assert.That(match.ProcessedRequestIds.Count, Is.EqualTo(processedIdsBefore));
             Assert.That(match.Events.Count, Is.EqualTo(eventsBefore));
 
-            match.Players[a].Debuffs.Clear();
+            match.Players[a].ClearDebuffs();
             sourceDebuffsBefore = match.Players[a].Debuffs.Count;
             Assert.That(
                 match.ValidateTransfer(a, b, 1.0, "validate-no-debuff"),
@@ -261,7 +261,7 @@ namespace CostOfStaying.Domain.Tests
         {
             var (match, clock, a, b) = SetupTwoPlayers();
             Assert.That(match.TryTransfer(a, b, 1.0, "host-accepted"), Is.EqualTo(Match.TransferResult.Success));
-            match.Players[a].Debuffs.Add(new Debuff("retry-debuff", 0.05, 30, true));
+            match.Players[a].AddDebuff(new Debuff("retry-debuff", 0.05, 30, true));
 
             int eventsBefore = match.Events.Count;
             int processedIdsBefore = match.ProcessedRequestIds.Count;
@@ -292,10 +292,10 @@ namespace CostOfStaying.Domain.Tests
         public void Transfer_LastTransferable_Is_Chosen()
         {
             var (match, clock, a, b) = SetupTwoPlayers();
-            match.Players[a].Debuffs.Clear();
-            match.Players[a].Debuffs.Add(new Debuff("first", 0.01, 10, true));
-            match.Players[a].Debuffs.Add(new Debuff("second", 0.02, 10, true));
-            match.Players[a].Debuffs.Add(new Debuff("third", 0.03, 10, false)); // non-transferable at end
+            match.Players[a].ClearDebuffs();
+            match.Players[a].AddDebuff(new Debuff("first", 0.01, 10, true));
+            match.Players[a].AddDebuff(new Debuff("second", 0.02, 10, true));
+            match.Players[a].AddDebuff(new Debuff("third", 0.03, 10, false)); // non-transferable at end
             // Last transferable should be "second" (third is non-transferable, so skip it)
             var r = match.TryTransfer(a, b, 1.0, "req-last");
             Assert.That(r, Is.EqualTo(Match.TransferResult.Success));
@@ -333,7 +333,7 @@ namespace CostOfStaying.Domain.Tests
             var (match, clock, a, b) = SetupTwoPlayers();
             Assert.That(match.TryTransfer(a, b, 1.0, "same-request"), Is.EqualTo(Match.TransferResult.Success));
 
-            match.Players[b].Debuffs.Add(new Debuff("reverse", 0.05, 30, true));
+            match.Players[b].AddDebuff(new Debuff("reverse", 0.05, 30, true));
             Assert.That(match.TryTransfer(b, a, 1.0, "same-request"), Is.EqualTo(Match.TransferResult.Success));
             Assert.That(match.Players[b].BetrayalPoints, Is.EqualTo(1));
             Assert.That(match.Players[a].BetrayalPoints, Is.EqualTo(1));
@@ -365,7 +365,7 @@ namespace CostOfStaying.Domain.Tests
 
             for (int i = 1; i <= 3; i++)
             {
-                match.Players[a].Debuffs.Add(new Debuff("debuff-" + i, 0.01, 30, true));
+                match.Players[a].AddDebuff(new Debuff("debuff-" + i, 0.01, 30, true));
                 Assert.That(match.TryTransfer(a, b, 1.0, "request-" + i), Is.EqualTo(Match.TransferResult.Success));
             }
 
@@ -375,7 +375,7 @@ namespace CostOfStaying.Domain.Tests
             Assert.Throws<NotSupportedException>(() => exposedKeys!.Add("forged-key"));
             Assert.That(match.ProcessedRequestIds.Count, Is.EqualTo(2));
 
-            match.Players[a].Debuffs.Add(new Debuff("replayed", 0.01, 30, true));
+            match.Players[a].AddDebuff(new Debuff("replayed", 0.01, 30, true));
             Assert.That(match.TryTransfer(a, b, 1.0, "request-1"), Is.EqualTo(Match.TransferResult.Success));
             Assert.That(match.ProcessedRequestIds.Count, Is.EqualTo(2));
         }

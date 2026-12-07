@@ -137,7 +137,7 @@ namespace CostOfStaying.Domain.Tests
             match.AddPlayer(playerId);
             match.Start();
 
-            match.Players[playerId].Debuffs.Add(
+            match.Players[playerId].AddDebuff(
                 new Debuff("short-lived", decayBonusPerSecond: 0.5, durationSeconds: 1.0, transferable: true));
 
             // Base decay applies for all 5 seconds; the debuff bonus applies for only 1 second.
