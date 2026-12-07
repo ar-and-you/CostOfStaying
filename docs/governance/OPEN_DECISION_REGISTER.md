@@ -4,13 +4,13 @@
 
 | البند | الحالة الحالية | الدليل والمتبقي |
 |---|---|---|
-| Repository ruleset | PARTIALLY_VERIFIED | ruleset `main` ID `28387274` بحالة `active` يستهدف `~DEFAULT_BRANCH`; يفرض PR وموافقة واحدة على الأقل، dismiss stale approvals، حل review threads، ومنع deletion/non-fast-forward. |
-| Required status checks | BLOCKED | `required_status_checks=[]` في ruleset؛ يجب على مسؤول إداري إضافة Domain/Python وCore وDocumentation Governance بأسمائها الفعلية والتحقق من ظهورها على PR SHA. |
-| Legacy branch protection | UNKNOWN | endpoint أعاد 403 للتكامل المتاح؛ لا يجوز استنتاج الحالة. |
-| Organization inherited rulesets | UNKNOWN | لم تتوفر قراءة موثوقة. |
-| Human approval | OPEN | يلزم اعتماد بشري مستقل واحد على الأقل وفق ruleset؛ المراجعة الآلية لا تحل محله. |
+| Repository ruleset | NOT VERIFIED — CONFLICTING SNAPSHOTS | سجل سابق في هذه الوثيقة ذكر ruleset `main` ID `28387274` بحالة `active`. لكن فحص GitHub API بتاريخ 2026-12-06، مع `includes_parents=true`، أعاد قائمة rulesets فارغة. لا يمكن اعتبار اللقطة السابقة وصفاً للحالة الحالية؛ يلزم تحقق إداري مباشر لحسم التعارض. |
+| Required status checks | NOT VERIFIED — NO CURRENT ENFORCEMENT EVIDENCE | بيانات فرع `main` أعادت `protected=false`، واستعلام rulesets أعاد `[]`. تعذر قراءة endpoint التفصيلي لحماية الفرع بسبب `403`. لا يوجد دليل متاح يثبت أن required checks مفروضة حالياً؛ يلزم مسؤول المستودع للتحقق/التفعيل. |
+| Legacy branch protection | UNKNOWN | endpoint التفصيلي أعاد 403 للتكامل المتاح؛ لا يجوز استنتاج الحالة من هذا الرد. |
+| Organization inherited rulesets | NOT VERIFIED | استعلام rulesets مع `includes_parents=true` أعاد قائمة فارغة؛ لا تتوفر قراءة إدارية مستقلة تؤكد الإعدادات الفعالة. |
+| Human approval | OPEN | تبقى المراجعة البشرية مطلوبة وفق سياسة المشروع؛ لا يوجد دليل متاح يثبت أن GitHub يفرضها حالياً عبر ruleset. |
 
-**حالة D3 الإجمالية: BLOCKED — PARTIALLY VERIFIED.** لا دمج حتى اكتمال إعداد required checks والتحقق الإداري من القواعد الفعالة والحصول على المراجعة البشرية المطلوبة. لم تتغير إعدادات GitHub من خلال هذه المراجعة.
+**حالة D3 الإجمالية: BLOCKED — SETTINGS UNVERIFIED.** لا دمج حتى يتحقق مسؤول المستودع من القواعد الفعالة ويفرض الفحوص المطلوبة والمراجعة المناسبة. لم تتغير إعدادات GitHub من خلال هذه المراجعة.
 
 ---
 
@@ -29,7 +29,7 @@
 | D0 — توثيق مسارات الشبكة والخادم كتوجهات مقترحة | COMPLETE | ROADMAP يصف Unity/network/server كمسارات مستقبلية لا كتنفيذ قائم |
 | D1 — مصالحة واعتماد ADR catalogue | CLOSED_RECONCILED | اعتمد المالك قواعد المصالحة في `docs/adr/README.md`: إبقاء ADR-005 الأولى كأرشيف مستبدل، وإعادة ترقيم نسخة Core executable boundary فقط عند استيراد مستقبلي، وحجز ADR-024 كفجوة، وعدم استيراد أي ADR حالياً؛ الأرشيف محفوظ دون حذف. لا يعني الإغلاق قبول ADR أو مرشح. |
 | D2 — عقد Domain/Core وVitality/lifecycle | PARTIALLY_APPROVED / OPEN_REMAINDER | Option A لهوية Host-owned mapping معتمد في Issue #66، والتنفيذ process-local موجود في `CostOfStaying.Host.IdentityMappingRegistry` على main بعد دمج PR #76؛ time/tick وvitality/lifecycle وevents/sequence/replay وpersistence وDomain host composition ما زالت مفتوحة |
-| D3 — branch protection وسياسة الفروع | POLICY_DECIDED / SETTINGS_UNVERIFIED | GOV-02: المالك اعتمد فروع العمل وPRs في 2026-12-01 بعد رفض الدفع المباشر إلى main المحمي (3/3 checks). تفاصيل القاعدة وأسماء الفحوص غير مقروءة بسبب 403؛ لم تتغير إعدادات الحماية. |
+| D3 — branch protection وسياسة الفروع | POLICY_DECIDED / SETTINGS_UNVERIFIED | GOV-02: المالك اعتمد فروع العمل وPRs في 2026-12-01. رفض الدفع المباشر وذكر 3/3 checks واقعة تاريخية فقط؛ فحص 2026-12-06 أعاد `protected=false` وrulesets `[]`، وتعذر endpoint التفصيلي بـ403. لا دليل متاح على فرض الحماية/الفحوص حالياً؛ يلزم تحقق إداري. |
 | D4 — قرارات المنتج D-R1..D-R7 | OPEN_OWNER_DECISION | جميع القرارات أدناه مفتوحة |
 | D5a — Unity editor/version | OPEN_TECHNICAL_SPIKE | لا Unity project أو prototype؛ لا اعتماد إصدار نهائي |
 | D5b — transport/network/authentication boundary | OPEN_TECHNICAL_SPIKE | لا adapter أو credential provider؛ host يجب أن يصادق credentials ويربط account→ActorId، ويضع Pending TTL/rate limits ويغلق الجلسات stale |
@@ -119,7 +119,7 @@ D-08 موثق على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14؛ تشغيل D
 
 ## 6. فجوات الأدلة الخارجية
 
-- Branch protection: محاولة تحديث `main` مباشرة في 2026-12-01 رُفضت برسالة صريحة تفيد بأن الفرع محمي ويتطلب 3/3 required status checks؛ لذلك إنفاذ الحماية مؤكد عملياً. تفاصيل القاعدة وأسماء الفحوص تظل غير مقروءة بسبب 403، وقراءة rulesets `[]` لا تحسم قواعد المؤسسة أو الحماية الموروثة.
+- Branch protection: رفض GitHub الدفع المباشر في 2026-12-01 برسالة تاريخية ذكرت 3/3 required status checks؛ لا تثبت هذه الواقعة الإعداد الحالي. فحص 2026-12-06 أعاد `protected=false` وrulesets `[]` حتى مع `includes_parents=true`، بينما أعاد endpoint التفصيلي 403. لذلك لا يوجد دليل متاح على فرض الحماية أو required checks حالياً؛ يلزم تحقق إداري مباشر.
 - Dependabot alerts وCode Scanning alerts: لم تتوفر قراءة موثوقة بسبب 403؛ لا تسجلها على أنها خالية.
 - Secret scanning/Push protection: آخر حالة موثقة تعود إلى 2026-11-24؛ تحتاج قراءة حديثة.
 - CodeQL: سجل التشغيلات يثبت بعض التحليلات على SHAs محددة؛ لا يثبت خلو التنبيهات.
