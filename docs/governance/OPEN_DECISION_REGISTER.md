@@ -131,8 +131,8 @@ D-08 موثق على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14؛ تشغيل D
 1. لا إغلاق بوابة بعبارة أو تعليق داخل كود فقط؛ يلزم مصدر حاكم وقرار موثق عند الحاجة.
 2. اعتمد GOV-02 سياسة الفروع وPRs. لا تغيّر إعدادات branch protection أو rulesets أو required checks دون قرار مالك منفصل وصلاحية مناسبة.
 3. تغليف مجموعات Domain العامة اعتُمد في D-03 بتاريخ 2026-12-07. لا تغيير retention/caps دون قرار D-04.
-4. لا تغيير قواعد التصويت أو catch-up دون D-R3/D-R4/D-06.
-5. لا دمج Domain/Core دون D1/D2/D-07.
+4. لا تغيير قواعد التصويت دون قرارات المنتج ذات الصلة D-R3/D-R4. دلالات تأخر Tick الحالية (skip) محسومة في ADR-106/D-06؛ إعادة فتحها تتطلب دليلاً جديداً وقرار مالك جديداً.
+5. لا تدمج مشروعي Domain/Core؛ فصل الملكية معتمد في ADR-101. أي ترحيل API أو contract يجب أن يمر بخطة قابلة للتراجع ومراجعة توافق وdeprecation واختبارات انحدار وCI على SHA الدقيق وفق §4 من DOMAIN_CORE.md.
 6. لا جمع playtest بشري دون D7، ولا اعتماد التوازن دون D8.
 
 **مصادر التفاصيل:** ADVISORY_PLAN_2026-11-26.md، DOMAIN_DEFECT_REVIEW_2026-11-25.md، STATUS_AND_EVIDENCE.md، DOMAIN_CORE.md، PLAYTEST_PLAN.md، وتقارير المراحل 22 و24 و54–58.
@@ -156,7 +156,7 @@ D-08 موثق على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14؛ تشغيل D
 | DOC-01 | تسجيل وثيقة المرحلة 78 في فهرس docs وإزالة orphan الذي تسبب في فشل Docs Governance | مالك الحوكمة | 2026-11-28 | RESOLVED | Docs Governance run 46146903123: success على SHA cfa54fcdb415fdd2e4b2298d8ae56265d926bc26 |
 | DOC-02 | إنشاء بيان متابعة جديد ببصمات فعلية، دون تعديل MANIFEST.json أو SHA256SUMS.txt التاريخيين | مالك الحوكمة | 2026-11-28 | RESOLVED | `docs/operations/FOLLOWUP_MANIFEST_2026-11-28.md`؛ بصمات SHA-256 مسجلة، والملف التاريخي لم يُمسّ |
 | GOV-01 | اعتماد سياسة Direct-to-main وحسم PR #2 | مالك المشروع | 2026-11-29 | CLOSED / SUPERSEDED | قرار تاريخي استمر حتى 2026-12-01؛ أُغلق PR #2 دون دمج، وما زال إغلاقه نافذاً. استُبدلت سياسة الدفع المباشر بقرار GOV-02. |
-| GOV-02 | اعتماد فروع العمل وPull Requests إلى main المحمي | مالك المشروع | 2026-12-01 | APPROVED / ACTIVE | وافق المالك صراحة على PR workflow بعد رفض GitHub الدفع المباشر إلى main برسالة 3/3 required checks. لا تغيير لإعدادات الحماية أو required checks؛ تفاصيلها غير متاحة بسبب 403. راجع `GIT_POLICY_RESOLUTION.md` و`GIT_AND_MERGE_POLICY.md`. موثق الآن في ADR-103 (ACCEPTED 2026-12-07). |
+| GOV-02 | اعتماد فروع العمل وPull Requests إلى main (إعدادات الحماية غير متحققة) | مالك المشروع | 2026-12-01 | APPROVED / ACTIVE | وافق المالك صراحة على PR workflow. رفض GitHub الدفع المباشر وذكر 3/3 checks واقعة تاريخية فقط؛ لقطة 2026-12-06 أظهرت `protected=false` وrulesets فارغة، ولا دليل على required checks مفروضة حالياً. راجع `GIT_POLICY_RESOLUTION.md` و`GIT_AND_MERGE_POLICY.md`. موثق الآن في ADR-103 (ACCEPTED 2026-12-07). |
 
 **حجز المعرفات:** D-09 محجوز لبوابة معايير الخروج من مرحلة ما قبل الإنتاج (Pre-production exit criteria) كما هو مسجل في قسم بوابات التنفيذ D0–D9 أعلاه؛ لا يُعاد استخدامه. D-10 مخصص لتحذيرات XML documentation في Domain.
 

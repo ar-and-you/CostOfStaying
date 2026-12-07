@@ -8,7 +8,7 @@
 
 ## 1. الغرض والحدود
 
-يوثق هذا القرار الفروق بين مكتبة Domain ومكتبة Core، ويحدد ما تمت الموافقة عليه وما يبقى مفتوحاً قبل الربط أو الترحيل. وافق المالك في Issue #66 على Option A: سجل ربط ثنائي الاتجاه مملوك لطبقة Host/Application بين هويات Core الرقمية وهويات Domain من نوع Guid. نُفذ السجل أولاً في PR #70، ثم أُعيد تأسيسه على `main` ودُمج عبر PR #76. يحقق ذلك طبقة mapping process-local واختباراتها، لكنه لا يحقق بعد composition يربط Domain gameplay aggregate بـCore أو هجرة كاملة.
+يوثق هذا القرار الفروق بين مكتبة Domain ومكتبة Core، ويحدد ما تمت الموافقة عليه وما يبقى مفتوحاً قبل الربط أو الترحيل. وافق المالك في Issue #66 على Option A: سجل ربط ثنائي الاتجاه مملوك لطبقة Host/Application بين هويات Core الرقمية وهويات Domain من نوع Guid. نُفذ السجل أولاً في PR #70، ثم أُعيد تأسيسه على `main` ودُمج عبر PR #76. يحقق ذلك mapping process-local واختباراتها. ومنذ PR #91 يوجد `TrustedMatchRuntime` أولي يملك Domain.Match ويستخدم mapping أثناء مسارات Actor داخل mailbox؛ لكن ذلك لا يحقق session→actor binding من مصدر مصادقة موثوق، أو multi-match lifecycle، أو Host production/transport، أو هجرة كاملة.
 
 هذا المستند ليس عقد API نهائياً ولا يجيز cast أو تحويل هوية أو وقت أو حالة أو حدث.
 
@@ -38,7 +38,7 @@
 - يملك Host/Application سجل ربط ثنائي الاتجاه؛ لا يعتمد Domain على Core ولا يعتمد Core على Domain.
 - إنشاء الربط وإزالته مسؤولية lifecycle خادمي موثوق، ولا تقبل أي mapping من payload العميل.
 - يجب فرض one-to-one uniqueness داخل نطاق المباراة، ورفض الربط المكرر أو المفقود أو غير الصالح، مع دعم unbind/rejoin للاعب وteardown للمباراة.
-- التطبيق الحالي موجود في `src/CostOfStaying.Host/IdentityMappingRegistry.cs` على `main` بعد دمج PR #76، وهو process-local؛ لا يثبت persistence أو الاستعادة بعد restart.
+- التطبيق الحالي موجود في `src/CostOfStaying.Host/IdentityMappingRegistry.cs` بعد PR #76، ويستخدمه `TrustedMatchRuntime` المدمج عبر PR #91 لإعادة التحقق من Actor→Domain Player mapping داخل mailbox. يظل process-local؛ لا يثبت persistence أو الاستعادة بعد restart ولا يربط SessionId بمصدر credential موثوق.
 
 **ما يزال مفتوحاً:**
 
@@ -58,7 +58,7 @@
 
 **المعتمد عبر ADR-101 (ب2أ/ب3أ):** `Domain double` هو المصدر الوحيد لقيمة Vitality؛ لا يحتفظ Core بحالة Vitality موازية لأغراض Gameplay. يقود Domain خريطة Lifecycle؛ ويظل `Eliminated` وصفاً تقنياً في Core لا يقرر قواعد المنتج.
 
-**المتبقي مفتوحاً:** دلالة resurrection/terminal state وفق D-R2، وسياسة العرض/الإسقاط التفصيلية، وأي ترحيل تعاقدي مطلوب لمعالجة اعتماد Core الحالي على `IVitalityAccount`. Core VitalityAccount ليس بديلاً مكافئاً عن Domain Player أو Match aggregate.
+**المتبقي مفتوحاً:** دلالة resurrection/terminal state وفق D-R2، وسياسة العرض/الإسقاط التفصيلية، وأي ترحيل تعاقدي مطلوب لمعالجة بقايا `IVitalityAccount` legacy. مسارات admission/authorization الحالية لا تستخدم VitalityAccount كمرجع gameplay؛ `IMatchPlayerRegistry` و`CoreComposition.CreateVitalityAccount` ما زالتا تحت إزالة التوافق عبر PR #121. Core VitalityAccount ليس بديلاً مكافئاً عن Domain Player أو Match aggregate.
 
 ### 3.4 الأحداث والتسلسل
 
@@ -70,7 +70,7 @@
 
 قبل أي تكامل، يلزم:
 
-1. تم اعتماد استراتيجية ربط الهوية Option A وملكية Host للسجل (وتوصيات البنود الستة عبر ADR-101 في 2026-12-07)؛ تبقى ملكية بقية الحالة والـaggregate composition قرار تنفيذ منفصل يخضع لبنود هذه القائمة.
+1. تم اعتماد استراتيجية ربط الهوية Option A وملكية Host للسجل (وتوصيات البنود الستة عبر ADR-101 في 2026-12-07)، وأصبح هناك Domain-owning TrustedMatchRuntime أولي على main. تبقى استكمال lifecycle/session binding/typed handlers/snapshot-revision/atomicity وpersistence بوابة تنفيذ منفصلة تخضع لبنود هذه القائمة.
 2. عقد time/tick موثق مع اختبارات monotonicity والدقة.
 3. جدول lifecycle/vitality mapping مع حالات الرفض والانتقالات الحدية.
 4. عقد events/sequence/replay وقرار persistence/retention.
