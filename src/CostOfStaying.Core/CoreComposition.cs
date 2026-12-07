@@ -48,11 +48,6 @@ namespace CostOfStaying.Core
 
         public static CoreComposition Create(MatchId matchId) => new CoreComposition(matchId);
 
-        public IVitalityAccount CreateVitalityAccount(ActorId playerId, uint maximum = VitalityAccount.DefaultMaximum)
-        {
-            return new VitalityAccount(MatchId, playerId, maximum);
-        }
-
         public IMatchLifecycle CreateMatchLifecycle(MatchId matchId)
         {
             EnsureMatchScope(matchId);
