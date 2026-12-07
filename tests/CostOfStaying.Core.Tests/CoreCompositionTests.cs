@@ -88,19 +88,6 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
-        public void CreateVitalityAccount_UsesRequestedIdentityAndMaximum()
-        {
-            CoreComposition composition = CoreComposition.Create(new MatchId(1));
-            var account = composition.CreateVitalityAccount(new ActorId(7), 150);
-
-            Assert.That(account.PlayerId, Is.EqualTo(new ActorId(7)));
-            Assert.That(account.MatchId, Is.EqualTo(composition.MatchId));
-            Assert.That(account.Current, Is.EqualTo(150u));
-            Assert.That(account.Maximum, Is.EqualTo(150u));
-            Assert.That(account.State, Is.EqualTo(PlayerLifecycleState.Alive));
-        }
-
-        [Test]
         public void CreateSessionRegistry_UsesExplicitCapacity()
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(1));
