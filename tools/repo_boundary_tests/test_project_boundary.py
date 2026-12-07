@@ -1,6 +1,8 @@
 import unittest
-import xml.etree.ElementTree as ET
 from pathlib import Path
+
+from defusedxml import ElementTree as SafeET
+from defusedxml.common import DefusedXmlException
 
 ROOT = Path(__file__).resolve().parents[2]
 DOMAIN_CSPROJ = ROOT / "src" / "CostOfStaying.Domain" / "CostOfStaying.Domain.csproj"
@@ -13,7 +15,12 @@ def csproj_text(path):
 
 
 def _elements_named(project_xml, local_name):
-    root = ET.fromstring(project_xml)
+    root = SafeET.fromstring(
+        project_xml,
+        forbid_dtd=True,
+        forbid_entities=True,
+        forbid_external=True,
+    )
     expected = local_name.casefold()
     return [
         element
@@ -78,6 +85,12 @@ class TestProjectBoundary(unittest.TestCase):
             project_references(project_xml),
             ["../CostOfStaying.Core/CostOfStaying.Core.csproj"],
         )
+
+    def test_project_reference_guard_rejects_dtd_and_entities(self):
+        project_xml = """<!DOCTYPE Project [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>
+          <Project><ItemGroup><ProjectReference Include="&xxe;" /></ItemGroup></Project>"""
+        with self.assertRaises(DefusedXmlException):
+            project_references(project_xml)
 
     def test_package_reference_guard_handles_attribute_order_and_update(self):
         project_xml = """<Project>
