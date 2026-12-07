@@ -19,7 +19,7 @@
 
 ### نتيجة مباشرة على التنفيذ الحالي
 
-على main، تستخدم خدمات admission/authorization الحالية `IMatchMembershipRegistry` ولا تقرأ `IVitalityAccount.State` أو `IMatchLifecycle.Phase`؛ وسياق authorization لا يحمل Vitality/Lifecycle/Gameplay phase. كما أن `MatchRosterSnapshotBuilder` يبني من Domain projection. لكن `IMatchPlayerRegistry` و`MatchPlayerRegistry` ما زالا يحتفظان بواجهة/مخزن legacy لـ`IVitalityAccount`، و`CoreComposition.CreateVitalityAccount` ما زالت موجودة؛ يعالج PR #121 إزالة ذلك من membership/composition وهو مفتوح حالياً. لا يجوز استخدام الحساب legacy كسلطة Gameplay.
+على main، تستخدم خدمات admission/authorization الحالية `IMatchMembershipRegistry` ولا تقرأ `IVitalityAccount.State` أو `IMatchLifecycle.Phase`؛ وسياق authorization لا يحمل Vitality/Lifecycle/Gameplay phase. كما أن `MatchRosterSnapshotBuilder` يبني من Domain projection. لكن `IMatchPlayerRegistry` و`MatchPlayerRegistry` ما زالا يحتفظان بواجهة/مخزن legacy لـ`IVitalityAccount`، و`CoreComposition.CreateVitalityAccount` ما زالت موجودة؛ يعالج PR #121 إزالة ذلك من membership/composition وهو مفتوح حالياً، وفحوصه نجحت على رأسه الحالي. لا يجوز استخدام الحساب legacy كسلطة Gameplay.
 
 ## 2. مبادئ التصميم غير القابلة للتفاوض
 
@@ -205,8 +205,8 @@ F-001 كتالوج أوامر Gameplay ما زال بانتظار موافقة �
 
 ## 10. Snapshot وRevision وEvents
 
-- لا expose لمراجع mutable من `Match.Players/Events/Votes` أو `Player.Debuffs/CollectedEchoIds` خارج owner.
-- D-03 مغلق بقرار ADR-105 ومطبق عبر PR #106: مجموعات Domain العامة مغلفة للقراءة فقط. ما زال Host يحتاج immutable projection/snapshot/revision contract داخل owner turn.
+- لا تُمرر أي مرجع Domain داخلي أو aggregate إلى مستهلك خارجي؛ استخدم DTO projection immutable منشأ داخل owner turn.
+- D-03 مغلق بقرار ADR-105 ومطبق عبر PR #106: `Players/Events/Votes/Debuffs` أصبحت واجهات قراءة فقط وEcho membership query-only. ما زال Host يحتاج immutable projection/snapshot/revision contract داخل owner turn.
 - يمكن تصميم Host read model كنسخة immutable منفصلة، منشأة داخل owner turn، مع تصفية حسب صلاحية اللاعب.
 - لا تسجل revision كضمان متين قبل تعريف نقطة commit: متى يزيد؟ هل الرفض لا يغيره؟ كيف يرتبط بDomain events؟
 - ADR-101 حسم Domain event ordering بوصفه canonical؛ adapter إلى EventSequenceId/ServerTick والتخزين/replay عبر restart ما زالت فجوات تنفيذية.
@@ -296,18 +296,23 @@ F-001 كتالوج أوامر Gameplay ما زال بانتظار موافقة �
 ### ترتيب الاعتماديات
 
 ```text
-Owner principle (approved in conversation)
-             |
-             v
-ADR scope + Core/Domain contract (D2/D-07)
+ADR-101 ACCEPTED (ownership + Domain/Core contract)
              |
       +------+------+
       |             |
       v             v
-H0 composition   D-03 encapsulation decision
-      |
-      v
-H1 owner loop
+H0/H1 Host runtime  ADR-105 D-03 collections
+(partial on main)   (implemented)
+      |             |
+      +------+------+
+             v
+H2 session binding -> H3 projections/revision
+             |
+             v
+H4 F-001 handlers -> H5 atomicity/idempotency
+             |
+             v
+H6 transport/reconnect -> H7 measured provider decision
       |
       v
 H2 trusted test binding
@@ -328,14 +333,14 @@ H6 deterministic harness
 H7 benchmark -> D5b/D6 decisions
 ```
 
-## 17. سجل القرارات المفتوحة ذات الصلة
+## 17. القرارات المعتمدة والفجوات التنفيذية المفتوحة ذات الصلة
 
 | القرار | ما يلزم حسمه | ما يمنع |
 |---|---|---|
-| ADR-101 | الملكية والهوية والوقت وRequestId/CommandSequenceId وترتيب الأحداث | تنفيذ adapters والـmigration وفق §4؛ لا تعِد فتح القرار بلا دليل |
-| ADR-105 / D-03 | encapsulation للمجموعات الخمس محسوم ومطبق | Host snapshots/projections آمنة وعقد mutation |
-| D-04/F-003 | retention/caps/idempotency/result storage/restart | retry/result guarantees وH5 الكامل |
-| ADR-106 / D-06 | skip semantics محسومة؛ maximum delta وtickInterval النهائيان يحتاجان تحققاً | scheduler/clock alignment واختبارات jitter |
+| ADR-101 (ACCEPTED) | ملكية Domain/Core/Host، الهوية، monotonic time formula، request/sequence، ترتيب الأحداث | تنفيذ adapters/migration والتحقق وفق §4 من DOMAIN_CORE.md |
+| ADR-105 (ACCEPTED) / D-03 | encapsulation للمجموعات الخمس محسوم ومطبق | Host snapshots/projections وrevision contract |
+| D-04/F-003 (OPEN) | retention/caps/idempotency/result storage/restart | retry/result guarantees وH5 الكامل |
+| ADR-106 (ACCEPTED) / D-06 | skip semantics محسومة | ضبط maximum delta وtickInterval والـclock alignment واختبارات jitter |
 | F-001-B | قائمة Gameplay commands والسياسات المعتمدة | H4 |
 | F-002 | Trusted Betrayal handler/ledger boundary | تنفيذ Betrayal عبر Host |
 | D-R3 | reconnect/multi-session/roster/vote effects | reconnect production |
