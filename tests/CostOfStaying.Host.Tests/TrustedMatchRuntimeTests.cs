@@ -97,7 +97,7 @@ public sealed class TrustedMatchRuntimeTests
             out _,
             out _,
             mailboxCapacity: 4,
-            maximumTickDeltaSeconds: 0.25,
+            maximumFrameDeltaSignalSeconds: 0.25,
             resourceBudget: budget);
         Task consumer = runtime.RunAsync();
 
@@ -307,7 +307,7 @@ public sealed class TrustedMatchRuntimeTests
         out IdentityMappingRegistry mappings,
         out IMatchMembershipRegistry membership,
         int mailboxCapacity,
-        double maximumTickDeltaSeconds = 1.0,
+        double maximumFrameDeltaSignalSeconds = 1.0,
         ServerResourceBudget? resourceBudget = null)
     {
         CoreComposition composition = CoreComposition.Create(new MatchId(17));
@@ -322,7 +322,7 @@ public sealed class TrustedMatchRuntimeTests
             membership,
             mappings,
             mailboxCapacity,
-            maximumTickDeltaSeconds,
+            maximumFrameDeltaSignalSeconds,
             resourceBudget);
     }
 }
