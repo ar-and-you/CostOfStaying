@@ -62,6 +62,8 @@
 - [تخطيط المستودع — مسودة غير ملزمة](architecture/REPO_LAYOUT.md)
 - [فهرس ADR وقواعد القبول](adr/README.md)
 - [قالب ADR](adr/ADR_TEMPLATE.md)
+- [ADR-105 — تغليف مجموعات Domain العامة (تسجيل قرار D-03 النافذ)](adr/ADR-105_DOMAIN_PUBLIC_COLLECTIONS_ENCAPSULATION.md) — PROPOSED؛ القرار المصدر نافذ منذ 2026-12-07 والتنفيذ مدمج عبر PR #106.
+- [ADR-106 — سياسة Collapse عند تأخر Tick (D-06)](adr/ADR-106_COLLAPSE_CATCHUP_POLICY.md) — PROPOSED؛ توصية باعتماد سلوك lag الحالي دون تغيير أرقام التوازن.
 - [F-003 — سياسة الاحتفاظ وحدود الذاكرة وإعادة التشغيل](decisions/F-003_RETENTION_POLICY.md) — Proposed؛ مكملة لـD-04 ولا تعتمد eviction أو مدد احتفاظ.
 - [D2 — عقد التوافق بين Domain وCore](decisions/D2_DOMAIN_CORE_CONTRACT.md) — Proposed؛ توثق الفروق دون اعتماد تحويلات.
 - [D-03 — تغليف مجموعات Domain العامة وخطة التوافق](decisions/D-03_DOMAIN_ENCAPSULATION.md) — DECIDED 2026-12-07؛ واجهات قراءة فقط داخل Domain، بلا تغيير لقواعد اللعب أو D-04.
@@ -77,7 +79,7 @@
 - [المرحلة 78 — حدود الثقة الأساسية لـCore](operations/ARCHIVE_RECONCILIATION_STAGE78_CORE_TRUST_BOUNDARIES_2026-11-27.md) — تقرير baseline؛ قرارات المنتج ما زالت مفتوحة.
 - [بيان متابعة 2026-11-28](operations/FOLLOWUP_MANIFEST_2026-11-28.md) — بصمات ملفات هذه الحزمة وأدلة CI المؤرخة.
 
-لا يحتوي `main` حالياً سجلات ADR مقبولة. القالب والفهرس لا يشكلان بحد ذاتهما قراراً معمارياً.
+اعتباراً من 2026-12-07 توجد على `main` سجلات ADR معتمدة (ADR-102 وADR-103 وADR-104) ومسودة `PROPOSED` واحدة (ADR-101)؛ راجع [فهرس ADR](adr/README.md) للحالة الدقيقة. القالب والفهرس لا يشكلان بحد ذاتهما قراراً معمارياً.
 
 ## البحث والتخطيط التنفيذي
 

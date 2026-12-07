@@ -27,9 +27,9 @@
 | البوابة | الحالة | الدليل/المتبقي |
 |---|---|---|
 | D0 — توثيق مسارات الشبكة والخادم كتوجهات مقترحة | COMPLETE | ROADMAP يصف Unity/network/server كمسارات مستقبلية لا كتنفيذ قائم |
-| D1 — مصالحة واعتماد ADR catalogue | CLOSED_RECONCILED | اعتمد المالك قواعد المصالحة في `docs/adr/README.md`: إبقاء ADR-005 الأولى كأرشيف مستبدل، وإعادة ترقيم نسخة Core executable boundary فقط عند استيراد مستقبلي، وحجز ADR-024 كفجوة، وعدم استيراد أي ADR حالياً؛ الأرشيف محفوظ دون حذف. لا يعني الإغلاق قبول ADR أو مرشح. |
+| D1 — مصالحة واعتماد ADR catalogue | CLOSED_RECONCILED | اعتمد المالك قواعد المصالحة في `docs/adr/README.md`: إبقاء ADR-005 الأولى كأرشيف مستبدل، وإعادة ترقيم نسخة Core executable boundary فقط عند استيراد مستقبلي، وحجز ADR-024 كفجوة، وعدم استيراد أي ADR حالياً؛ الأرشيف محفوظ دون حذف. لا يعني الإغلاق قبول ADR أو مرشح. اعتماد ADR-102/103/104 في 2026-12-07 قرار مالك مستقل عن هذا الإغلاق. |
 | D2 — عقد Domain/Core وVitality/lifecycle | PARTIALLY_APPROVED / OPEN_REMAINDER | Option A لهوية Host-owned mapping معتمد في Issue #66، والتنفيذ process-local موجود في `CostOfStaying.Host.IdentityMappingRegistry` على main بعد دمج PR #76؛ time/tick وvitality/lifecycle وevents/sequence/replay وpersistence وDomain host composition ما زالت مفتوحة |
-| D3 — branch protection وسياسة الفروع | POLICY_DECIDED / SETTINGS_UNVERIFIED | GOV-02: المالك اعتمد فروع العمل وPRs في 2026-12-01. رفض الدفع المباشر وذكر 3/3 checks واقعة تاريخية فقط؛ فحص 2026-12-06 أعاد `protected=false` وrulesets `[]`، وتعذر endpoint التفصيلي بـ403. لا دليل متاح على فرض الحماية/الفحوص حالياً؛ يلزم تحقق إداري. |
+| D3 — branch protection وسياسة الفروع | POLICY_DECIDED / SETTINGS_UNVERIFIED | GOV-02: المالك اعتمد فروع العمل وPRs في 2026-12-01. رفض الدفع المباشر وذكر 3/3 checks واقعة تاريخية فقط؛ فحص 2026-12-06 أعاد `protected=false` وrulesets `[]`، وتعذر endpoint التفصيلي بـ403. لا دليل متاح على فرض الحماية/الفحوص حالياً؛ يلزم تحقق إداري. سياسة الفروع موثقة الآن في ADR-103 (ACCEPTED 2026-12-07) دون تغيير حالة التحقق الإعدادي. |
 | D4 — قرارات المنتج D-R1..D-R7 | OPEN_OWNER_DECISION | جميع القرارات أدناه مفتوحة |
 | D5a — Unity editor/version | OPEN_TECHNICAL_SPIKE | لا Unity project أو prototype؛ لا اعتماد إصدار نهائي |
 | D5b — transport/network/authentication boundary | OPEN_TECHNICAL_SPIKE | لا adapter أو credential provider؛ host يجب أن يصادق credentials ويربط account→ActorId، ويضع Pending TTL/rate limits ويغلق الجلسات stale |
@@ -62,10 +62,10 @@
 |---|---|---|
 | D-01 | FIXED_IN_LIVE | احتساب Debuff حسب مدة نشاطه داخل Tick طويل |
 | D-02 | FIXED_IN_LIVE | رفض Debuff/config للقيم غير الصالحة |
-| D-03 | DECIDED_IMPLEMENTED | 2026-12-07: المجموعات العامة الخمس أصبحت واجهات قراءة فقط (`ReadOnlyDictionary` / `ReadOnlyCollection`) أو استعلاماً (`HasCollectedEcho`). التعديل بقي داخل المجمّع. D-04 وسقوف الاحتفاظ ما زالت مفتوحة. التفاصيل في `docs/decisions/D-03_DOMAIN_ENCAPSULATION.md`. |
+| D-03 | DECIDED_IMPLEMENTED | 2026-12-07: المجموعات العامة الخمس أصبحت واجهات قراءة فقط (`ReadOnlyDictionary` / `ReadOnlyCollection`) أو استعلاماً (`HasCollectedEcho`). التعديل بقي داخل المجمّع. D-04 وسقوف الاحتفاظ ما زالت مفتوحة. التفاصيل في `docs/decisions/D-03_DOMAIN_ENCAPSULATION.md`. التسجيل المعماري: ADR-105 (PROPOSED للتوقيع). |
 | D-04 | OPEN_OWNER_DECISION | Domain Events/RequestIds/EchoIds وCore BetrayalLedger._events/_scores ومدخلات النص/payload بلا سياسة retention/size أو global match cap |
 | D-05 | OPEN_OWNER_DECISION | أثر موت/انقطاع اللاعب بعد فتح التصويت |
-| D-06 | OPEN_OWNER_DECISION | سياسة Collapse عند تأخر Tick: skip أم bounded catch-up أم replay |
+| D-06 | OPEN_OWNER_DECISION | سياسة Collapse عند تأخر Tick: skip أم bounded catch-up أم replay. مسودة القرار: ADR-106 (PROPOSED؛ توصية باعتماد سلوك lag الحالي). |
 | D-07 | OPEN_OWNER_DECISION | حد Domain/Core وخرائط الأنواع والهويات والوقت |
 | D-08 | VERIFIED_AT_SHA | RequestId null/empty/whitespace مرفوض؛ Domain CI نجح 62/62 على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14 (run 45919285815). لا يعني ذلك persistence أو concurrent replay guarantees |
 
@@ -91,7 +91,7 @@ D-08 موثق على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14؛ تشغيل D
 | 019 Match authorization boundary | Generic fail-closed service implemented | لا command-specific gameplay policies معتمدة |
 | 020 Typed payload validation | Generic validator gate implemented | لا concrete gameplay DTOs ولا raw frame/serializer quotas داخل Core |
 
-**حالة D1:** CLOSED_RECONCILED. لا توجد سجلات ADR مقبولة في `docs/adr` على `main`؛ الإغلاق يثبت قواعد المصالحة والفهرسة فقط. بعض نسخ ADR-008..014 تصف APPROVED بموجب ADR-027 داخل الأرشيف، لكن لا تُعامل هذه الحالة الأرشيفية كاعتماد نافذ.
+**حالة D1:** CLOSED_RECONCILED. اعتباراً من 2026-12-07 توجد سجلات ADR معتمدة في `docs/adr` على `main` (ADR-102 وADR-103 وADR-104)؛ إغلاق D1 نفسه يثبت قواعد المصالحة والفهرسة فقط ولا يعني قبول أي ADR أرشيفي. بعض نسخ ADR-008..014 تصف APPROVED بموجب ADR-027 داخل الأرشيف، لكن لا تُعامل هذه الحالة الأرشيفية كاعتماد نافذ.
 
 ## 5. عقد Queue admission وتنظيف Session
 
@@ -156,7 +156,7 @@ D-08 موثق على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14؛ تشغيل D
 | DOC-01 | تسجيل وثيقة المرحلة 78 في فهرس docs وإزالة orphan الذي تسبب في فشل Docs Governance | مالك الحوكمة | 2026-11-28 | RESOLVED | Docs Governance run 46146903123: success على SHA cfa54fcdb415fdd2e4b2298d8ae56265d926bc26 |
 | DOC-02 | إنشاء بيان متابعة جديد ببصمات فعلية، دون تعديل MANIFEST.json أو SHA256SUMS.txt التاريخيين | مالك الحوكمة | 2026-11-28 | RESOLVED | `docs/operations/FOLLOWUP_MANIFEST_2026-11-28.md`؛ بصمات SHA-256 مسجلة، والملف التاريخي لم يُمسّ |
 | GOV-01 | اعتماد سياسة Direct-to-main وحسم PR #2 | مالك المشروع | 2026-11-29 | CLOSED / SUPERSEDED | قرار تاريخي استمر حتى 2026-12-01؛ أُغلق PR #2 دون دمج، وما زال إغلاقه نافذاً. استُبدلت سياسة الدفع المباشر بقرار GOV-02. |
-| GOV-02 | اعتماد فروع العمل وPull Requests إلى main المحمي | مالك المشروع | 2026-12-01 | APPROVED / ACTIVE | وافق المالك صراحة على PR workflow بعد رفض GitHub الدفع المباشر إلى main برسالة 3/3 required checks. لا تغيير لإعدادات الحماية أو required checks؛ تفاصيلها غير متاحة بسبب 403. راجع `GIT_POLICY_RESOLUTION.md` و`GIT_AND_MERGE_POLICY.md`. |
+| GOV-02 | اعتماد فروع العمل وPull Requests إلى main المحمي | مالك المشروع | 2026-12-01 | APPROVED / ACTIVE | وافق المالك صراحة على PR workflow بعد رفض GitHub الدفع المباشر إلى main برسالة 3/3 required checks. لا تغيير لإعدادات الحماية أو required checks؛ تفاصيلها غير متاحة بسبب 403. راجع `GIT_POLICY_RESOLUTION.md` و`GIT_AND_MERGE_POLICY.md`. موثق الآن في ADR-103 (ACCEPTED 2026-12-07). |
 
 **حجز المعرفات:** D-09 محجوز لبوابة معايير الخروج من مرحلة ما قبل الإنتاج (Pre-production exit criteria) كما هو مسجل في قسم بوابات التنفيذ D0–D9 أعلاه؛ لا يُعاد استخدامه. D-10 مخصص لتحذيرات XML documentation في Domain.
 
