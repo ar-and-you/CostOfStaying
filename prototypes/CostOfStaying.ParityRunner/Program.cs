@@ -17,19 +17,7 @@ for (int i = 0; i < config.PlayerCount; i++)
 }
 match.Start();
 
-bool transferAttempted = false;
-int executedSteps = 0;
-for (int step = 1; step <= maxSteps && match.State != MatchState.Completed; step++)
-{
-    clock.Advance(stepSeconds);
-    match.Tick(stepSeconds);
-    executedSteps++;
-    if (!transferAttempted && clock.NowSeconds + 1e-9 >= transferAtSeconds && playerIds.Count >= 2)
-    {
-        match.TryTransfer(playerIds[0], playerIds[1], 1.0, "parity-req-1");
-        transferAttempted = true;
-    }
-}
+int executedSteps = RunSimulation(match, clock, playerIds, maxSteps, stepSeconds, transferAtSeconds);
 
 var players = playerIds.Select((id, index) =>
 {
@@ -64,6 +52,30 @@ var output = new
     players
 };
 Console.WriteLine(JsonSerializer.Serialize(output, new JsonSerializerOptions { WriteIndented = true }));
+
+static int RunSimulation(
+    Match match,
+    ManualClock clock,
+    List<Guid> playerIds,
+    int maxSteps,
+    double stepSeconds,
+    double transferAtSeconds)
+{
+    bool transferAttempted = false;
+    int executedSteps = 0;
+    for (int step = 1; step <= maxSteps && match.State != MatchState.Completed; step++)
+    {
+        clock.Advance(stepSeconds);
+        match.Tick(stepSeconds);
+        executedSteps++;
+        if (!transferAttempted && clock.NowSeconds + 1e-9 >= transferAtSeconds && playerIds.Count >= 2)
+        {
+            match.TryTransfer(playerIds[0], playerIds[1], 1.0, "parity-req-1");
+            transferAttempted = true;
+        }
+    }
+    return executedSteps;
+}
 
 static (int maxSteps, double stepSeconds) ParseArguments(string[] args)
 {
