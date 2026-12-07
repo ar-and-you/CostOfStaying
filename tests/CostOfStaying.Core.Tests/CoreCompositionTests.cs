@@ -88,6 +88,14 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
+        public void CoreComposition_DoesNotExposeVitalityAccountFactory()
+        {
+            Assert.That(
+                typeof(CoreComposition).GetMethod("CreateVitalityAccount"),
+                Is.Null);
+        }
+
+        [Test]
         public void CreateSessionRegistry_UsesExplicitCapacity()
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(1));
