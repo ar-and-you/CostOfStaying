@@ -100,6 +100,22 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
+        public void PublicMembershipContract_ExposesNoVitalityOrLifecycleAccount()
+        {
+            System.Type contract = typeof(CostOfStaying.Core.Contracts.IMatchPlayerRegistry);
+
+            foreach (System.Reflection.MethodInfo method in contract.GetMethods())
+            {
+                Assert.That(method.ReturnType, Is.Not.EqualTo(typeof(IVitalityAccount)));
+                Assert.That(
+                    System.Array.Exists(
+                        method.GetParameters(),
+                        parameter => parameter.ParameterType == typeof(IVitalityAccount)),
+                    Is.False);
+            }
+        }
+
+        [Test]
         public void Registries_AreMatchScopedAndIndependent()
         {
             var first = new MatchPlayerRegistry(new MatchId(1), 4);
