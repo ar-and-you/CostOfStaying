@@ -9,11 +9,14 @@ import re
 import subprocess
 import sys
 import tempfile
-import xml.etree.ElementTree as ET
 from pathlib import Path, PurePosixPath
+from typing import TYPE_CHECKING
 
 import defusedxml.ElementTree as SafeET
 from defusedxml import DefusedXmlException
+
+if TYPE_CHECKING:
+    import xml.etree.ElementTree as ET  # nosec B405  # type annotations only; parsing always goes through defusedxml.
 
 MAX_FILES = 50
 MAX_PATCH_BYTES = 1024 * 1024
@@ -227,12 +230,11 @@ def parse_msbuild_xml(data: bytes, label: str) -> ET.Element:
         forbid_dtd=True,
         forbid_entities=True,
         forbid_external=True,
-        target=ET.TreeBuilder(insert_comments=True, insert_pis=True),
     )
     try:
         parser.feed(data)
         return parser.close()
-    except ET.ParseError as exc:
+    except SafeET.ParseError as exc:
         fail(f"Invalid MSBuild XML in {label}: {exc}")
     except DefusedXmlException as exc:
         fail(f"Unsafe MSBuild XML in {label}: {exc}")
@@ -289,7 +291,7 @@ def read_lock_setting(candidate: Path) -> tuple[list[bool], bool]:
             forbid_entities=True,
             forbid_external=True,
         )
-    except ET.ParseError as exc:
+    except SafeET.ParseError as exc:
         fail(f"Cannot safely inspect MSBuild file {candidate}: {exc}")
     except DefusedXmlException as exc:
         fail(f"Cannot safely inspect MSBuild file {candidate}: {exc}")
