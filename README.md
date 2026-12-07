@@ -6,6 +6,7 @@
 
 - `src/CostOfStaying.Domain/`: منطق المجال المستقل عن Unity، ويستهدف `netstandard2.1`.
 - `src/CostOfStaying.Core/`: طبقة Core منفصلة حالياً، وتستهدف `netstandard2.1`.
+- `src/CostOfStaying.Host/`: نقطة تركيب Host تحتوي سجل ربط الهوية ونموذج Trusted Match Runtime/serialization أولياً؛ ليست خادماً شبكياً إنتاجياً ولا تثبت اكتمال gameplay handlers أو atomicity أو reconnect/persistence.
 - `tests/CostOfStaying.Domain.Tests/`: اختبارات NUnit تستهدف `.NET 10`.
 - `tests/CostOfStaying.Core.Tests/`: اختبارات NUnit تستهدف `.NET 10` وتستخدم SDK الجذري نفسه المحدد في `global.json`.
 - `tools/balance_simulator/`: محاكي Python وملفات presets ومسح المعاملات.
