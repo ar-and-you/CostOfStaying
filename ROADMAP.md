@@ -37,23 +37,21 @@ The live `main` branch is authoritative for current files and history. The conso
 
 - [x] 1.1 Document the current project purpose, status, and local verification commands in `README.md`.
 - [x] 1.2 Correct documentation that described absent tools, workflows, or integrations as active.
-- [ ] 1.3 Import and reconcile the ADR catalogue; validate dependencies and cross-references.
-- [ ] 1.4 Finalize the accepted Domain/Core boundary before any code migration.
+- [x] 1.3 Reconcile the live ADR catalogue, archive conflicts, dependencies, and cross-references (owner decisions recorded in ADR-101 through ADR-106).
+- [x] 1.4 Accept the Domain/Core ownership boundary in ADR-101; implementation migration remains separately gated by §4 of `docs/architecture/DOMAIN_CORE.md`.
 - [x] 1.5 Reconcile the archived branch-policy proposal against the owner's explicit 2026-12-01 decision and the historical GitHub rejection; the active policy is branch + PR, without importing or accepting archive-only ADR-028. Do not conflate that historical rejection with current branch-protection settings.
 - [x] 1.6 Run `tools/docs_audit.sh` and verify the Documentation Governance workflow on `9213e4e96e3a3a680fa39d02935208958238b229` (run `45704375790`, `completed/success`).
 - [x] 1.7 Establish provider-neutral AI agent roles, least-privilege permissions, safety policy, evaluation protocol, toolchain guidance, and six portable skills.
 
-The live `docs/adr/` directory contains no accepted ADR records. Reference archives include conflicting candidates (including two differently titled ADR-005 records), so 1.3–1.4 remain open pending a source-by-source review and owner decisions; see `docs/adr/README.md`. Do not import those records in bulk or infer acceptance.
-
-A source-by-source catalogue and boundary validation pass was completed on 2026-12-07 (`main` at SHA `c8c9a9b87a33eb251070b8e3aee0df8a3eb88971`): every live ADR reference resolves to either the three `PROPOSED` intake records (ADR-101/102/103) or explicitly non-accepted archive material, and the Domain/Core project boundary was verified clean (no `ProjectReference` or namespace references between Domain and Core; Host is the only composition point). The separation is now guarded by `tools/repo_boundary_tests` in Domain and Python CI. Importing, accepting, and finalizing the boundary remain `TBD` owner decisions gated by `D2`/`D-07`; see `docs/operations/ADR_CATALOGUE_AND_BOUNDARY_VALIDATION_2026-12-07.md`.
+تمت مصالحة كتالوج ADR واعتماد القرارات الحية على `main`: ADR-101 إلى ADR-106 بحالة `ACCEPTED` وفق سجل الاعتماد في `docs/adr/README.md` وPRs #107 و#117 و#118. حسم ADR-101 ملكية Domain/Core والتوصيات المرتبطة بـD2 وD-07؛ لكنه لا يجيز ترحيلاً تلقائياً أو تغييراً غير مختبر في API. تظل أي هجرة محكومة بشروط §4 من `docs/architecture/DOMAIN_CORE.md`. وتظل مواد الأرشيف مرجعاً تاريخياً لا تُستورد بالجملة.
 
 ## Phase 2 — Domain and Core architecture
 
 - [x] 2.1 Domain exists at `src/CostOfStaying.Domain/` and targets `netstandard2.1`.
 - [x] 2.2 Core exists at `src/CostOfStaying.Core/` and targets `netstandard2.1`.
 - [x] 2.3 Domain uses `IMatchClock`; deterministic `ManualClock` support exists for tests.
-- [ ] 2.4 Review the future Domain/Core boundary against the accepted ADR set.
-- [ ] 2.5 Do not migrate or merge projects until the decision and implementation plan are approved.
+- [x] 2.4 Review and accept the Domain/Core ownership boundary in ADR-101.
+- [ ] 2.5 Execute any Domain/Core API migration only through a reversible plan, compatibility review, regression tests, and exact-head CI under §4 of `docs/architecture/DOMAIN_CORE.md`.
 - [ ] 2.6 Verify Unity compatibility after a Unity project and editor version exist.
 
 ## Phase 3 — Automated tests
@@ -101,11 +99,16 @@ Workflow configuration was added in the 2026-11-22 follow-up. Both workflows com
 - [ ] 7.3 Record outcomes, comprehension, quit behavior, and qualitative feedback.
 - [ ] 7.4 Change balance values only through the applicable gameplay decision process.
 
-## Proposed extensions — server and networking (NOT APPROVED)
+## Active engineering work — trusted Host and transport prototype
 
-The following work is recorded for planning visibility only. It does not change the current implementation scope or authorize implementation.
+The following implementation work is tracked in open Issues #30, #33, #34, and #66. Its scope is limited to a deterministic Host/transport prototype; it does not authorize a production network provider, deployment, or gameplay-policy changes.
 
-- **Proposed Phase 8 — Network/server spike:** compare candidate transports, prototype server-authoritative intent validation, reconnect and replay controls, and a network impairment test matrix. Entry requires D1/D2 and D-R2/D-R3 decisions; transport selection is D5b.
+- #66: implement the serialized trusted Match Host and typed gameplay command execution, respecting the accepted ADR-101 boundary.
+- #33: complete deterministic in-memory transport, reconnect, impairment, and no-half-applied-state tests.
+- #34: produce bounded, reproducible benchmark artifacts only after the Host and concrete adapter path exist.
+- #30: make a measured adapter decision from evidence; do not select a production dependency by assumption.
+
+Unity networking provider selection remains deferred; see the proposed ADR-105 networking note on the integration branch and the active decision register.
 - **Proposed Phase 9 — Backend/hosting readiness:** deployment topology, observability, backup/recovery, cost and operational ownership. Hosting decision D6 blocks deployment, not local server development.
 - **Proposed Phase 10 — Human playtest and pre-production exit:** apply the existing consent/privacy plan, obtain at least ten valid human sessions, review evidence and owner decisions, then evaluate D9. No balance values become approved automatically.
 
