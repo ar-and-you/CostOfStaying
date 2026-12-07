@@ -213,6 +213,9 @@ flowchart TD
 - Unity: [Server authority and client RPC validation](https://github.com/Unity-Technologies/com.unity.multiplayer.docs/blob/main/docs/learn/dealing-with-latency.md) — مدخلات العميل غير موثوقة ويجب التحقق منها على الخادم.
 - OWASP: [WebSocket Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html) — المصادقة، التفويض لكل رسالة، حدود الأحجام والمعدل، backpressure، replay، والسجلات الآمنة.
 - GitHub: [Protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) — اشتراط المراجعات والفحوص والتحديث مع قاعدة الفرع.
+- Microsoft: [System.Threading.Channels](https://learn.microsoft.com/en-us/dotnet/core/extensions/channels) — يوضح نموذج producer/consumer وFIFO والـbounded capacity وسلوك backpressure. هذا مرجع مقارنة فقط؛ لا يبرر استبدال `MatchMailbox` الموجود بحزمة جديدة قبل قياس وفحص عقده.
+- Microsoft Orleans: [Scheduling overview](https://learn.microsoft.com/en-us/dotnet/orleans/implementation/scheduler) — يشرح single-threaded task scheduling لكل activation، مع إمكانية اختلاف thread الفعلي. هذا يؤيد مبدأ التسلسل لكل كيان، لكنه لا يبرر إدخال Orleans كاعتماد للمشروع.
+- Microsoft: [Collection design guidelines](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/guidelines-for-collections) — يدعم إرجاع `ReadOnlyCollection<T>` لواجهات القراءة، مع التمييز بين live views وsnapshots؛ الواجهات المقروءة فقط لا تعني thread safety.
 
 **حدود الاستشارة:** تمت مراجعة مصادر أولية منشورة. لم يتم التعاقد مع مهندس خارجي أو إجراء تدقيق اختراق مستقل أو مراجعة قانونية. منتديات ومجتمعات المطورين تصلح لاستكشاف الخبرة العملية، لا لتجاوز المصادر الرسمية أو قرار مالك المشروع.
 
