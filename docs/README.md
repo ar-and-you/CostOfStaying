@@ -113,6 +113,7 @@
 - [تدقيق ما قبل حتمية محاكاة اللعب — 2026-11-30](quality/PLAYTEST_DETERMINISM_PREFLIGHT_2026-11-30.md) — PRE-FLIGHT؛ مراجعة ساكنة لقابلية إعادة الإنتاج، ولا تدّعي تحققاً وقت التشغيل.
 - [نموذج توثيق أدلة جلسة اللعب البشرية](quality/PLAYTEST_EVIDENCE_TEMPLATE.md)
 - [مراجعة مخاطر التوازن](quality/BALANCE_RISK_REVIEW.md)
+- [افتراضات سياسة تصويت البوتات في المحاكي — 2026-12-07](quality/BOT_VOTING_ASSUMPTIONS_2026-12-07.md) — PROPOSED؛ يوثق سلوك البوتات المنفذ في `tools/balance_simulator/simulate.py` ويثبته اختبار انحدار في CI؛ توزيعات النتائج تبقى غير صالحة كدليل توازن.
 - [ميزانية الأداء المقترحة](quality/PERFORMANCE_BUDGET.md)
 - [بروتوكول قياس الأداء](quality/PERFORMANCE_TEST_PROTOCOL.md)
 - [توافق الأجهزة](quality/DEVICE_COMPATIBILITY.md)
