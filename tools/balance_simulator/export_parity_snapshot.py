@@ -56,9 +56,7 @@ def build_snapshot(total_steps: int = 250, step_seconds: float | None = None) ->
         "baseDecayPerSecond": cfg["baseDecayPerSecond"],
         "collapseDecayIncreasePerSecond": cfg["collapseDecayIncreasePerSecond"],
         "collapseIntervalSeconds": cfg["collapseIntervalSeconds"],
-        "collapseIntervalThreeAliveSeconds": cfg[
-            "collapseIntervalThreeAliveSeconds"
-        ],
+        "collapseIntervalThreeAliveSeconds": cfg["collapseIntervalThreeAliveSeconds"],
         "debuffDurationSeconds": cfg["debuffDurationSeconds"],
         "debuffDecayBonusPerSecond": cfg["debuffDecayBonusPerSecond"],
         "transferCooldownSeconds": cfg["transferCooldownSeconds"],
