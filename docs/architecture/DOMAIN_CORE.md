@@ -11,19 +11,7 @@
 | `tests/CostOfStaying.Domain.Tests/` | اختبارات Domain | `.NET 10` |
 | `tests/CostOfStaying.Core.Tests/` | اختبارات Core | `.NET 10` عبر `global.json` الجذري |
 
-المشروعان منفصلان ولا توجد هجرة كاملة. مشروع `CostOfStaying.Host` موجود على `main` ويعتمد على Core وDomain؛ يحتوي `IdentityMappingRegistry` ثنائي الاتجاه ومحدد بنطاق المباراة. اعتمد المالك D2 Option A، ودُمج التنفيذ عبر PR #70 ثم أعيدت مزامنته في PR #76. السجل process-local ولا يعني وجود Domain-owning Match Host أو session→actor binding أو gameplay composition مكتملة. لا تضف اعتماداً من Domain إلى Core أو العكس.
-
-## قيد ملكية الحالة — أقرّه المالك في 2026-12-06
-
-أقرّ المالك المبدأ التالي ضمن نطاق محدد، وسُجل في ADR-101 بوصفه قيداً معتمداً جزئياً لا قبولاً كاملاً للسجل:
-
-- `Domain.Match` هو المصدر الوحيد لحالة اللعب، بما فيها Vitality وLifecycle.
-- `Core` مسؤول عن الجلسات والاتصالات والعضوية التقنية والتسلسل والقبول التقني. لا يجوز أن تكون `IVitalityAccount` نسخة بديلة من Domain أو مرجع Gameplay eligibility.
-- `Host` يملك Match runtime composition وowner loop، ويربط الهوية التقنية بـDomain، ويطلب من Domain تقييم شروط اللعب وتنفيذ قواعدها.
-
-**الأثر على التنفيذ الحالي:** اعتماد Core على `IVitalityAccount` في `MatchPlayerRegistry` وبعض مسارات admission/authorization فجوة تعاقدية يجب حلها قبل Gameplay Handlers. لا تُحل الفجوة بنسخ Vitality/Lifecycle من Domain إلى Core. يلزم عقد يميز technical membership/session admission عن Gameplay authorization، مع اختبارات تثبت أن قرارات اللعب تقرأ Domain canonical state. لا يغير هذا القيد أي API أو سلوك قائم تلقائياً.
-
-**الحالة:** قيد الملكية أقرّه المالك؛ ADR-101 وD2/D-07 ما زالت مفتوحة لبقية تفاصيل الهوية والوقت والأنواع والأحداث والتسلسل والاحتفاظ.
+المشروعان منفصلان. Core لا يحتوي حالياً `Match` gameplay aggregate من Domain، ولا توجد هجرة كاملة. قرار D2 Option A لربط الهوية اعتمده المالك في Issue #66، ونُفذ سجل الربط المملوك لـHost في PR #70 ثم أُعيد تأسيسه على `main` ودُمج عبر PR #76. التنفيذ الحالي process-local ولا يعني وجود Domain host أو gameplay composition أو persistence. لا تنفذ النقل أو توحيد المشروعين اعتماداً على وثيقة أرشيفية.
 
 ## 2. ملاحظات تنفيذ موثقة
 
@@ -39,17 +27,17 @@
 
 | البعد | Domain | Core | فجوة الدمج |
 |---|---|---|---|
-| هوية المباراة | Match.Id: Guid | MatchId: ulong typed؛ الصفر invalid sentinel | Option A: Host-owned bidirectional registry implemented on main; process-local only; restart persistence open |
-| هوية اللاعب | Player.Id: Guid | ActorId: ulong typed؛ الصفر invalid sentinel | Match-scoped one-to-one mapping implemented; session binding/reconnect and restart persistence remain open |
+| هوية المباراة | Match.Id: Guid | MatchId: ulong typed؛ الصفر invalid sentinel | Option A: Host-owned bidirectional registry approved and merged via PR #76; process-local implementation only |
+| هوية اللاعب | Player.Id: Guid | ActorId: ulong typed؛ الصفر invalid sentinel | Match-scoped one-to-one mapping approved; session binding and restart persistence remain open |
 | Vitality | double مع decay per-second وDebuff contributions | uint Current/Maximum مع Lose/Restore | يلزم تحديد precision/rounding/units/max؛ لا تكافؤ تلقائي |
 | Lifecycle | Connecting/Alive/Dead/Spirit/Disconnected/Spectating | Alive/Spirit/Eliminated | لا تطابق كامل؛ Dead enum في Domain غير مستخدم كمسار active، وEliminated Core terminal |
 | Resurrection/Elimination | لا يوجد Domain operation موحد | TryResurrect وTryEliminate في VitalityAccount | قرار منتج مطلوب قبل إدخال هذه الانتقالات في Domain |
 | Time | IMatchClock.NowSeconds: double وTick(deltaSeconds) | ServerTick: ulong وStateRevision: ulong | يلزم تعريف tick frequency والتحويل والـmonotonic source |
 | Replay/sequence | RequestId: string لنقل Debuff؛ مجموعة per-Match في الذاكرة | CommandSequenceId per-session وsequence tracker | مختلفان في scope والهوية والاحتفاظ؛ لا يستبدل أحدهما الآخر |
 | Events | DomainEvent داخل Match event list | EventSequenceId typed في Core contracts | يلزم عقد ترتيب وربط/تخزين، لا يوجد adapter حالياً |
-| مسؤولية المشروع | gameplay aggregate وقواعد المباراة | technical session/connection/membership/sequence/admission primitives | Host هو حد التكامل؛ Gameplay eligibility يجب أن تقرأ Domain state |
+| مسؤولية المشروع | gameplay aggregate وقواعد المباراة | admission/authorization/session/registry primitives | يوجد مشروع Host يشير إلى Core وDomain ويحتوي سجل الهوية؛ لا توجد بعد gameplay composition تملك Domain Match وتربط مسار admission بالتنفيذ |
 
-Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي يتطلب ActorId، ولا يحتوي Collapse أو Debuff أو Vote أو Spirit economy. كما أن Host mapping لا ينشئ clock adapter ولا يقرر تحويلات الوقت أو الحالة. Core MatchPlayerRegistry يخزن IVitalityAccount وتتحقق بعض خدمات admission/authorization من حالته؛ هذا لا يطابق قيد الملكية المعتمد إذا استُخدم كمرجع Gameplay eligibility. يجب فصل التحقق التقني عن أهلية اللعب قبل إضافة handlers، دون مزامنة Vitality أو Lifecycle بين المشروعين.
+Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي يتطلب ActorId، ولا يحتوي Collapse أو Debuff أو Vote أو Spirit economy. كما أن Core لا يملك clock adapter. ربط MatchId/ActorId بهويات Domain موجود الآن في `CostOfStaying.Host.IdentityMappingRegistry`، لكنه process-local ولا يربط بعد جلسة مصادقاً عليها بمثيل Domain Match حي.
 
 ### متطلبات قرار الترحيل
 
@@ -62,6 +50,18 @@ Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي 
 
 لا يمكن اختيار هذه التحويلات من الأرشيف أو من اختلاف الأنواع وحده؛ يلزم قرار معماري مقبول قبل الدمج.
 - لا تحتوي المكتبتان مراجع Unity أو FishNet في المشروعين الحاليين.
+
+## قيد ملكية الحالة — أقرّه المالك في 2026-12-06
+
+أقرّ المالك المبدأ التالي ضمن نطاق محدد، وسُجل في ADR-101 بوصفه قيداً معتمداً جزئياً لا قبولاً كاملاً للسجل:
+
+- `Domain.Match` هو المصدر الوحيد لحالة اللعب، بما فيها Vitality وLifecycle.
+- `Core` مسؤول عن الجلسات والاتصالات والعضوية التقنية والتسلسل والقبول التقني. لا يجوز أن تكون `IVitalityAccount` نسخة بديلة من Domain أو مرجع Gameplay eligibility.
+- `Host` يملك Match runtime composition وowner loop، ويربط الهوية التقنية بـDomain، ويطلب من Domain تقييم شروط اللعب وتنفيذ قواعدها.
+
+**الأثر على التنفيذ الحالي:** اعتماد Core على `IVitalityAccount` في `MatchPlayerRegistry` وبعض مسارات admission/authorization فجوة تعاقدية يجب حلها قبل Gameplay Handlers. لا تُحل الفجوة بنسخ Vitality/Lifecycle من Domain إلى Core. يلزم عقد يميز technical membership/session admission عن Gameplay authorization، مع اختبارات تثبت أن قرارات اللعب تقرأ Domain canonical state. لا يغير هذا القيد أي API أو سلوك قائم تلقائياً.
+
+**الحالة:** قيد الملكية أقرّه المالك؛ ADR-101 وD2/D-07 ما زالت مفتوحة لبقية تفاصيل الهوية والوقت والأنواع والأحداث والتسلسل والاحتفاظ.
 
 ## 3. ما لا يوجد
 
