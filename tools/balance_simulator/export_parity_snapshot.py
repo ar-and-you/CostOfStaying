@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Export a deterministic Python snapshot for draft C# Domain comparison."""
+
 from __future__ import annotations
 
 import argparse
