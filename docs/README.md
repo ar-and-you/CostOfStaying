@@ -111,7 +111,7 @@
 - [مصفوفة CI الفعلية](quality/CI_MATRIX.md) — مطابقة لملفات Workflows المتتبعة على SHA اللقطة.
 - [خطة تكافؤ Python وC#](quality/PARITY_PLAN.md) — Planned؛ لا يوجد تكافؤ مباشر مثبت حالياً.
 - [مقترح عقد التكافؤ العابر للغات — 2026-12-07](quality/PARITY_CONTRACT_PROPOSAL_2026-12-07.md) — PROPOSED؛ fixture أولي ولا يغطي جميع الانتقالات.
-- [تقرير تشغيل مقارنة C# وPython — 2026-12-07](quality/PYTHON_CSHARP_PARITY_REPORT_2026-12-07.md) — PENDING_CSHARP_EXECUTION حتى نجاح CI على SHA واحد.
+- [تقرير تشغيل مقارنة C# وPython — 2026-12-07](quality/PYTHON_CSHARP_PARITY_REPORT_2026-12-07.md) — نجح fixture واحد في CI على SHA `367f6210...`؛ التكافؤ العام غير مثبت.
 - [نموذج تهديدات الشبكة — 2026-12-07](security/NETWORK_THREAT_MODEL_2026-12-07.md) — يميز primitives الموجودة عن Host/transport/auth غير المنفذة.
 - [قائمة تدقيق سلسلة التوريد — 2026-12-07](security/SUPPLY_CHAIN_CHECKLIST_2026-12-07.md) — قائمة تحقق، وليست شهادة أمنية.
 - [ملاحظات RIP المحلية — 2026-12-07](quality/PLAYTEST_RIP_NOTES_2026-12-07.md) — أسئلة تصميمية؛ ليست نتائج لعب بشري.

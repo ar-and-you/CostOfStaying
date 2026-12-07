@@ -23,7 +23,7 @@ The requested step count is an upper bound; either simulation may stop early if 
 
 ## Limitations
 
-- CI is the first intended execution of the C# runner; do not claim parity until the exact-head workflow succeeds.
+- One exact-head CI fixture executed successfully on commit `367f6210dc651bc6c56cd2e6096cf23bedcd6c54`: the C# runner, Python exporter, and comparator all passed. This is one fixture only, not proof of general parity; re-run after changes to Domain, runner, exporter, or contract.
 - The fixture does not yet cover variable action logs, event ordering, all tick sizes, reconnect behavior, or every Domain transition.
 - `input.schema.json` remains a placeholder because the runner does not yet consume a shared scenario file.
 - Python-only regression tests are not cross-language parity evidence.
