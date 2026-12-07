@@ -52,21 +52,21 @@ Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي 
 هذه الاختيارات معتمدة في ADR-101؛ الفجوات المتبقية تنفيذية ولا تتطلب إعادة فتح القرار إلا إذا ظهرت أدلة/متطلبات جديدة.
 - لا تحتوي المكتبتان مراجع Unity أو FishNet في المشروعين الحاليين.
 
-## قيد ملكية الحالة — أقرّه المالك في 2026-12-06
+## قيد ملكية الحالة — ADR-101 ACCEPTED (2026-12-07)
 
-اعتمد المالك المبدأ التالي ضمن ADR-101 المقبول في 2026-12-07، إلى جانب توصيات البنود الستة المرتبطة بـD2 وD-07:
+اعتمد المالك المبدأ التالي ضمن ADR-101 المقبول، إلى جانب توصيات البنود الستة المرتبطة بـD2 وD-07:
 
 - `Domain.Match` هو المصدر الوحيد لحالة اللعب، بما فيها Vitality وLifecycle.
 - `Core` مسؤول عن الجلسات والاتصالات والعضوية التقنية والتسلسل والقبول التقني. لا يجوز أن تكون `IVitalityAccount` نسخة بديلة من Domain أو مرجع Gameplay eligibility.
 - `Host` يملك Match runtime composition وowner loop، ويربط الهوية التقنية بـDomain، ويطلب من Domain تقييم شروط اللعب وتنفيذ قواعدها.
 
-**الأثر على التنفيذ الحالي:** اعتماد Core على `IVitalityAccount` في `MatchPlayerRegistry` وبعض مسارات admission/authorization فجوة تعاقدية يجب حلها قبل Gameplay Handlers. لا تُحل الفجوة بنسخ Vitality/Lifecycle من Domain إلى Core. يلزم عقد يميز technical membership/session admission عن Gameplay authorization، مع اختبارات تثبت أن قرارات اللعب تقرأ Domain canonical state. لا يغير هذا القيد أي API أو سلوك قائم تلقائياً.
+**الأثر على التنفيذ الحالي:** مسارات admission/authorization على `main` تستخدم `IMatchMembershipRegistry` ولا تقرأ `IVitalityAccount.State` أو `IMatchLifecycle.Phase`؛ وسياق authorization يحمل SessionId/ActorId/MatchId/ReceivedAt/command فقط. كما أن `MatchRosterSnapshotBuilder` يستهلك `IMatchGameplayProjection` المشتق من Domain. الفجوة المتبقية هي legacy compatibility API/storage في `IMatchPlayerRegistry`/`MatchPlayerRegistry` وfactory `CoreComposition.CreateVitalityAccount`؛ PR #121 يزيلها من registry/composition، وهو مفتوح وفحوصه الخضراء على رأسه الحالي. لا تستخدم هذه الحسابات legacy كسلطة Gameplay، ولا تحذف الأنواع/الواجهات العامة قبل خطة deprecation/compatibility وفق §4.
 
 **الحالة:** ADR-101 وقرارات D2/D-07 المرتبطة به معتمدة على `main` منذ 2026-12-07. لا يعني الاعتماد أن جميع عقود التحويل أو الترحيل أو الاستمرارية نُفذت؛ تظل الفجوات التنفيذية أدناه مفتوحة حتى تُعالج باختبارات وتغييرات متوافقة.
 
 ## 3. ما لا يوجد
 
-يوجد Host assembly وسجل هوية، كما توجد نماذج أولية لـTrustedMatchRuntime وmailbox محدود لتسلسل بعض عمليات المباراة. لكنها لا تثبت بعد اكتمال typed gameplay handlers أو atomic mutation/rollback أو تكامل transport/reconnect أو persistence/recovery. لا يوجد مزود نقل إنتاجي أو Dedicated Server أو credential provider أو Android/iOS build. ولا يوجد Unity project كامل مثبت بإصدار Editor وحزم قابلة للبناء؛ النموذج المحلي المنفصل لا يثبت تكامل Unity إنتاجياً.
+يوجد Host assembly وسجل هوية، و`TrustedMatchRuntime` أولي مدمج على `main`: يملك Domain.Match ويستخدم bounded single-consumer mailbox لمسارات AddPlayer/Start/Tick/Actor مع membership/mapping revalidation. لا يثبت ذلك اكتمال typed gameplay handlers أو atomic mutation/rollback أو تكامل transport/reconnect أو persistence/recovery. لا يوجد مزود نقل إنتاجي أو Dedicated Server أو credential provider أو Android/iOS build. ولا يوجد Unity project كامل مثبت بإصدار Editor وحزم قابلة للبناء؛ النموذج المحلي المنفصل لا يثبت تكامل Unity إنتاجياً.
 
 ## 4. قرار التغيير
 
@@ -85,7 +85,7 @@ Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي 
 | المخزن | الحد الحالي | تحرير السعة |
 |---|---|---|
 | SessionRegistry | capacity صريح وMatchId ثابت من CoreComposition | إزالة Closed بعد drain/reset؛ لا مشاركة بين match scopes |
-| MatchPlayerRegistry | capacity صريح وقت الإنشاء | Remove(actorId) |
+| MatchPlayerRegistry | capacity صريح وقت الإنشاء؛ عضوية ActorId مستقلة عن حساب Vitality legacy | Remove(actorId)؛ PR #121 يزيل account compatibility storage/API من registry |
 | ConnectionSessionRegistry | capacity صريح وقت الإنشاء | TryDetach(connectionId) |
 | CommandAdmissionQueue | queue capacity صريح | TryDequeue |
 | CommandSequenceTracker | maximumTrackedSessions وmaximumSequenceJump صريحان | ResetSession بعد cleanup |
