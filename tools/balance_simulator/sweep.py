@@ -13,7 +13,7 @@ import tempfile
 import time
 from collections import Counter, defaultdict
 
-from simulate import PRESETS, run_match
+from simulate import MATCH_OUTCOMES, PRESETS, run_match
 
 
 def wilson_interval(successes, total, z=1.959963984540054):
@@ -42,7 +42,24 @@ def wilson_interval(successes, total, z=1.959963984540054):
         )
         / denominator
     )
-    return center - margin, center + margin
+    # Enforce the exact mathematical endpoints. Floating-point cancellation can
+    # otherwise return a tiny positive lower bound for zero successes.
+    lower = 0.0 if successes == 0 else max(0.0, center - margin)
+    upper = 1.0 if successes == total else min(1.0, center + margin)
+    return lower, upper
+
+
+def _outcome_counts(group):
+    """Count every canonical outcome, including zeroes, and preserve new labels."""
+    counts = Counter()
+    for row in group:
+        outcome = row["outcome"]
+        if not isinstance(outcome, str) or not outcome:
+            raise ValueError("sweep outcome labels must be non-empty strings")
+        counts[outcome] += 1
+
+    labels = set(MATCH_OUTCOMES) | set(counts)
+    return {outcome: counts.get(outcome, 0) for outcome in sorted(labels)}
 
 
 def summarize_rows(rows):
@@ -62,9 +79,7 @@ def summarize_rows(rows):
             "duration_stdev": (
                 statistics.stdev(durations) if len(durations) > 1 else 0.0
             ),
-            "outcome_counts": dict(
-                sorted(Counter(row["outcome"] for row in group).items())
-            ),
+            "outcome_counts": _outcome_counts(group),
             "final_vitality_mean": statistics.fmean(
                 row["final_vitality_mean"] for row in group
             ),
