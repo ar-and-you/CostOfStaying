@@ -87,6 +87,18 @@ jobs:
       - name: Run Python simulator regression tests
         run: python3 tools/balance_simulator/test_parity.py
 
+      - name: Run parity comparator unit tests
+        run: python3 -m unittest discover -s tests/parity -p 'test_*.py' -v
+
+      - name: Export C# Domain parity snapshot
+        run: dotnet run --project prototypes/CostOfStaying.ParityRunner/CostOfStaying.ParityRunner.csproj --configuration Release -- --steps 250 --step-seconds 0.1 > /tmp/csharp-parity.json
+
+      - name: Export Python simulator parity snapshot
+        run: python3 tools/balance_simulator/export_parity_snapshot.py --steps 250 --step-seconds 0.1 > /tmp/python-parity.json
+
+      - name: Compare C# Domain and Python snapshots
+        run: python3 tests/parity/compare_parity.py --python-json /tmp/python-parity.json --csharp-json /tmp/csharp-parity.json
+
       - name: Run balance sweep statistics tests
         run: python3 tools/balance_simulator/test_sweep.py
 
