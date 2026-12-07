@@ -11,6 +11,7 @@
 python3 tools/balance_simulator/simulate.py --preset default --seed 42
 python3 tools/balance_simulator/test_parity.py
 python3 tools/balance_simulator/test_sweep.py
+python3 tools/balance_simulator/test_bot_voting.py
 python3 tools/balance_simulator/sweep.py --preset default --runs 10 --output /tmp/costofstaying-sim/balance-sweep.csv
 python3 tools/balance_simulator/sweep.py --preset fast-decay --runs 10 --output /tmp/costofstaying-sim/fast-decay.csv
 python3 tools/balance_simulator/sweep.py --preset slow-decay --runs 10 --output /tmp/costofstaying-sim/slow-decay.csv
@@ -22,6 +23,7 @@ python3 tools/playtest/run_sessions.py --sessions 10 --output /tmp/costofstaying
 - `simulate.py` — محاكاة مباراة واحدة (4 لاعبين، قرارات عشوائية قابلة للتكرار).
 - `sweep.py` — مسح بارامتري لمعدلات التآكل وفترات Collapse وCooldown، مع ملخصات وصفية لمدة المباراة وVitality النهائية وBetrayal وعمليات النقل والانهيار وأعداد Alive/Spirit، وتوزيع النتائج وفواصل Wilson 95%. تنتج CI ثلاثة ملفات CSV استكشافية (default وfast-decay وslow-decay)، كل منها 10 بذور × 27 إعداداً؛ أي 810 مباراة اصطناعية؛ هذه إحصاءات استكشافية وليست دليلاً على التوازن أو جلسات بشرية.
 - `test_sweep.py` — اختبارات لوظائف الإحصاءات الوصفية وفواصل Wilson.
+- `test_bot_voting.py` — اختبارات انحدار تثبّت سياسة تصويت البوتات المنفذة (فتح واحد عند 3 أحياء، فرصة 30%/tick، ميل 70/30 Yes/No، إغلاق بالإجماع فقط، RNG مشترك)؛ راجع [افتراضات تصويت البوتات](../../docs/quality/BOT_VOTING_ASSUMPTIONS_2026-12-07.md) (PROPOSED). هذه الاختبارات تثبت سلوك المحاكي ولا تعتمد السياسة كقرار تصميمي.
 
 تستخدم فواصل Wilson الصيغة الموصوفة في [NIST/SEMATECH e-Handbook](https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm)، وتستخدم مقاييس المتوسط/الوسيط والانحراف المعياري من مكتبة [Python statistics](https://docs.python.org/3/library/statistics.html). فواصل 95% اسمية واستكشافية؛ تفترض تفسيراً ثنائياً مناسباً للعينة، ولا يحوّل تسلسل البذور الحتمي هذه التشغيلات تلقائياً إلى عينة بشرية مستقلة أو دليلاً إحصائياً على توازن اللعب.
 - `presets.json` — إعدادات استكشافية؛ يتحقق `simulate.py` من الحقول المطلوبة والأنواع والقيم المحدودة والنطاقات قبل بدء المحاكاة، مع إبقاء `hintCooldownSeconds` اختيارياً افتراضياً بقيمة Domain الحالية (15 ثانية). هذا تحقق بنيوي/نطاقي متوافق مع قيود `MatchConfig` المعروفة، وليس اختبار تكافؤ cross-language.

@@ -84,6 +84,9 @@ jobs:
       - name: Run balance sweep statistics tests
         run: python3 tools/balance_simulator/test_sweep.py
 
+      - name: Run bot-voting assumption tests
+        run: python3 tools/balance_simulator/test_bot_voting.py
+
       - name: Generate exploratory balance sweeps for all presets
         run: |
           set -euo pipefail
