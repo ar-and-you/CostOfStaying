@@ -21,10 +21,10 @@
 
 ## 2. حدود الهوية التي تمنع اختراع تحقق العضوية
 
-- `MatchPlayerRegistry` يفهرس أعضاء Core بواسطة `ActorId` (`ulong` typed).
+- `MatchPlayerRegistry` يحتفظ بفهرس عضوية تقني بواسطة `ActorId` (`ulong` typed)، لكنه ما زال يملك compatibility API legacy لتسجيل/استرجاع `IVitalityAccount`. مسارات admission/authorization الحالية تعتمد على `IMatchMembershipRegistry` ولا تقرأ الحساب.
 - `BetrayalEvent` يحمل `ActorId` للمصدر و`VictimId` للهدف؛ و`VictimId` هو `ulong` typed مستقل عن `ActorId`.
-- طبقة Domain تستخدم `Guid` في `Match.Id` و`Player.Id`، بينما Core يستخدم `MatchId` و`ActorId` من نوع `ulong`. تؤكد مصفوفة `docs/architecture/DOMAIN_CORE.md` أن mapping ثابتاً مطلوب ولا يوجد تحويل مباشر أو ضمني.
-- `Domain.Match.TryTransfer` يستقبل `Guid sourceId/targetId`، بينما `BetrayalEvent` لا يحمل `Guid` ولا يوجد في المصدر adapter/resolver موثق يربط `Player.Id` بـ`ActorId` أو `VictimId` بـ`ActorId`.
+- طبقة Domain تستخدم `Guid` في `Match.Id` و`Player.Id`، بينما Core يستخدم `MatchId` و`ActorId` من نوع `ulong`. يوجد الآن `IdentityMappingRegistry` مملوك لـHost يربط الهويات على مستوى المباراة، و`TrustedMatchRuntime` يعيد التحقق من mapping داخل mailbox.
+- `Domain.Match.TryTransfer` يستقبل `Guid sourceId/targetId`، وHost mapping يربط ActorId بـDomain Player Guid. لكن `BetrayalEvent.VictimId` ما زال مجال هوية منفصلاً ولا يثبت mapping موثوقاً للطرف المستهدف داخل ledger.
 - لذلك توجد فجوتا mapping منفصلتان: Domain `Player.Id` ↔ Core `ActorId`، ثم `VictimId` ↔ الهوية canonical للعضو. لا يجوز سدّهما بـcast أو string conversion أو مساواة القيم الرقمية.
 - الاختبار `Constructor_AllowsEqualNumericValuesAcrossDistinctIdentityDomains` يثبت فقط أن تساوي الأرقام في نوعي `ActorId` و`VictimId` لا يرفض الحدث؛ ولا يثبت أن الهويتين تعودان للشخص نفسه أو أن الهدف عضو بالمباراة.
 - لا توجد حالياً Gameplay handler أو خدمة تربط `AuthenticatedCommand<T>` بتسجيل `BetrayalEvent`.
@@ -37,11 +37,11 @@
 
 1. يتطلب `IMatchCommandAuthorizationPolicy<TCommand>` غير null عند الإنشاء؛ غيابها construction failure.
 2. يرفض envelope غير الصالح، والجلسة غير المصادق عليها، والـActor غير الموجود في roster قبل استدعاء policy.
-3. ينشئ context من SessionId وActorId وMatchId وMatchPhase وPlayerLifecycleState وReceivedAt وcommand، ولا يأخذ هذه الحقائق من payload العميل.
+3. ينشئ context من SessionId وActorId وMatchId وReceivedAt وcommand فقط. لا يحتوي MatchPhase أو PlayerLifecycleState أو Vitality أو Gameplay eligibility؛ هذا مقصود بعد ADR-101.
 4. يستدعي policy قبل queue admission ثم يعيد التقييم بعد dequeue وقبل تسليم الأمر للمعالج.
 5. نتيجة policy غير المهيأة تتحول إلى `InvalidState`، والاستثناء يتحول إلى `Unavailable`؛ لا توجد permissive fallback.
 
-كما تم إخفاء `CreateCommandAdmissionService<T>` و`CreateMatchCommandAdmissionService<T>` عن public API في CoreComposition؛ فهما بوابتان أدنى لا يجوز أن تكونا ingress عامّاً لأوامر Gameplay لأنها لا تفرض Gameplay policy. يظل الوصول الداخلي لهما محصوراً في تركيب Core والاختبارات الصديقة.
+`CreateCommandAdmissionService<T>` و`CreateMatchCommandAdmissionService<T>` ما زالتا public factories في `CoreComposition`، لكنهما تستدعيان `EnsureNotGameplaySensitive<TCommand>` وترفضان أنواع الأوامر المصنفة Gameplay-sensitive. هما بوابتان تقنيتان لأوامر غير حساسة فقط. المسار الحساس يستخدم `CreateMatchCommandAuthorizationService<TCommand>` مع policy صريحة؛ وهذا لا يحل محل قرار Gameplay النهائي داخل Domain/Host.
 
 هذا يثبت **رفض غياب policy عند إنشاء مسار التفويض**، لكنه لا يثبت أن policy الممررة صحيحة أو restrictive، ولا يثبت أن جميع أنواع الأوامر في المنتج تمر بهذا المسار.
 
@@ -96,9 +96,9 @@
 
 ## 7. الحالة الأمنية
 
-- **F-001:** fail-closed على مستوى public Core ingress صار أقوى بعد إخفاء factories التي تتجاوز Gameplay policy. لا تغلق بالكامل قبل وجود command catalogue إنتاجي واختبارات restrictive لكل أمر فعلي.
+- **F-001:** fail-closed على مستوى Core ingress صار أقوى عبر منع factories التقنية من استقبال أنواع Gameplay-sensitive واشتراط policy صريحة في مسار التفويض. لا تغلق بالكامل قبل وجود command catalogue إنتاجي وtyped Host handlers واختبارات restrictive لكل أمر فعلي.
 - **F-002:** الكتابة العامة المباشرة ممنوعة، لكن المسار الموثوق والتحقق من عضوية Victim وسلطة الفعل غير منفذ. تبقى مفتوحة.
 - **F-003:** لا تغيير في retention أو replay semantics.
-- **F-004:** منفذة ومختبرة على فرع المراجعة؛ لم تدمج في main.
+- **F-004:** تحقق من حالة التنفيذ/التغطية على الرأس الحالي قبل اعتبارها مغلقة؛ لا تستنتج الإغلاق من تقارير فرع قديم.
 
 هذه الوثيقة جرد ومواصفة ربط أمنية؛ لا تعتمد قواعد لعب جديدة ولا تعتبر نتائج المقترحات قرارات منتج.
