@@ -28,7 +28,8 @@ public sealed class TrustedMatchRuntimeTests
             new ManualClock(),
             membership,
             mappings,
-            4));
+            4,
+            1.0));
 
         Assert.Throws<ArgumentException>(() => new TrustedMatchRuntime(
             new MatchId(18),
@@ -50,6 +51,64 @@ public sealed class TrustedMatchRuntimeTests
     }
 
     [Test]
+    public void Constructor_RejectsInvalidMaximumTickDelta()
+    {
+        CoreComposition composition = CoreComposition.Create(new MatchId(17));
+        IMatchMembershipRegistry membership = composition.CreateMatchPlayerRegistry(composition.MatchId, 4);
+        var mappings = new IdentityMappingRegistry();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => new TrustedMatchRuntime(
+            composition.MatchId,
+            Guid.NewGuid(),
+            new MatchConfig(),
+            new ManualClock(),
+            membership,
+            mappings,
+            4,
+            0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new TrustedMatchRuntime(
+            composition.MatchId,
+            Guid.NewGuid(),
+            new MatchConfig(),
+            new ManualClock(),
+            membership,
+            mappings,
+            4,
+            double.NaN));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new TrustedMatchRuntime(
+            composition.MatchId,
+            Guid.NewGuid(),
+            new MatchConfig(),
+            new ManualClock(),
+            membership,
+            mappings,
+            4,
+            double.PositiveInfinity));
+    }
+
+    [Test]
+    public async Task TryTick_RejectsDeltaAboveConfiguredMaximumBeforeQueueAdmission()
+    {
+        TrustedMatchRuntime runtime = CreateRuntime(
+            out ManualClock clock,
+            out _,
+            out _,
+            mailboxCapacity: 4,
+            maximumTickDeltaSeconds: 0.25);
+        Task consumer = runtime.RunAsync();
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => runtime.TryTick(0.250001, out _));
+        Assert.That(runtime.State, Is.EqualTo(TrustedMatchRuntimeState.Running));
+
+        clock.Advance(0.25);
+        Assert.That(runtime.TryTick(0.25, out Task<Result>? accepted), Is.EqualTo(MailboxPostResult.Accepted));
+        Assert.That((await accepted!.WaitAsync(TimeSpan.FromSeconds(5))).IsSuccess, Is.True);
+
+        await runtime.StopAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        await consumer.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    [Test]
     public void Constructor_RequiresExclusiveEmptyMembershipRegistry()
     {
         CoreComposition composition = CoreComposition.Create(new MatchId(17));
@@ -63,7 +122,8 @@ public sealed class TrustedMatchRuntimeTests
             new ManualClock(),
             membership,
             new IdentityMappingRegistry(),
-            4));
+            4,
+            1.0));
     }
 
     [Test]
@@ -128,7 +188,8 @@ public sealed class TrustedMatchRuntimeTests
             new ManualClock(),
             membership,
             new IdentityMappingRegistry(),
-            4);
+            4,
+            1.0);
         Task consumer = runtime.RunAsync();
         Guid playerId = Guid.NewGuid();
 
@@ -224,6 +285,7 @@ public sealed class TrustedMatchRuntimeTests
         out IdentityMappingRegistry mappings,
         out IMatchMembershipRegistry membership,
         int mailboxCapacity,
+        double maximumTickDeltaSeconds = 1.0,
         ServerResourceBudget? resourceBudget = null)
     {
         CoreComposition composition = CoreComposition.Create(new MatchId(17));
@@ -238,6 +300,7 @@ public sealed class TrustedMatchRuntimeTests
             membership,
             mappings,
             mailboxCapacity,
+            maximumTickDeltaSeconds: 1.0,
             resourceBudget);
     }
 }
