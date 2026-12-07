@@ -66,6 +66,7 @@
 - [قالب ADR](adr/ADR_TEMPLATE.md)
 - [ADR-105 — تغليف مجموعات Domain العامة (تسجيل قرار D-03 النافذ)](adr/ADR-105_DOMAIN_PUBLIC_COLLECTIONS_ENCAPSULATION.md) — ACCEPTED (2026-12-07)؛ القرار المصدر نافذ والتنفيذ مدمج عبر PR #106.
 - [ADR-106 — سياسة Collapse عند تأخر Tick (D-06)](adr/ADR-106_COLLAPSE_CATCHUP_POLICY.md) — ACCEPTED (2026-12-07)؛ دلالات skip نافذة دون تغيير أي رقم توازن.
+- [ADR-107 — إطار شبكة Unity وحدود Domain Bridge](adr/ADR-107_UNITY_NETWORKING_AND_BRIDGE.md) — PROPOSED؛ لا يختار NGO/FishNet ويؤجل القرار حتى Unity Editor وقياس الخيارات.
 - [F-003 — سياسة الاحتفاظ وحدود الذاكرة وإعادة التشغيل](decisions/F-003_RETENTION_POLICY.md) — Proposed؛ مكملة لـD-04 ولا تعتمد eviction أو مدد احتفاظ.
 - [D2 — عقد التوافق بين Domain وCore](decisions/D2_DOMAIN_CORE_CONTRACT.md) — المعتمد عبر [ADR-101](adr/ADR-101_DOMAIN_CORE_BOUNDARY.md) (ACCEPTED 2026-12-07): Option A للهوية + توصيات البنود الستة.
 - [D-03 — تغليف مجموعات Domain العامة وخطة التوافق](decisions/D-03_DOMAIN_ENCAPSULATION.md) — DECIDED 2026-12-07؛ واجهات قراءة فقط داخل Domain، بلا تغيير لقواعد اللعب أو D-04.
