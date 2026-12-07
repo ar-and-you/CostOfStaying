@@ -13,7 +13,7 @@
 | GOV-007 | تشغيل الوكلاء وحوكمتهم | ACTIVE | `../ai/AI_AGENT_OPERATING_MODEL.md` + `../ai/AI_AGENT_GOVERNANCE_POLICY.md` | استخدام الوكلاء والمهارات ومزودي النماذج |
 | SEC-001 | إدارة الأسرار | ACTIVE | `../security/SECRETS_MANAGEMENT.md` | إدارة الأسرار في المستودع والـCI |
 | GAME-001 | قواعد اللعبة | PROPOSED FOR PLAYTEST | `../02_GAME_RULES_SPECIFICATION.md` | تصميم اللعب فقط |
-| ARCH-001 | حد Domain/Core والتكدس | TBD | `../architecture/DOMAIN_CORE.md` و`../adr/README.md` | المعمارية |
+| ARCH-001 | حد Domain/Core والتكدس | ACCEPTED (ADR-101؛ 2026-12-07) | `../adr/ADR-101_DOMAIN_CORE_BOUNDARY.md` + `../architecture/DOMAIN_CORE.md` | المعمارية |
 | NET-001 | الشبكة وخادم المباراة | PROPOSED | `../architecture/NETWORK_ARCHITECTURE.md` | شبكة مستقبلية |
 | DEP-001 | Backend والاستضافة | TBD | `../architecture/BACKEND_AND_HOSTING.md` | بنية تشغيل مستقبلية |
 
