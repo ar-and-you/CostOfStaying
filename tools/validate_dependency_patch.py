@@ -10,13 +10,10 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING
+from typing import Any
 
 import defusedxml.ElementTree as SafeET
 from defusedxml import DefusedXmlException
-
-if TYPE_CHECKING:
-    import xml.etree.ElementTree as ET  # nosec B405  # type annotations only; parsing always goes through defusedxml.
 
 MAX_FILES = 50
 MAX_PATCH_BYTES = 1024 * 1024
@@ -224,7 +221,7 @@ def reject_xml_dtd(data: bytes, label: str) -> None:
         fail(f"MSBuild XML must not declare a DTD or entities: {label}")
 
 
-def parse_msbuild_xml(data: bytes, label: str) -> ET.Element:
+def parse_msbuild_xml(data: bytes, label: str) -> Any:
     reject_xml_dtd(data, label)
     parser = SafeET.XMLParser(
         forbid_dtd=True,
@@ -397,8 +394,8 @@ def diff_msbuild_text(
     relative_path: str,
     element_name: object,
     parent_name: str | None,
-    old_node: ET.Element,
-    new_node: ET.Element,
+    old_node: Any,
+    new_node: Any,
 ) -> int:
     if old_node.text == new_node.text:
         return 0
@@ -415,7 +412,7 @@ def validate_msbuild_dependency_only(files: list[str]) -> None:
     """Allow only existing PackageReference/PackageVersion version-value edits."""
     root = Path.cwd().resolve()
 
-    def parse(data: bytes, label: str) -> ET.Element:
+    def parse(data: bytes, label: str) -> Any:
         return parse_msbuild_xml(data, label)
 
     for relative in files:
@@ -439,8 +436,8 @@ def validate_msbuild_dependency_only(files: list[str]) -> None:
         allowed_changes = 0
 
         def compare(
-            old_node: ET.Element,
-            new_node: ET.Element,
+            old_node: Any,
+            new_node: Any,
             parent_name: str | None = None,
             relative_path: str = relative,
         ) -> None:
