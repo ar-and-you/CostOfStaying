@@ -12,10 +12,13 @@ import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path, PurePosixPath
 
+import defusedxml.ElementTree as SafeET
+from defusedxml import DefusedXmlException
+
 MAX_FILES = 50
 MAX_PATCH_BYTES = 1024 * 1024
-NUGET_VERSION_PATTERN = re.compile(
-    r"^[0-9]+(?:[.][0-9]+){0,3}(?:-[0-9A-Za-z-]+(?:[.][0-9A-Za-z-]+)*)?(?:[+][0-9A-Za-z-]+(?:[.][0-9A-Za-z-]+)*)?$"
+VERSION_SYMBOLS = frozenset(
+    "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-"
 )
 HEADER = re.compile(r"^diff --git a/(\S+) b/(\S+)$")
 SENSITIVE_PARTS = {".git", ".github", ".agents", "docs", "tools"}
@@ -37,9 +40,30 @@ def fail(message: str) -> None:
     raise PatchValidationError(message)
 
 
+def is_identifier_sequence(value: str) -> bool:
+    """Match NuGet prerelease/build identifier runs: [0-9A-Za-z-]+ split by dots."""
+    parts = value.split(".")
+    return all(
+        part and all(symbol in VERSION_SYMBOLS for symbol in part) for part in parts
+    )
+
+
 def is_literal_nuget_version(value: str) -> bool:
     """Reject MSBuild expressions; dependency versions must be literal values."""
-    return bool(NUGET_VERSION_PATTERN.fullmatch(value.strip()))
+    candidate = value.strip()
+    numeric_part, plus, build_part = candidate.partition("+")
+    if plus and not is_identifier_sequence(build_part):
+        return False
+    core_part, hyphen, prerelease_part = numeric_part.partition("-")
+    if hyphen and not is_identifier_sequence(prerelease_part):
+        return False
+    core_numbers = core_part.split(".")
+    if not 1 <= len(core_numbers) <= 4:
+        return False
+    return all(
+        number.isascii() and number.isdigit() and bool(number)
+        for number in core_numbers
+    )
 
 
 def safe_path(value: str) -> str:
@@ -199,15 +223,19 @@ def reject_xml_dtd(data: bytes, label: str) -> None:
 
 def parse_msbuild_xml(data: bytes, label: str) -> ET.Element:
     reject_xml_dtd(data, label)
+    parser = SafeET.XMLParser(
+        forbid_dtd=True,
+        forbid_entities=True,
+        forbid_external=True,
+        target=ET.TreeBuilder(insert_comments=True, insert_pis=True),
+    )
     try:
-        return ET.fromstring(
-            data,
-            parser=ET.XMLParser(
-                target=ET.TreeBuilder(insert_comments=True, insert_pis=True)
-            ),
-        )
+        parser.feed(data)
+        return parser.close()
     except ET.ParseError as exc:
         fail(f"Invalid MSBuild XML in {label}: {exc}")
+    except DefusedXmlException as exc:
+        fail(f"Unsafe MSBuild XML in {label}: {exc}")
 
 
 def run_git(*args: str) -> str:
@@ -255,8 +283,15 @@ def read_lock_setting(candidate: Path) -> tuple[list[bool], bool]:
         fail(f"Cannot safely inspect MSBuild file {candidate}: {exc}")
     try:
         reject_xml_dtd(candidate_bytes, str(candidate))
-        xml_root = ET.fromstring(candidate_bytes)
+        xml_root = SafeET.fromstring(
+            candidate_bytes,
+            forbid_dtd=True,
+            forbid_entities=True,
+            forbid_external=True,
+        )
     except ET.ParseError as exc:
+        fail(f"Cannot safely inspect MSBuild file {candidate}: {exc}")
+    except DefusedXmlException as exc:
         fail(f"Cannot safely inspect MSBuild file {candidate}: {exc}")
     values: list[bool] = []
     ambiguous = False

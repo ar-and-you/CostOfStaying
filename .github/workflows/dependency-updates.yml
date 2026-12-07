@@ -39,8 +39,8 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Install pinned Ruff
-        run: python -m pip install ruff==0.17.6
+      - name: Install pinned Ruff and defusedxml
+        run: python -m pip install ruff==0.17.6 defusedxml==0.7.1
       - name: Apply dependency updates and run validation
         run: bash tools/apply_dependency_updates.sh --prepare
       - name: Build data-only patch and manifest
