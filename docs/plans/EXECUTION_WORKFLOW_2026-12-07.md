@@ -149,6 +149,8 @@ flowchart LR
 5. تعريف دلالات atomicity/compensation عند الاستثناء؛ fail-stop لا يعني rollback.
 6. اختبارات تكامل من ingress إلى Domain result ورفض stale session/replay/cross-match، ثم إثبات bounded resource cleanup.
 
+**نتيجة مراجعة مستقلة لمرشح PR #91:** `TrustedMatchRuntime` يفحص أن `IMatchMembershipRegistry` فارغ عند الإنشاء ثم يحتفظ بمرجع mutable يقدمه المستدعي؛ والواجهة العامة تسمح بـ`Register` و`Remove`. لذلك حصرية المالك الواحد ليست مفروضة تقنياً ويمكن للمستدعي الاحتفاظ بمرجع وتعديل العضوية خارج Mailbox. سُجلت الملاحظة في PR #91 (تعليق review #7481101213). يجب نقل إنشاء/امتلاك سجل العضوية إلى Host runtime أو حصر mutation capability، مع اختبار alias، قبل اعتبار invariant single-writer مثبتاً.
+
 **بوابة الخروج:** كل أمر معتمد يمر عبر مسار واحد، والرفض لا يغير Domain state، وTick/Disconnect/cleanup مسلسلة، وكل اختبار مرتبط بـSHA حديث.
 
 ### المرحلة 4 — النقل والشبكة
