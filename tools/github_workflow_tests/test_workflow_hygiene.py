@@ -1,7 +1,7 @@
 import ast
 import io
 import re
-import subprocess
+import subprocess  # nosec B404
 import unittest
 from pathlib import Path
 
@@ -342,7 +342,7 @@ class WorkflowHygieneTests(unittest.TestCase):
     def test_publisher_script_and_embedded_python_are_syntactically_valid(self):
         script_path = ROOT / "tools" / "apply_dependency_updates.sh"
         script = script_path.read_text(encoding="utf-8")
-        subprocess.run(["bash", "-n", str(script_path)], check=True)
+        subprocess.run(["bash", "-n", str(script_path)], check=True)  # nosec B603 B607
         marker = "python3 - <<'PY'\n"
         self.assertIn(marker, script)
         publisher_python = script.split(marker, 1)[1].split("\nPY", 1)[0]
