@@ -61,11 +61,11 @@ Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي 
 
 **الأثر على التنفيذ الحالي:** اعتماد Core على `IVitalityAccount` في `MatchPlayerRegistry` وبعض مسارات admission/authorization فجوة تعاقدية يجب حلها قبل Gameplay Handlers. لا تُحل الفجوة بنسخ Vitality/Lifecycle من Domain إلى Core. يلزم عقد يميز technical membership/session admission عن Gameplay authorization، مع اختبارات تثبت أن قرارات اللعب تقرأ Domain canonical state. لا يغير هذا القيد أي API أو سلوك قائم تلقائياً.
 
-**الحالة:** قيد الملكية أقرّه المالك؛ ADR-101 وD2/D-07 ما زالت مفتوحة لبقية تفاصيل الهوية والوقت والأنواع والأحداث والتسلسل والاحتفاظ.
+**الحالة:** ADR-101 وقرارات D2/D-07 المرتبطة به معتمدة على `main` منذ 2026-12-07. لا يعني الاعتماد أن جميع عقود التحويل أو الترحيل أو الاستمرارية نُفذت؛ تظل الفجوات التنفيذية أدناه مفتوحة حتى تُعالج باختبارات وتغييرات متوافقة.
 
 ## 3. ما لا يوجد
 
-يوجد Host assembly وسجل هوية، لكن لا Domain-owning Match Host أو actor loop متكامل. لا يوجد Unity project أو FishNet/production transport provider أو Dedicated Server أو credential provider أو persistence أو Android/iOS build. وجود عقد ITransportAdapter وServer.Runtime mailbox لا يثبت تكامل شبكة أو مصادقة إنتاجية.
+يوجد Host assembly وسجل هوية، كما توجد نماذج أولية لـTrustedMatchRuntime وmailbox محدود لتسلسل بعض عمليات المباراة. لكنها لا تثبت بعد اكتمال typed gameplay handlers أو atomic mutation/rollback أو تكامل transport/reconnect أو persistence/recovery. لا يوجد مزود نقل إنتاجي أو Dedicated Server أو credential provider أو Android/iOS build. ولا يوجد Unity project كامل مثبت بإصدار Editor وحزم قابلة للبناء؛ النموذج المحلي المنفصل لا يثبت تكامل Unity إنتاجياً.
 
 ## 4. قرار التغيير
 
@@ -76,7 +76,7 @@ Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي 
 4. اختبارات انحدار تغطي قواعد Domain وخدمات Core معاً.
 5. تشغيل CI على SHA الترحيل وتحديث الوثائق والفهارس في الدفعة نفسها.
 
-لا يوجد ADR مقبول في `docs/adr/` على `main` حالياً؛ موافقة D2 Option A مسجلة بقرار مالك في Issue #66 ومحدودة بالهوية فقط، ولا تعني قبول ADR-101 أو اعتماد بقية عقد Domain/Core.
+اعتمد ADR-101 على `main` في 2026-12-07، بما في ذلك حدود ملكية Domain/Core والتوصيات الست المرتبطة بـD2 وD-07. لا يساوي ذلك تنفيذ الترحيل أو إغلاق الفجوات التنفيذية؛ يجب استيفاء شروط §4 أعلاه قبل أي تغيير API أو دمج.
 
 
 ## حدود الذاكرة في Core
