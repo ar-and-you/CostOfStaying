@@ -7,7 +7,7 @@ namespace CostOfStaying.Core
 
     /// <summary>
     /// Composition root for one server-owned Core simulation scope.
-    /// Create one instance per match scope; it owns the match-scoped ledger and creates match/player aggregates.
+    /// Create one instance per match scope; it owns the match-scoped ledger and creates identity-only registries/services.
     /// All mutation remains single-writer/server-serialized.
     /// </summary>
     public sealed class CoreComposition
