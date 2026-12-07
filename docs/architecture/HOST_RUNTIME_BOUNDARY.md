@@ -230,17 +230,17 @@ flowchart LR
 
 - Domain `Player` يملك Vitality وPlayerState الفعليين لقواعد اللعبة.
 - Core `VitalityAccount` يملك نموذجاً منفصلاً من `uint` و`PlayerLifecycleState`.
-- `MatchPlayerRegistry` الحالي يخزن `IVitalityAccount`، ومسارا admission/authorization يستخدمان حالة الحساب للتحقق من العضوية/Alive.
-- لا يوجد عقد تحويل معتمد بين Domain `double` وCore `uint` أو بين Lifecycle enums؛ إنشاء Core VitalityAccount مرآةً لكل Domain Player قد يصنع حالتي حقيقة تتباعدان.
+- `MatchPlayerRegistry` ما زال يحتفظ بمخزن/واجهة legacy لـ`IVitalityAccount`، لكن مسارات admission/authorization على main تستخدم `IMatchMembershipRegistry` ولا تقرأ حالة الحساب أو Alive.
+- لا يوجد عقد تحويل معتمد بين Domain `double` وCore legacy `uint` أو بين Lifecycle enums؛ لا تستخدم Core VitalityAccount مرآةً أو مصدر قرار Gameplay. PR #121 يزيل legacy account storage/API من registry وCoreComposition بعد نجاحه.
 
-**التوصية المعمارية المقترحة:** إبقاء Domain Match المصدر الوحيد لحالة Gameplay، وفصل عضوية Actor في Core عن Vitality/Lifecycle. يلزم تصميم contract عضوية مستقل (مثلاً `IMatchActorMembership` لا يعيد `IVitalityAccount`)؛ وتبقى قرارات Alive/Spirit/Eliminated داخل Host policy تقرأ Domain Player بعد حل الهوية، تحت نفس owner/gate. لا تنفذ هذا الفصل أو تغير Core API قبل ADR/موافقة مالك ومراجعة توافق.
+**الحالة المعمارية المعتمدة:** ADR-101 يجعل Domain.Match المصدر الوحيد لحالة Gameplay، وCore يقتصر على session/identity/technical membership. عقد `IMatchMembershipRegistry` موجود ومستخدم في admission/authorization؛ ولا تتضمن authorization context حقول Vitality/Lifecycle/Gameplay phase. تبقى إزالة واجهة/مخزن `IVitalityAccount` legacy عبر PR #121 خاضعة لاختبارات compatibility/deprecation وفق §4. وتظل قرارات Alive/Spirit/أي فعل Gameplay داخل Domain/Host؛ لا تضعها في Core.
 
 ### 11.6 عقد الزمن
 
 - Host وحده يقرأ monotonic clock؛ لا wall-clock ولا client timestamp لتقدم المحاكاة.
 - `IMatchClock.NowSeconds` هو الزمن الذي يراه Domain. لا تفترض أن `ServerTick` في Core يساوي ثانية أو يطابقه واحداً لواحد.
 - Tick رسالة داخل mailbox، لا callback مباشر إلى `Match.Tick`.
-- يحدد D-06 لاحقاً tick cadence وmaximum delta وcatch-up/backlog policy. حتى ذلك الحين لا تضف skip/replay/catch-up جديداً ولا تعتبر Tick كبيراً مكافئاً لسلسلة Ticks صغيرة.
+- ADR-106 حسم D-06 باعتماد skip semantics: لا replay لكل interval فائت، وتطبق Collapse واحدة بحد أقصى لكل لاعب حي في Tick ثم تعاد الجدولة من الوقت الحالي. لا تضف catch-up/replay يغير هذه الدلالة. يبقى ضبط `tickInterval` وحد `maximumTickDeltaSeconds` ومحاذاة الساعة واختبارات jitter/pause مطلوباً؛ PR #122 يضيف حداً configurable لكنه غير مدمج بعد.
 - اختبار Host يستخدم ManualClock وتقدمات زمنية صريحة قابلة للتكرار.
 
 ### 11.7 commit والذرية وState Revision
