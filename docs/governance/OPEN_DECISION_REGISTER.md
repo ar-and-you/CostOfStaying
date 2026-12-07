@@ -62,10 +62,10 @@
 |---|---|---|
 | D-01 | FIXED_IN_LIVE | احتساب Debuff حسب مدة نشاطه داخل Tick طويل |
 | D-02 | FIXED_IN_LIVE | رفض Debuff/config للقيم غير الصالحة |
-| D-03 | DECIDED_IMPLEMENTED | 2026-12-07: المجموعات العامة الخمس أصبحت واجهات قراءة فقط (`ReadOnlyDictionary` / `ReadOnlyCollection`) أو استعلاماً (`HasCollectedEcho`). التعديل بقي داخل المجمّع. D-04 وسقوف الاحتفاظ ما زالت مفتوحة. التفاصيل في `docs/decisions/D-03_DOMAIN_ENCAPSULATION.md`. |
+| D-03 | DECIDED_IMPLEMENTED | 2026-12-07: المجموعات العامة الخمس أصبحت واجهات قراءة فقط (`ReadOnlyDictionary` / `ReadOnlyCollection`) أو استعلاماً (`HasCollectedEcho`). التعديل بقي داخل المجمّع. D-04 وسقوف الاحتفاظ ما زالت مفتوحة. التفاصيل في `docs/decisions/D-03_DOMAIN_ENCAPSULATION.md`. التسجيل المعماري: ADR-105 (PROPOSED للتوقيع). |
 | D-04 | OPEN_OWNER_DECISION | Domain Events/RequestIds/EchoIds وCore BetrayalLedger._events/_scores ومدخلات النص/payload بلا سياسة retention/size أو global match cap |
 | D-05 | OPEN_OWNER_DECISION | أثر موت/انقطاع اللاعب بعد فتح التصويت |
-| D-06 | OPEN_OWNER_DECISION | سياسة Collapse عند تأخر Tick: skip أم bounded catch-up أم replay |
+| D-06 | OPEN_OWNER_DECISION | سياسة Collapse عند تأخر Tick: skip أم bounded catch-up أم replay. مسودة القرار: ADR-106 (PROPOSED؛ توصية باعتماد سلوك lag الحالي). |
 | D-07 | OPEN_OWNER_DECISION | حد Domain/Core وخرائط الأنواع والهويات والوقت |
 | D-08 | VERIFIED_AT_SHA | RequestId null/empty/whitespace مرفوض؛ Domain CI نجح 62/62 على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14 (run 45919285815). لا يعني ذلك persistence أو concurrent replay guarantees |
 
