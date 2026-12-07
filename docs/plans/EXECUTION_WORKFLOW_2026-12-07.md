@@ -260,6 +260,8 @@ flowchart TD
 
 **الحالة بعد النقل:**
 - PR #111 يحتوي الآن خطة التكامل، تحديثات ROADMAP #108، وتسجيلات ADR #107 بعد المصالحة الانتقائية.
-- PRs #107 و#108 ما زالت مفتوحة؛ لم تُغلق ولم تُدمج تلقائياً.
+- PRs #104 و#107 و#108 أُغلقت unmerged بعد نقل محتواها إلى PR #111؛ لا يعني الإغلاق حذف فروعها البعيدة. لا يوجد حالياً إجراء delete-ref ضمن موصل GitHub المتاح.
+- رأس فرع التكامل الحالي بعد توسيع مراجع .NET/Unity/OWASP والمجتمعات: `427558ee9e3ff56574bef3a80f735ac0146f64b9`.
+- آخر فحص CI على هذا الرأس: Documentation Governance وBranch lifecycle وCore CI وServer Runtime CI وSecurity & Workflow Hardening = PASS؛ Domain/Python = IN_PROGRESS؛ Security and maintenance research = PENDING. هذه حالة مؤقتة وليست بوابة خروج نهائية.
 - يجب مراجعة كامل diff على رأس PR #111 وإعادة فحوص الوثائق وCI قبل طلب المراجعة/الدمج.
 - لا يُعتبر وجود ADR بحالة ACCEPTED دليلاً على فرض branch protection؛ D3 يبقى SETTINGS_UNVERIFIED.
