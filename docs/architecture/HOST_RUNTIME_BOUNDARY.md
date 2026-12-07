@@ -158,17 +158,17 @@
 
 أي اختيار من هذه القائمة يحتاج ADR/قرار مالك مستقل. لا تعتمد هذه المواصفة أياً منها ضمنياً؛ D2/D-07/D-03/D-06 لم تعد ضمن القرارات المفتوحة.
 
-## 10. ترتيب التنفيذ المقترح
+## 10. ترتيب التنفيذ المقترح — من baseline الجزئي إلى التكامل الكامل
 
-1. إكمال Domain-owning Host composition محلياً ومحايداً للنقل، دون provider SDK ودون Gameplay Handlers غير معتمدة.
-2. توصيل Match mailbox وCore gate وDomain aggregate ضمن lifecycle واحد، مع اختبار أن كل Tick وmutation وdisconnect يمر عبر المالك نفسه.
+1. استكمال lifecycle ومدير multi-match فوق `TrustedMatchRuntime` الأولي المدمج؛ لا provider SDK ولا Gameplay Handlers غير معتمدة.
+2. توسيع تكامل mailbox الحالي ليشمل كل ingress/tick/disconnect/retirement، وتحديد علاقة Core queue/gate بالـowner مع اختبارات ordering وbypass.
 3. تنفيذ Session→Actor binding من مصدر هوية موثوق؛ يبدأ الاختبار بمزوّد test-only ولا يُعلن Authentication إنتاجي.
-4. بعد قرارات D-03 وF-001 وD-04 وD-06 وD-07، إضافة command handlers وsnapshot/revision ونتائج idempotency واختبارات failure injection.
+4. بعد F-001-B وD-04/F-003، إضافة typed command handlers وsnapshot/revision ونتائج idempotency واختبارات failure injection. قرارات D-03 وD-06 وD2/D-07 محسومة بالفعل.
 5. بناء deterministic in-memory transport/reconnect harness (#33)، ثم قياس النقل end-to-end (#34) بعد وجود adapter فعلي.
 6. اختيار Unity/editor وtransport/serialization/hosting في قرارات مستقلة D5a/D5b/D6؛ لا تضف مزوداً إنتاجياً قبل prototype وADR.
 7. لا ترفع المشروع إلى Alpha قبل إغلاق D5/D6/D9 والخصوصية والأمن والاختبارات الشاملة.
 
-**الحالة الحالية:** يوجد Domain-owning TrustedMatchRuntime أولي وactor mailbox single-consumer، لكن لا يكتمل بعد typed command catalog، أو session authentication pipeline، أو atomic mutation/rollback، أو reconnect، أو transport provider، أو persistence/recovery. لا يُعلن ضمان no-half-applied-state.
+**الحالة الحالية:** يوجد Domain-owning `TrustedMatchRuntime` أولي وactor mailbox single-consumer لمسارات محددة. لا يكتمل بعد typed command catalog أو session authentication pipeline أو atomic mutation/rollback أو reconnect أو transport provider أو persistence/recovery أو multi-match manager. لا يُعلن ضمان no-half-applied-state.
 
 ## 11. التصميم الهندسي المستهدف لـMatch Host
 
@@ -202,13 +202,13 @@ flowchart LR
     Adapter -. no direct state access .-> Domain
 ```
 
-هذا مخطط target. `ITransportAdapter` عقد فقط؛ لا يوجد provider فعلي. كما أن Host لا يربط حالياً `MatchMailbox` أو `MatchExecutionGate` بـDomain Match.
+هذا مخطط target وليس وصفاً كاملاً للتنفيذ. `TrustedMatchRuntime` يربط `MatchMailbox` المحدود بـDomain.Match لمسارات AddPlayer/Start/Tick/Actor فقط. أما `ITransportAdapter` فهو عقد دون provider فعلي، و`MatchExecutionGate` يظل primitive منفصلاً في Core وليس جزءاً من transaction أو rollback موصولاً بالـDomain runtime.
 
 ### 11.3 ملكية التنفيذ وترتيب الرسائل
 
-- `MatchMailbox` هو **المنظم FIFO الخارجي الوحيد** لكل الرسائل التي قد تغير Match: أمر وارد، Tick، disconnect، انتهاء مهلة، teardown.
-- يبدأ consumer واحد فقط لكل mailbox؛ لا ينفذ callback الشبكة Core admission أو Domain mutation.
-- داخل consumer، ينفذ Host admission/revalidation ثم handler على نفس `MatchExecutionGate` الذي يستخدمه Tick. الـgate دفاع إضافي ضد أي مسار يتجاوز mailbox، وليس بديلاً عن mailbox.
+- **التصميم المستهدف:** يكون `MatchMailbox` المنظم FIFO الوحيد لكل الرسائل التي قد تغير Match: أمر وارد، Tick، disconnect، انتهاء مهلة، teardown. التنفيذ الحالي يمرر AddPlayer/Start/Tick/Actor operations فقط عبره.
+- يبدأ consumer واحد فقط لكل mailbox؛ لا ينفذ callback الشبكة Core admission أو Domain mutation مباشرة.
+- في التصميم المستهدف، ينفذ owner admission/revalidation ثم handler داخل نفس serialized turn. `MatchExecutionGate` primitive منفصل حالياً؛ لا تدّعِ أنه يشارك بالفعل مع Domain Tick أو mutation في `TrustedMatchRuntime`.
 - لا تستدعِ `TryAdmit` من thread النقل. كل عمليات Core التي تقرأ/تغير Session/roster/sequence/queue state تنفذ من owner consumer.
 - إذا استُخدمت `CommandAdmissionQueue` الحالية، فهي staging داخلي لتسلسل/إعادة تحقق Core، وليست طابوراً مستقلاً لتأجيل التنفيذ: ينجز owner admission ثم dequeue/handler داخل نفس turn. لا يسمح بمنتجين مستقلين أو بترك أوامر Core pending بلا pump.
 - يجب أن تبقى حدود mailbox وCore queue وglobal pending-command budget متسقة. امتلاء أي حد يرجع backpressure صريحاً؛ لا يسقط الأمر بصمت ولا يستهلك sequence قبل نجاح admission.
