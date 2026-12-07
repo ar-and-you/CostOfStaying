@@ -13,7 +13,7 @@ SIM_DIR = Path(__file__).resolve().parent
 if str(SIM_DIR) not in sys.path:
     sys.path.insert(0, str(SIM_DIR))
 
-from simulate import MatchSim, validate_presets  # noqa: E402
+from simulate import MatchSim, validate_presets
 
 TRANSFER_AT_SECONDS = 21.0
 
