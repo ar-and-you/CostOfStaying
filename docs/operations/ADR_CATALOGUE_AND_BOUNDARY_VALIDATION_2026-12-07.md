@@ -96,3 +96,10 @@
 | `python3 -m unittest discover -s tools/github_workflow_tests` | OK |
 | `python3 -m unittest discover -s tools/repo_boundary_tests -v` على SHA `3f8feafb6003fed46a90d309537197f8eee5f8bf` | 5 tests OK في GitHub Actions |
 | `ruff check tools/` + `ruff format --check tools/` | نظيف |
+
+
+## Post-merge integration recheck — 2026-12-07
+
+PR #89 was merged to `main` as `6ecdbc42d5fd5113fcf83c3d73f5d5edeb93ef2f`. That merge reconciled `DOMAIN_CORE.md`, `D2_DOMAIN_CORE_CONTRACT.md`, and `OPEN_DECISION_REGISTER.md`; it did not change Domain/Core source project references or accept a new Gameplay/ADR decision. The catalogue remains an intake record, not an accepted architecture decision.
+
+The integration branch was created from `d2aec5ef4bd41a634e356a8c171d79a32cffa6b0` before that merge. It remains mergeable, but its exact-head workflows must be rerun against the updated `main` merge base before any merge. Branch protection remains an administrator action: current branch metadata reports `protected=false`, and repository rulesets are empty.
