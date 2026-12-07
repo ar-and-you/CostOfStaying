@@ -43,6 +43,8 @@ The live `main` branch is authoritative for current files and history. The conso
 
 The live `docs/adr/` directory contains no accepted ADR records. Reference archives include conflicting candidates (including two differently titled ADR-005 records), so 1.3–1.4 remain open pending a source-by-source review and owner decisions; see `docs/adr/README.md`. Do not import those records in bulk or infer acceptance.
 
+A source-by-source catalogue and boundary validation pass was completed on 2026-12-07 (`main` at SHA `c8c9a9b87a33eb251070b8e3aee0df8a3eb88971`): every live ADR reference resolves to either the three `PROPOSED` intake records (ADR-101/102/103) or explicitly non-accepted archive material, and the Domain/Core project boundary was verified clean (no `ProjectReference` or namespace references between Domain and Core; Host is the only composition point). The separation is now guarded by `tools/repo_boundary_tests` in Domain and Python CI. Importing, accepting, and finalizing the boundary remain `TBD` owner decisions gated by `D2`/`D-07`; see `docs/operations/ADR_CATALOGUE_AND_BOUNDARY_VALIDATION_2026-12-07.md`.
+
 ## Phase 2 — Domain and Core architecture
 
 - [x] 2.1 Domain exists at `src/CostOfStaying.Domain/` and targets `netstandard2.1`.
