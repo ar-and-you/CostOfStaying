@@ -12,7 +12,7 @@
 - `refactor/core-identity-only-membership-2026-12-06` عند `83d4c189c308ebaee03c962ecdf7d786cf617d34`؛ مرتبط بـPR #93 (مُغلق؛ مستبدل بمسار PR #91).
 - `refactor/core-membership-identity-admission-2026-12-06` عند `ad0877d0b526c2ee4c5543848d2ffd3fee53e0e9`؛ مرتبط بـPR #92 (مُغلق؛ مستبدل بمسار PR #91).
 - `tools/bot-voting-assumptions-2026-12-07` عند `ad1e8b85bf45c8f1fa712c1194fee29e69abb4ab`؛ مرتبط بـPR #95 (مُغلق؛ مستبدل بـPR #96 المُدمج).
-- `integration/adr-boundary-validation-2026-12-07` عند `31283d3` (الرأس الكامل: `31283d3` على `origin` قبل الحذف)؛ مرتبط بـPR #97 (مُغلق؛ مستبدل بالتكامل في PR #100، و`git cherry` أثبت عدم وجود commits فريدة خارج رأس PR #100). حُذف في 2026-12-07 (دفعة لاحقة).
+- `integration/adr-boundary-validation-2026-12-07` عند `31283d35d57d72bf41a11c5f21488d656327ac6c`؛ مرتبط بـPR #97 (مُغلق؛ مستبدل بالتكامل في PR #100، و`git cherry` أثبت عدم وجود commits فريدة خارج رأس PR #100). حُذف في 2026-12-07 (دفعة لاحقة).
 
 الفروع البعيدة المتبقية بعد هذا الإجراء هي `main` وستة فروع مرتبطة بـPRs مفتوحة فعليًا: PR #62 و#87 و#89 و#91 و#97 و#98. لم يُحذف أي فرع مرتبط بـPR مفتوح، ولم يُغلق أو يُدمج أي PR، ولم يُنفَّذ force push أو إعادة كتابة تاريخ.
 
