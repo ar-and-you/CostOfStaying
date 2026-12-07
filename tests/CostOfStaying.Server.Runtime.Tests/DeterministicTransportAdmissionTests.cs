@@ -143,7 +143,7 @@ namespace CostOfStaying.Server.Runtime.Tests
             // A transport connection is bound while its server-issued session is Pending.
             Assert.That(connections.TryBind(connectionId, session.SessionId).IsSuccess, Is.True);
             Assert.That(session.TryAuthenticate(actorId).IsSuccess, Is.True);
-            Assert.That(players.Register(composition.CreateVitalityAccount(actorId)).IsSuccess, Is.True);
+            Assert.That(players.Register(actorId).IsSuccess, Is.True);
             Assert.That(connections.TryDetach(connectionId).IsSuccess, Is.True);
 
             var link = new DeterministicTransportLink(
@@ -170,7 +170,7 @@ namespace CostOfStaying.Server.Runtime.Tests
             IConnectionSessionRegistry connections = composition.CreateConnectionSessionRegistry(sessions, 4);
             var actorId = new ActorId(17);
 
-            Assert.That(players.Register(composition.CreateVitalityAccount(actorId)).IsSuccess, Is.True);
+            Assert.That(players.Register(actorId).IsSuccess, Is.True);
 
             ISessionLifecycle oldSession = composition.CreateSessionLifecycle(new SessionId(61));
             Assert.That(sessions.Register(oldSession).IsSuccess, Is.True);
@@ -216,7 +216,7 @@ namespace CostOfStaying.Server.Runtime.Tests
             ISessionLifecycle session = composition.CreateSessionLifecycle(new SessionId(11));
             Assert.That(sessions.Register(session).IsSuccess, Is.True);
             Assert.That(session.TryAuthenticate(actorId).IsSuccess, Is.True);
-            Assert.That(players.Register(composition.CreateVitalityAccount(actorId)).IsSuccess, Is.True);
+            Assert.That(players.Register(actorId).IsSuccess, Is.True);
             return session;
         }
 
