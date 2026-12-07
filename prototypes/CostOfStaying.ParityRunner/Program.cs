@@ -6,12 +6,14 @@ const double transferAtSeconds = 21.0;
 int maxSteps = 250;
 double stepSeconds = 0.1;
 
-for (int i = 0; i < args.Length; i++)
+int argIndex = 0;
+while (argIndex < args.Length)
 {
-    if (i + 1 >= args.Length)
-        throw new ArgumentException($"Missing value for {args[i]}.");
-    string value = args[++i];
-    switch (args[i - 1])
+    string name = args[argIndex];
+    if (argIndex + 1 >= args.Length)
+        throw new ArgumentException($"Missing value for {name}.");
+    string value = args[argIndex + 1];
+    switch (name)
     {
         case "--steps":
             if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out maxSteps) || maxSteps <= 0)
@@ -23,8 +25,9 @@ for (int i = 0; i < args.Length; i++)
                 throw new ArgumentException("--step-seconds must be finite and positive.");
             break;
         default:
-            throw new ArgumentException($"Unknown argument: {args[i - 1]}");
+            throw new ArgumentException($"Unknown argument: {name}");
     }
+    argIndex += 2;
 }
 
 var config = new MatchConfig();

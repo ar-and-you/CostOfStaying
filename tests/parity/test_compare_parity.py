@@ -45,7 +45,7 @@ class CompareParityTests(unittest.TestCase):
         cs_data["players"][0]["vitality"] = 10.0
         cs_data["config"]["stepSeconds"] = 0.2
         cs_data["executedSteps"] = 249
-        cs_data["elapsedSeconds"] = 24.9
+        cs_data["elapsedSeconds"] = 49.8
         self.assertEqual(len(compare_snapshots(py_data, cs_data)), 6)
 
     def test_rejects_duplicate_player_ids(self) -> None:

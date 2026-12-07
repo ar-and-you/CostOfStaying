@@ -28,6 +28,7 @@
 ## قرار مؤجل
 
 لا نعتمد NGO 2.x أو 3.x أو FishNet الآن. يلزم أولاً:
+
 1. تحديد Unity Editor وإصدار LTS المستهدف ومنصات البناء.
 2. إنشاء Unity project حقيقي وتثبيت نسخ الحزم المتوافقة.
 3. تنفيذ prototype لكل خيار قابل للتطبيق وربط Relay/UTP حيث يلزم.
@@ -36,10 +37,10 @@
 
 ## مراجع أولية
 
-- Unity NGO compatibility/release: https://docs.unity.com/en-us/engine/6000.7/manual/packages-list/packages-all/pack-safe/com-unity-netcode-gameobjects
-- Unity NGO 2.5 docs: https://docs.unity.cn/Packages/com.unity.netcode.gameobjects%402.5/index.html
-- Unity Relay integrations: https://docs.unity.com/relay/integration
-- Unity Relay protocols: https://docs.unity.com/relay/networking
-- FishNet Unity Transport/Relay compatibility: https://fish-networking.gitbook.io/docs/fishnet-building-blocks/transports/fishyunitytransport
+- Unity NGO compatibility/release: <https://docs.unity.com/en-us/engine/6000.7/manual/packages-list/packages-all/pack-safe/com-unity-netcode-gameobjects>
+- Unity NGO 2.5 docs: <https://docs.unity.cn/Packages/com.unity.netcode.gameobjects%402.5/index.html>
+- Unity Relay integrations: <https://docs.unity.com/relay/integration>
+- Unity Relay protocols: <https://docs.unity.com/relay/networking>
+- FishNet Unity Transport/Relay compatibility: <https://fish-networking.gitbook.io/docs/fishnet-building-blocks/transports/fishyunitytransport>
 
 **هذه المسودة لا تمثل موافقة على مزود أو بنية استضافة.**

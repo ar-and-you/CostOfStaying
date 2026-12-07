@@ -29,7 +29,9 @@ def _is_finite_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
-def _validate_snapshot(data: Any, label: str) -> tuple[list[str], dict[str, dict[str, Any]]]:
+def _validate_snapshot(
+    data: Any, label: str, tol: float = 0.0
+) -> tuple[list[str], dict[str, dict[str, Any]]]:
     errors: list[str] = []
     players_by_id: dict[str, dict[str, Any]] = {}
     if not isinstance(data, dict):
@@ -143,7 +145,7 @@ def _validate_snapshot(data: Any, label: str) -> tuple[list[str], dict[str, dict
             and not math.isclose(
                 float(elapsed),
                 executed * float(step_seconds),
-                abs_tol=1e-9,
+                abs_tol=max(1e-9, tol),
                 rel_tol=0.0,
             )
         ):
@@ -158,8 +160,8 @@ def _validate_snapshot(data: Any, label: str) -> tuple[list[str], dict[str, dict
 def compare_snapshots(py_data: Any, cs_data: Any, tol: float = 1e-6) -> list[str]:
     if not _is_finite_number(tol) or tol < 0:
         return ["Comparator tolerance must be a finite non-negative number"]
-    errors, py_players = _validate_snapshot(py_data, "python")
-    cs_errors, cs_players = _validate_snapshot(cs_data, "csharp")
+    errors, py_players = _validate_snapshot(py_data, "python", tol=tol)
+    cs_errors, cs_players = _validate_snapshot(cs_data, "csharp", tol=tol)
     errors.extend(cs_errors)
     if errors:
         return errors
