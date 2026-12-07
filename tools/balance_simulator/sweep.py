@@ -42,7 +42,9 @@ def wilson_interval(successes, total, z=1.959963984540054):
         )
         / denominator
     )
-    return center - margin, center + margin
+    # Floating-point rounding can place a mathematically zero/one bound
+    # a few ulps outside the probability domain (e.g. 5e-17 for 0 successes).
+    return max(0.0, center - margin), min(1.0, center + margin)
 
 
 def _outcome_counts(group):
