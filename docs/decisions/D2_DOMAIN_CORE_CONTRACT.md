@@ -19,11 +19,11 @@
 | هوية المباراة | `Match.Id: Guid` | `MatchId: ulong` typed؛ الصفر invalid | Option A approved: Host-owned bidirectional mapping; persistence/recovery remains open |
 | هوية اللاعب | `Player.Id: Guid` | `ActorId: ulong` typed؛ الصفر invalid | Option A approved: match-scoped one-to-one mapping; session/reconnect lifecycle remains open |
 | هوية الضحية | `Guid` ضمن عمليات Domain | `VictimId: ulong` typed | هل VictimId هو Actor identity أم نطاق آخر؛ يلزم قرار |
-| الحيوية | `double` وdecay per-second/debuffs | `uint` في VitalityAccount | الوحدة والدقة والتقريب والحد الأقصى والتكافؤ |
-| دورة الحياة | Connecting/Alive/Dead/Spirit/Disconnected/Spectating | Alive/Spirit/Eliminated في Core account | لا تطابق كامل؛ دلالات Dead وEliminated وresurrection مفتوحة |
-| الوقت | `IMatchClock.NowSeconds: double` و`Tick(deltaSeconds)` | `ServerTick: ulong` | مصدر monotonic، تردد tick، epoch والتحويل |
-| التسلسل | RequestId نصي لنقل Debuff؛ نطاقه Match | CommandSequenceId لكل Session وEventSequenceId في Core | نطاق التفرد والاحتفاظ وإعادة التشغيل |
-| الأحداث | `DomainEvent` بقيمة `AtSeconds` وقائمة داخل Match | أنواع EventSequenceId وServerTick في عقود Core | الربط والترتيب والتخزين/replay |
+| الحيوية | `double` وdecay per-second/debuffs | `uint` في VitalityAccount (ليس مصدر Gameplay) | Domain `double` مصدر وحيد؛ يبقى ترحيل عقد Core/IVitalityAccount وتفاصيل العرض مفتوحاً |
+| دورة الحياة | Connecting/Alive/Dead/Spirit/Disconnected/Spectating | Alive/Spirit/Eliminated في Core account | Domain يقود الخريطة؛ دلالة resurrection/terminal state وفق D-R2 ما زالت مفتوحة |
+| الوقت | `IMatchClock.NowSeconds: double` و`Tick(deltaSeconds)` | `ServerTick: ulong` | Host يملك الساعة ومحول ServerTick؛ قيمة tickInterval وepoch/overflow والتفاصيل التشغيلية مفتوحة |
+| التسلسل | RequestId نصي لنقل Debuff؛ نطاقه Match | CommandSequenceId لكل Session وEventSequenceId في Core | RequestId مستقل عن CommandSequenceId؛ تبقى idempotency عبر restart والاحتفاظ مفتوحة |
+| الأحداث | `DomainEvent` بقيمة `AtSeconds` وقائمة داخل Match | أنواع EventSequenceId وServerTick في عقود Core | ترتيب Domain canonical؛ ربط النقل وpersistence/replay مفتوحة ضمن D-04/F-003 |
 | ملكية الحالة | Match/Player داخل Domain | خدمات وregistries مستقلة في Core | حدود الملكية والتزامن والتركيب |
 
 الجدول يصف اختلافات التمثيل الحالية. اعتماد Option A يحسم **مكان وآلية الربط** فقط؛ ولا يوحّد أنواع الهوية أو يغيّر ملكية Domain/Core.
