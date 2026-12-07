@@ -6,7 +6,7 @@ import argparse
 import hashlib
 import json
 import re
-import subprocess
+import subprocess  # nosec B404
 import sys
 import tempfile
 from pathlib import Path, PurePosixPath
@@ -237,8 +237,15 @@ def parse_msbuild_xml(data: bytes, label: str) -> Any:
         fail(f"Unsafe MSBuild XML in {label}: {exc}")
 
 
+def run_process(
+    command: list[str], check: bool = False, **kwargs: Any
+) -> subprocess.CompletedProcess[Any]:
+    """Run a fixed tool argv without a shell (Bandit B603/B607 reviewed)."""
+    return subprocess.run(command, check=check, **kwargs)  # nosec B603 B607
+
+
 def run_git(*args: str) -> str:
-    result = subprocess.run(
+    result = run_process(
         ["git", *args],
         check=False,
         capture_output=True,
@@ -250,9 +257,7 @@ def run_git(*args: str) -> str:
 
 
 def tracked_files() -> set[str]:
-    raw = subprocess.run(
-        ["git", "ls-files", "-z"], check=True, capture_output=True
-    ).stdout
+    raw = run_process(["git", "ls-files", "-z"], check=True, capture_output=True).stdout
     return {item.decode("utf-8") for item in raw.split(b"\0") if item}
 
 
@@ -423,7 +428,7 @@ def validate_msbuild_dependency_only(files: list[str]) -> None:
         target = safe_repo_path(root, relative)
         if not target.is_file():
             fail(f"MSBuild project must already exist: {relative}")
-        base = subprocess.run(
+        base = run_process(
             ["git", "show", f"HEAD:{relative}"],
             check=False,
             capture_output=True,
@@ -487,7 +492,7 @@ def sha256_file(path: Path) -> str:
 def changed_paths() -> list[str]:
     tracked = run_git("diff", "--name-only", "-z", "HEAD").split("\0")
     untracked = (
-        subprocess.run(
+        run_process(
             [
                 "git",
                 "ls-files",
@@ -520,8 +525,8 @@ def create_artifact(
     allowlist = build_allowlist()
     reject_sensitive_paths(changed)
     reject_out_of_allowlist(changed, allowlist)
-    subprocess.run(["git", "add", "--", *changed], check=True)
-    patch = subprocess.run(
+    run_process(["git", "add", "--", *changed], check=True)
+    patch = run_process(
         ["git", "diff", "--cached", "--binary", "--no-renames"],
         check=True,
         capture_output=True,
