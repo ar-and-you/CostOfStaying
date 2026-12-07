@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CostOfStaying.Domain;
+using CostOfStaying.ParityRunner;
 
 const double transferAtSeconds = 21.0;
 (int maxSteps, double stepSeconds) = ParityHarness.ParseArguments(args);
