@@ -50,26 +50,21 @@
 
 ### 3.2 الوقت
 
-- تحديد monotonic clock source المملوك للمضيف.
-- تحديد tick frequency ووحدة ServerTick وحدود overflow وإعادة التشغيل.
-- تحديد طريقة تمثيل الأحداث الواقعة بين ticks ودقة التحويل من seconds.
-- تحديد ما إذا كان Domain سيبقى seconds-based أو سيستهلك abstraction آخر.
+**المعتمد عبر ADR-101 (ب4أ):** يملك Host الساعة monotonic ومحوّل `ServerTick = floor(elapsed / tickInterval)`، بينما يبقى Domain seconds-based على `IMatchClock` المحقونة. لا توجد ساعة ثانية مستقلة داخل Core/Domain.
 
-كلها **OPEN / TBD**؛ لا يُفترض أن ثانية واحدة تساوي tick واحداً.
+**المتبقي مفتوحاً:** قيمة `tickInterval` النهائية، وسياسة overflow/epoch وإعادة التشغيل، ودقة تمثيل الأحداث بين ticks؛ تبقى القيم الزمنية PROPOSED FOR PLAYTEST عبر D-R5/D8. لا يُفترض أن ثانية واحدة تساوي tick واحداً.
 
 ### 3.3 الحالة والحيوية
 
-- تحديد mapping صريح بين حالات اللاعب في النموذجين، بما فيها Dead وEliminated وSpirit وDisconnected.
-- تحديد وحدة Vitality ودقة القيم وسياسة rounding وحدودها.
-- تحديد من يملك transitions وقرار resurrection/terminal state.
-- Core VitalityAccount ليس بديلاً مكافئاً عن Domain Player أو Match aggregate.
+**المعتمد عبر ADR-101 (ب2أ/ب3أ):** `Domain double` هو المصدر الوحيد لقيمة Vitality؛ لا يحتفظ Core بحالة Vitality موازية لأغراض Gameplay. يقود Domain خريطة Lifecycle؛ ويظل `Eliminated` وصفاً تقنياً في Core لا يقرر قواعد المنتج.
+
+**المتبقي مفتوحاً:** دلالة resurrection/terminal state وفق D-R2، وسياسة العرض/الإسقاط التفصيلية، وأي ترحيل تعاقدي مطلوب لمعالجة اعتماد Core الحالي على `IVitalityAccount`. Core VitalityAccount ليس بديلاً مكافئاً عن Domain Player أو Match aggregate.
 
 ### 3.4 الأحداث والتسلسل
 
-- تحديد event identity وordering key وعلاقة EventSequenceId بـDomainEvent.
-- تحديد نطاق RequestId وCommandSequenceId، وهل توجد علاقة أو استقلال بينهما.
-- تحديد idempotency عبر reconnect/restart ومدة الاحتفاظ المطلوبة.
-- تحديد persistence/replay contract قبل أي تقليم أو استعادة.
+**المعتمد عبر ADR-101 (ب5أ/ب6أ):** `RequestId` مفتاح idempotency في Domain ضمن Match، و`CommandSequenceId` ترتيب تقني لكل Session في Core، ولا توجد علاقة 1:1 مفروضة بينهما. الترتيب canonical للأحداث يبقى داخل Domain.
+
+**المتبقي مفتوحاً:** event identity/ordering عبر حد النقل، idempotency عبر reconnect/restart، مدد الاحتفاظ، وpersistence/replay contract؛ تُحسم ضمن D-04/F-003 قبل أي تقليم أو استعادة.
 
 ## 4. بوابة الترحيل المقترحة
 
