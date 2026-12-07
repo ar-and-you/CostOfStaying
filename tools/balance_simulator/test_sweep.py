@@ -45,6 +45,15 @@ class SweepStatisticsTests(unittest.TestCase):
     def test_zero_z_returns_observed_proportion(self):
         self.assertEqual(wilson_interval(1, 4, z=0), (0.25, 0.25))
 
+    def test_wilson_interval_has_exact_probability_bounds_at_extremes(self):
+        zero_low, zero_high = wilson_interval(0, 10)
+        full_low, full_high = wilson_interval(10, 10)
+
+        self.assertEqual(zero_low, 0.0)
+        self.assertGreater(zero_high, 0.0)
+        self.assertLess(full_low, 1.0)
+        self.assertEqual(full_high, 1.0)
+
     def test_summary_groups_configurations_and_reports_descriptive_statistics(self):
         rows = [
             {
