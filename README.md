@@ -69,7 +69,7 @@ python3 tools/playtest/run_sessions.py --sessions 10 --preset default
 ## التوثيق والمساهمة
 
 - راجع `CONTRIBUTING.md` لسياسة المساهمة والاختبارات، و`docs/README.md` لفهرس الوثائق.
-- توجد على `main` سجلات ADR معتمدة (`ADR-102` و`ADR-103` و`ADR-104` اعتباراً من 2026-12-07) ومسودة واحدة `PROPOSED` (`ADR-101`)؛ يوضح `docs/adr/README.md` الحالة وطريقة التعامل مع المصادر الأرشيفية المتعارضة.
+- توجد على `main` سجلات ADR معتمدة (`ADR-101` إلى `ADR-106` اعتباراً من 2026-12-07)؛ يوضح `docs/adr/README.md` الحالات وسجل الاعتماد. اعتماد ADR-101 يحسم العقد المعماري، لكنه لا يعني اكتمال ترحيل Core/Domain أو تنفيذ Host/transport أو اعتماد قواعد لعب جديدة.
 - السياسات الإجرائية الحالية وفهرسها موجودة في `docs/governance/`؛ أما قواعد اللعب وحد Domain/Core وبعض السياسات التقنية فما زالت مقترحة أو مفتوحة.
 - يحدد `docs/quality/VERIFICATION_SCOPE_NOTE_2026-11-23.md` SHA ونطاق تشغيلات CI وCodeQL وحدود قراءة التنبيهات.
 
