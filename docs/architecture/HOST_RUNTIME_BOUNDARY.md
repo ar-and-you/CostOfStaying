@@ -1,51 +1,53 @@
-# عقد حدّ تشغيل الخادم — مواصفة مقترحة
+# عقد حدّ تشغيل الخادم — خط أساس التنفيذ وتصميم التكامل
 
-> **حالة التنفيذ (2026-12-07):** لا يزال main عند مستوى المواصفة. يضيف Draft PR #91 تنفيذاً أولياً غير مدمج داخل TrustedMatchRuntime. ما يلي يصف فرع العمل، ولا يعني أن القدرة أصبحت جزءاً من الإصدار أو جاهزة للإنتاج.
+> **حالة التنفيذ على main عند SHA `f76f27c5d31434e0d83a9f6b99b3d1e8c390e71b` (2026-12-07):** أصبح `TrustedMatchRuntime` الأولي مدمجاً في `main`، ويملك `Domain.Match` داخلياً ويمرر إضافة اللاعب وبدء المباراة وTick وعمليات Actor عبر `MatchMailbox` محدود السعة بمستهلك واحد. يعيد مسار Actor التحقق من عضوية Core وربط الهوية ووجود لاعب Domain داخل الدور المتسلسل. يحجز Runtime موارد المباراة والطابور عند توفر الميزانية.
+>
+> هذا لا يساوي Host إنتاجياً أو اكتمال #66: `TryExecuteForActor<T>` ما زال يقبل delegate عاماً بدلاً من كتالوج handlers typed؛ وفشل غير متوقع يؤدي إلى fail-stop وتنظيف الموارد، لا rollback أو atomic mutation. لا يوجد بعد transport/session authentication integration أو reconnect أو persistence/recovery أو snapshot/revision contract مكتمل.
 
-## التنفيذ الجزئي في Draft PR #91
+## التنفيذ المدمج جزئياً على main
 
-- ينشئ Runtime كائن Domain.Match ويمتلكه داخلياً؛ لا يعيد مرجع Aggregate إلى المستهلكين.
+- Runtime ينشئ Domain.Match ويمتلكه داخلياً؛ لا يعيد مرجع Aggregate إلى المستهلكين.
 - يمتلك MatchMailbox محدود السعة ويشغّل مستهلكاً واحداً فقط.
-- تمر إضافة اللاعب وبدء المباراة وTick وعمليات Host المرتبطة باللاعب عبر الطابور نفسه.
+- تمر إضافة اللاعب وبدء المباراة وTick وعمليات Actor الموثوقة عبر الطابور نفسه.
 - يعيد فحص عضوية Core وربط ActorId بهوية Domain Player ووجود اللاعب داخل Domain أثناء التنفيذ المتسلسل.
-- يحجز مورد المباراة النشطة من ServerResourceBudget، ويستخدم ميزانية الطابور المعلّقة عند تمرير المورد.
-- أي استثناء غير متوقع في عملية Domain يوقف Runtime بحالة Faulted؛ تتلقى العملية النشطة استثناءها، وتُستكمل العمليات المقبولة المنتظرة بخطأ MatchOperationAbandonedException. هذا Fail-stop وليس Rollback أو Atomic Mutation.
+- يحجز مورد المباراة النشطة من ServerResourceBudget وميزانية الأوامر المعلقة عند تمرير المورد.
+- أي استثناء غير متوقع يوقف Runtime بحالة Faulted؛ تتلقى العملية النشطة استثناءها وتُهمل العمليات المقبولة المنتظرة. هذا Fail-stop وليس Rollback أو Atomic Mutation.
 - عند انتهاء المستهلك أو تعطله، تُنظف العضوية وربط الهوية وحصة المباراة النشطة.
 
-هذا تنفيذ أولي لحد التنفيذ فقط، وليس Host مكتملاً. ما زال غير منفذ: مدير مركزي لعدة مباريات ودورة حياتها، محول النقل والجلسات المصادق عليها، سياسة الانقطاع وإعادة الاتصال، لقطات Domain غير قابلة للتعديل، كتالوج الأوامر ومعالجات Gameplay، التخزين والاستعادة، Idempotency دائم، التعديل المعاملاتي أو المرحلي، وقيم السعة المبنية على القياس. تظل المجموعات العامة القابلة للتعديل في Domain موضوع D-03؛ كما أن delegates العمليات مخصصة لكود Host موثوق ولا يجوز بناؤها من مدخلات العميل.
+ما زال غير مكتمل: مدير مركزي متعدد المباريات، session→actor binding من مصدر مصادقة موثوق، transport provider، reconnect، Domain projection/snapshot/revision، كتالوج الأوامر ومعالجات Gameplay typed، idempotency دائم، mutation ذرية/مرحلية، persistence/recovery، وقياسات سعة end-to-end. delegates العمليات الحالية مخصصة لكود Host موثوق ولا يجوز بناؤها من مدخلات العميل.
 
-**الحالة:** `IMPLEMENTATION BASELINE + PROPOSED INTEGRATION DESIGN` — تصف اللبنات المدمجة في `main` وتحدد تصميم ربطها؛ ليست ADR مقبولاً ولا تعني وجود خادم إنتاجي.
+**الحالة:** `PARTIAL IMPLEMENTATION + INTEGRATION DESIGN` — تصف اللبنات المدمجة في `main` وحدودها؛ ليست ADR مستقلاً ولا تعني وجود خادم إنتاجي.
 **النطاق:** مسؤوليات Host/Application/Transport حول مكتبات Domain وCore الحالية دون اختيار مزود هوية أو نقل أو استضافة.
 
 ## 1. خط الأساس المثبت على main
 
-المرجع الحي الذي راجعته هذه الوثيقة: `main@6e2b7d66252525aee847b65e5bc3a45b247abf24`.
+المرجع الحي الذي راجعته هذه الوثيقة: `main@f76f27c5d31434e0d83a9f6b99b3d1e8c390e71b`.
 
 | المشروع/المكوّن | ما هو موجود فعلاً | ما لا يثبته |
 |---|---|---|
-| `CostOfStaying.Domain` | `Match` و`Player` وقواعد اللعبة الحالية، و`IMatchClock` مع `MonotonicClock` و`ManualClock` | لا transport أو authentication أو persistence أو thread safety؛ المجمع ما زال يعرض مجموعات عامة قابلة للتعديل |
+| `CostOfStaying.Domain` | `Match` و`Player` وقواعد اللعبة الحالية، و`IMatchClock` مع `MonotonicClock` و`ManualClock`؛ مجموعات Domain العامة الخمس مغلفة للقراءة فقط بعد PR #106 | لا transport أو authentication أو persistence أو thread safety؛ لا يعني encapsulation أن كل Domain operations أصبحت atomic |
 | `CostOfStaying.Core` | `CoreComposition` لكل Match scope، جلسات وتسلسل وadmission/authorization، ونسخة مشتركة من `MatchExecutionGate` | الـgate ليس FIFO ولا transaction ولا rollback، ولا يحمي استدعاءً يتجاوز النسخة المشتركة |
-| `CostOfStaying.Host` | مشروع `net10.0` يراجع Core وDomain؛ `IdentityMappingRegistry` ثنائي الاتجاه ومحدد بنطاق المباراة | سجل الهوية process-local فقط؛ لا يملك بعد دورة حياة Domain Match أو session→actor binding أو actor loop |
-| `CostOfStaying.Server.Runtime` | `MatchMailbox<T>` bounded FIFO بمستهلك واحد، `MatchMailboxRegistry`، resource budgets، ingress limits، rate limiter، telemetry، وعقد `ITransportAdapter` | لا يوجد مزود نقل فعلي، ولا ربط بين mailbox وDomain aggregate أو Host composition؛ عقد النقل ليس socket implementation |
+| `CostOfStaying.Host` | مشروع `net10.0` يراجع Core وDomain؛ `IdentityMappingRegistry` و`TrustedMatchRuntime` يملكان mapping وDomain.Match داخل runtime مع mailbox single-consumer | التنفيذ process-local؛ لا session→actor authentication pipeline أو typed gameplay catalog أو atomic mutation أو persistence/recovery |
+| `CostOfStaying.Server.Runtime` | `MatchMailbox<T>` bounded FIFO بمستهلك واحد، `MatchMailboxRegistry`، resource budgets، ingress limits، rate limiter، telemetry، وعقد `ITransportAdapter` | يستهلكه TrustedMatchRuntime داخلياً؛ لا يوجد مزود نقل فعلي أو socket implementation أو reconnect flow |
 | الاختبارات | NUnit لخطوط Domain/Core/Host/Server.Runtime، واختبارات transport حتمية داخل الذاكرة | لا تثبت شبكة فعلية أو reconnect إنتاجياً أو حمل end-to-end |
 
 ### قرارات وحدود نافذة
 
-- D2 **معتمد جزئياً**: Option A فقط — Host-owned identity mapping بين Core typed IDs وDomain Guids. التنفيذ موجود على `main` بعد دمج PR #70 ومزامنته في PR #76. لا يشمل اعتماد D2 تحويل الوقت أو Vitality أو Lifecycle أو Events/Sequence أو persistence.
+- D2 وD-07 **معتمدان** عبر ADR-101 (ACCEPTED 2026-12-07): Option A للهوية، Domain double كمصدر Vitality، Domain-owned lifecycle، Host monotonic clock مع adapter إلى ServerTick، فصل RequestId عن CommandSequenceId، وترتيب الأحداث canonical داخل Domain. لا يعني الاعتماد أن persistence/replay أو كل API adapters قد نُفذت.
 - Core وDomain يبقيان مستقلين؛ Host هو طبقة التركيب التي تعتمد عليهما. لا تضف ProjectReference من Domain إلى Core أو العكس.
 - `MatchExecutionGate` يرفض الدخول المتزامن/reentrant ويبلغ `ExecutionFaulted` بعد تحرير الحارس. لا يقدم انتظار FIFO أو إعادة محاولة أو rollback.
-- `MatchMailbox<T>` هو primitive منفصل حتى يوصله Host. لا تفترض أن وجوده يعني أن كل تغييرات المباراة تمر عبره.
+- `MatchMailbox<T>` primitive bounded FIFO يستهلكه `TrustedMatchRuntime` لبعض مسارات AddPlayer/Start/Tick/Actor. لا تفترض أن كل مسارات lifecycle أو كل أوامر Gameplay typed تمر به حتى استكمال التكامل.
 - `SessionLifecycle` لا يعيد تفعيل Session بحالة `Disconnected`; سياسة reconnect واستعادة roster والتصويت ما زالت قرار منتج D-R3.
 - لا يوجد Credential Provider أو Network Transport Provider أو Persistence Adapter أو Dedicated Server منشور.
-- D-03 ما زال مفتوحاً: `Match.Players` و`Match.Events` و`Match.Votes` و`Player.Debuffs` و`Player.CollectedEchoIds` واجهات عامة قابلة للتعديل. `ProcessedRequestIds` لقطة read-only وليست مجموعة عامة قابلة للتعديل.
+- D-03 **DECIDED_IMPLEMENTED** عبر ADR-105 وPR #106: مجموعات Domain العامة الخمس أصبحت واجهات قراءة فقط أو استعلاماً. تبقى إسقاطات Host immutable/snapshot contract عملاً تنفيذياً منفصلاً.
 - F-001 كتالوج أوامر Gameplay ما زال بانتظار موافقة مالك المنتج؛ لا تنشئ DTOs أو Policies أو Handlers فعلية للأوامر الحساسة قبله.
-- D-04/F-003 للاحتفاظ وIdempotency، وD-06 لسياسة Tick المتأخر، وبقية D2/D-07 للوقت والحالة والأحداث، ما زالت بوابات مفتوحة.
+- D-04/F-003 للاحتفاظ وIdempotency ما زالت بوابة مفتوحة. D-06 **CLOSED_DECIDED** عبر ADR-106 (skip semantics)، وD2/D-07 مغلقتان عبر ADR-101. كتالوج F-001 وقرارات المنتج D-R1..D-R7 وD-R3 reconnect ما زالت منفصلة.
 
-هذه الوثيقة تميّز بين اللبنات المدمجة والتكامل المقترح. لا تدّعي وجود خادم متصل أو تنفيذ كامل لـ#66.
+هذه الوثيقة تميّز بين التنفيذ الجزئي والتكامل المقترح. لا تدّعي وجود خادم متصل أو اكتمال معايير #66.
 
-## مبدأ ملكية الحالة — موافقة المالك 2026-12-06
+## مبدأ ملكية الحالة — ADR-101 ACCEPTED في 2026-12-07
 
-اعتمد المالك أن `Domain.Match` هو المصدر الوحيد لحالة اللعب، بما فيها Vitality وLifecycle؛ وأن `Core` يملك الجلسات والعضوية التقنية والتسلسل والقبول دون إنشاء حالة Vitality/Lifecycle موازية؛ وأن `Host` ينسق دورة حياة المباراة ويربط الهويات دون امتلاك قواعد اللعب. هذه موافقة محددة على مبدأ الملكية، وليست ADR مقبولاً أو إغلاقاً لبقية D2/D-07. يجب توثيق ADR رسمي قبل تعديل Core/Domain contracts. يشرح [التصميم الهندسي الشامل](MATCH_HOST_ENGINEERING_BLUEPRINT.md) آثار القرار، بما فيها تعارض اعتماد Core الحالي على `IVitalityAccount` مع الهدف، وخطة H0–H7.
+اعتمد ADR-101 أن `Domain.Match` هو المصدر الوحيد لحالة اللعب، بما فيها Vitality وLifecycle؛ وأن `Core` يملك الجلسات والعضوية التقنية والتسلسل والقبول التقني، دون أن يستنتج أهلية Gameplay من `IVitalityAccount`؛ وأن `Host` يربط الهوية التقنية بـDomain وينفذ قرارات اللعب داخل دور متسلسل. يظل التنفيذ المرحلي محكوماً بشروط §4 في [DOMAIN_CORE.md](DOMAIN_CORE.md)، ولا يجيز الاعتماد نقل API أو حذف توافق قائم دون اختبارات. يشرح [التصميم الهندسي الشامل](MATCH_HOST_ENGINEERING_BLUEPRINT.md) خطة H0–H7 والفجوات التنفيذية.
 
 ## 2. نموذج المسؤوليات
 
@@ -152,9 +154,9 @@
 - D5a/D5b: Unity/editor، transport، credential provider، serialization/protocol.
 - D6: hosting/cloud/orchestration/data residency.
 - D-04/F-003: retention/idempotency/persistence وسقف سجل BetrayalLedger.
-- D-06: سياسة تعويض tick المتأخر.
+- D-06: مغلق بقرار ADR-106؛ تبقى قيم الزمن والـtick interval النهائية خاضعة لقرارات اللعب والاختبار البشري.
 
-أي اختيار من هذه القائمة يحتاج ADR/قرار مالك مستقل. لا تعتمد هذه المواصفة أياً منها ضمنياً.
+أي اختيار من هذه القائمة يحتاج ADR/قرار مالك مستقل. لا تعتمد هذه المواصفة أياً منها ضمنياً؛ D2/D-07/D-03/D-06 لم تعد ضمن القرارات المفتوحة.
 
 ## 10. ترتيب التنفيذ المقترح
 
@@ -166,7 +168,7 @@
 6. اختيار Unity/editor وtransport/serialization/hosting في قرارات مستقلة D5a/D5b/D6؛ لا تضف مزوداً إنتاجياً قبل prototype وADR.
 7. لا ترفع المشروع إلى Alpha قبل إغلاق D5/D6/D9 والخصوصية والأمن والاختبارات الشاملة.
 
-**الحالة النهائية:** توجد الآن Host identity mapping وCore single-writer gate وServer.Runtime mailbox/transport contracts كلبنات منفصلة؛ لم يكتمل بعد Domain-owning Match Host أو actor loop أو auth provider أو transport provider أو persistence أو ضمان no-half-applied-state.
+**الحالة الحالية:** يوجد Domain-owning TrustedMatchRuntime أولي وactor mailbox single-consumer، لكن لا يكتمل بعد typed command catalog، أو session authentication pipeline، أو atomic mutation/rollback، أو reconnect، أو transport provider، أو persistence/recovery. لا يُعلن ضمان no-half-applied-state.
 
 ## 11. التصميم الهندسي المستهدف لـMatch Host
 
@@ -256,7 +258,7 @@ flowchart LR
 ### 11.8 إسقاط الحالة والقراءات
 
 - لا يخرج aggregate أو collection mutable من Host.
-- لا يبنى canonical snapshot قبل حسم D-03: live view أم immutable copy، طريقة fixture/setup، وdeprecation/breaking-change policy.
+- D-03 حسم تغليف مجموعات Domain العامة بواجهات قراءة فقط. لا يزال Host يحتاج عقد projection/snapshot immutable واضحاً، مع تحديد الحقول المصرح بها وسياسة revision والـfixture/setup؛ لا تعِد استخدام Core VitalityAccount كمصدر للحالة.
 - بعد اعتماد projection، تكون القراءة DTO immutable ومحددة الحقول ومناسبة للمستلم؛ لا تسرب بيانات لاعب/مباراة غير مصرح بها.
 - StateRevision وDomain Event order وCore EventSequenceId مفاهيم مختلفة حتى يصدر عقد يربطها؛ لا توحّدها ضمنياً.
 
@@ -264,30 +266,30 @@ flowchart LR
 
 | المكوّن | موقعه الحالي | الحالة | مسؤولية التكامل التالية |
 |---|---|---|---|
-| Domain aggregate | `src/CostOfStaying.Domain` | IMPLEMENTED | يبقى gameplay authority؛ يلزم encapsulation وsafe operation contracts |
-| Core composition/gate | `src/CostOfStaying.Core` | IMPLEMENTED | نفس gate لكل Tick/handler؛ لا rollback |
+| Domain aggregate | `src/CostOfStaying.Domain` | IMPLEMENTED؛ D-03 encapsulation ACCEPTED/IMPLEMENTED | يبقى gameplay authority؛ safe operation contracts مطلوبة لكل handler |
+| Core composition/gate | `src/CostOfStaying.Core` | IMPLEMENTED | لا تستنتج Gameplay eligibility من VitalityAccount؛ ترحيل legacy consumers مع اختبارات |
 | Identity mapping | `src/CostOfStaying.Host/IdentityMappingRegistry.cs` | IMPLEMENTED / D2 APPROVED | أضف session→actor binding موثوقاً |
-| Host match owner | `src/CostOfStaying.Host` | NOT IMPLEMENTED | MatchRuntime lifecycle + private aggregate ownership |
-| Server mailbox | `src/CostOfStaying.Server.Runtime` | IMPLEMENTED PRIMITIVE | وصله بمالك المباراة؛ لا duplicate owner/registry |
+| Host match owner | `src/CostOfStaying.Host/TrustedMatchRuntime.cs` | PARTIAL IMPLEMENTATION | استكمال typed handlers، lifecycle/session binding، atomicity، projections، multi-match manager |
+| Server mailbox | `src/CostOfStaying.Server.Runtime` | IMPLEMENTED PRIMITIVE + integrated in TrustedMatchRuntime | reconnect/session transport integration واختبارات impairment أوسع |
 | Transport adapter | `ITransportAdapter` | CONTRACT ONLY | provider spike وadapter contract tests |
 | Credential provider | لا يوجد | NOT IMPLEMENTED | D5b/قرار أمن وخصوصية |
 | Gameplay handlers | لا يوجد معتمد | BLOCKED BY F-001 | موافقة catalog ثم typed handlers |
 | Session→Actor binding | لا يوجد | NOT IMPLEMENTED | Host-owned mapping بعد credential validation |
-| Snapshot/revision/commit | لا يوجد عقد كامل | OPEN DESIGN | D-03 + mutation atomicity + failure tests |
+| Snapshot/revision/commit | لا يوجد عقد كامل | OPEN DESIGN | immutable projection/revision contract + mutation atomicity + failure tests |
 | Persistence/recovery | لا يوجد | OPEN / NOT APPROVED | D-04/F-003 + D6/data architecture |
 
 ## 13. خطة شرائح تنفيذ قابلة للمراجعة
 
 | الشريحة | نطاقها | ما يسمح بالبدء | معيار الخروج |
 |---|---|---|---|
-| H0 — Host composition skeleton | MatchRuntime يملك Domain Match وCoreComposition وidentity mapping وmailbox private؛ لا Gameplay DTOs | D2 Option A (متحقق)؛ لا حاجة لاختيار provider | match-scoped lifecycle، منع duplicate MatchId، teardown مرتب، واختبارات ownership/isolation |
-| H1 — serialized owner loop | consumer واحد يمرر Tick/lifecycle/messages عبر gate نفسها | لا اختيار catch-up؛ يظل Tick test-driven فقط حتى D-06 | FIFO deterministic، لا mutation خارج owner، gate conflict يعتبر invariant fault |
+| H0 — Host composition skeleton | TrustedMatchRuntime يملك Domain Match وCore membership/mapping وmailbox | PARTIAL / BASELINE MERGED | lifecycle متكامل، multi-match manager، teardown/ownership/isolation tests |
+| H1 — serialized owner loop | consumer واحد يمرر عمليات AddPlayer/Start/Tick/Actor عبر MatchMailbox | PARTIAL / BASELINE MERGED | اختبار ترتيب Tick مقابل كل handler، fault injection، وتحديد commit semantics |
 | H2 — trusted session binding | Connection→Session→Actor→Domain Player | credential interface تجريدي ومصدر Actor موثوق؛ D-R3 reconnect يبقى خارج النطاق | forged/stale/cross-match binding fail-closed؛ لا reconnect policy |
-| H3 — Domain safety/projections | D-03 encapsulation، read-only DTOs، test builder، canonical snapshot | قرار D-03 وخطة توافق API | لا collection mutable تتسرب؛ snapshots مستقرة؛ اختبار no mutation on reject |
+| H3 — Domain safety/projections | D-03 collections encapsulation implemented؛ Host projections غير مكتملة | PARTIAL | immutable DTOs، authorized projections، snapshots مستقرة، واختبار no mutation on reject |
 | H4 — command contract/handlers | typed intents + policies + Domain operations | موافقة F-001 وقرارات D-R2/D-R4/D-R6 ذات الصلة | validate-before-mutate، auth at dequeue، replay semantics محددة |
-| H5 — failure/commit semantics | revision/result/event publication and exception strategy | D-04/F-003 وD-07 وقرار commit strategy | fault injection يثبت atomicity ضمن نطاق معلن؛ وإلا يبقى no-half-applied-state غير محقق |
-| H6 — deterministic transport harness | loss/reorder/duplicate/disconnect/reconnect harness | H0–H5 بالحد الأدنى، مع فصل سياسة reconnect | اختبارات #33 حتمية؛ لا network provider |
-| H7 — benchmark/provider decision | loopback/real adapter measurements | H6 + D5b provider decision | #34 artifacts قابلة للتكرار وADR نقل/تأجيل |
+| H5 — failure/commit semantics | revision/result/event publication and exception strategy | OPEN / NOT ATOMIC | fault injection يثبت atomicity ضمن نطاق معلن؛ fail-stop الحالي ليس rollback |
+| H6 — deterministic transport harness | fake/in-memory adapter foundations and mailbox tests exist | PARTIAL; #33 OPEN | loss/reorder/duplicate/disconnect/reconnect matrix and no-half-applied-state assertions |
+| H7 — benchmark/provider decision | no production provider or end-to-end benchmark | NOT STARTED; #34 OPEN | bounded benchmark artifacts and measured decision; no production provider before owner review |
 
 **البدء الموصى به:** H0 ثم H1 بعمليات lifecycle وTick الاختبارية فقط؛ لا gameplay handlers ولا reconnect أو persistence أو catch-up policy.
 
@@ -306,8 +308,9 @@ flowchart LR
 
 ## 15. القرارات التي لا يحسمها هذا التصميم
 
-D-03 collection encapsulation/API compatibility؛ D-04/F-003 retention/idempotency؛ D-06 delayed Tick policy؛ D-07 time/state/event contract؛ D-R1..R7 product rules؛ F-001 gameplay command catalog؛ D-R3 reconnect/multi-session; D5a Unity/editor؛ D5b transport/serialization/credential provider؛ D6 hosting/data residency؛ D9 pre-production exit. هذا التصميم لا يغلق أياً منها ولا يختار مزوداً أو أرقام توازن.
+القرارات المفتوحة المتبقية: D-04/F-003 retention/idempotency؛ D-R1..R7 product rules؛ F-001 gameplay command catalog؛ D-R3 reconnect/multi-session؛ D5a Unity/editor؛ D5b transport/serialization/credential provider؛ D6 hosting/data residency؛ D9 pre-production exit. D2/D-07 (ADR-101) وD-03 (ADR-105) وD-06 (ADR-106) محسومة؛ لا تُعاد فتحها ضمن هذا التصميم دون دليل/متطلب جديد. هذا التصميم لا يختار مزوداً أو أرقام توازن.
 
 ## 16. سجل التغيير
 
-- 2026-12-06: تحويل هذه الوثيقة من مواصفة Host مستقبلية عامة إلى خط أساس مطابق لـmain وتصميم تكامل مرحلي مبني على Host identity mapping وCore gate وServer.Runtime primitives. لا تغيير مصدر أو قواعد لعب في هذا التحديث.
+- 2026-12-06: توثيق خط الأساس الأولي لـHost identity mapping وCore gate وServer.Runtime primitives.
+- 2026-12-07: تحديث الحالة بعد دمج TrustedMatchRuntime وقرارات ADR-101/105/106؛ فصل ما أصبح مدمجاً عن فجوات typed handlers وatomicity وtransport/reconnect وpersistence. لا تغيير قواعد لعب في هذا التحديث.
