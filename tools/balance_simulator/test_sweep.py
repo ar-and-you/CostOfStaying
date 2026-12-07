@@ -120,7 +120,23 @@ class SweepStatisticsTests(unittest.TestCase):
         self.assertEqual(first["duration_mean"], 20.0)
         self.assertEqual(first["duration_median"], 20.0)
         self.assertAlmostEqual(first["duration_stdev"], 10.0)
-        self.assertEqual(first["outcome_counts"], {"A": 2, "B": 1})
+        self.assertEqual(
+            first["outcome_counts"],
+            {
+                "A": 2,
+                "B": 1,
+                "CollectiveSurrender": 0,
+                "Draw": 0,
+                "LastSurvivor": 0,
+                "MutualCollapse": 0,
+                "TimeLimit": 0,
+            },
+        )
+        zero_low, zero_high = wilson_interval(
+            first["outcome_counts"]["CollectiveSurrender"], first["runs"]
+        )
+        self.assertEqual(zero_low, 0.0)
+        self.assertGreater(zero_high, 0.0)
         self.assertAlmostEqual(first["final_vitality_mean"], 200.0 / 3.0)
         self.assertEqual(first["final_vitality_median"], 70.0)
         self.assertAlmostEqual(first["final_vitality_min_mean"], 110.0 / 3.0)
@@ -136,6 +152,26 @@ class SweepStatisticsTests(unittest.TestCase):
         second = summaries[(0.2, 15.0, 3.0)]
         self.assertEqual(second["runs"], 1)
         self.assertEqual(second["duration_stdev"], 0.0)
+
+    def test_summary_rejects_missing_or_non_string_outcome_labels(self):
+        row = {
+            "decay": 0.1,
+            "interval": 20.0,
+            "cooldown": 5.0,
+            "duration": 10.0,
+            "outcome": None,
+            "final_vitality_mean": 80.0,
+            "final_vitality_min": 60.0,
+            "final_vitality_max": 100.0,
+            "total_betrayal": 0,
+            "max_player_betrayal": 0,
+            "transfers": 0,
+            "collapses": 0,
+            "alive_count": 4,
+            "spirit_count": 0,
+        }
+        with self.assertRaisesRegex(ValueError, "outcome labels"):
+            summarize_rows([row])
 
     def test_empty_rows_produce_empty_summary(self):
         self.assertEqual(summarize_rows([]), {})
