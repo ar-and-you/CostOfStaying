@@ -19,10 +19,10 @@
 | Player vitality, lifecycle, debuffs, Spirit counters | Domain `Player` المملوك من Match المقصود | عمر كائن اللاعب/المباراة | scalar setters داخلية؛ مجموعات Debuffs read-only wrappers وEcho membership query-only بعد D-03/ADR-105 | لا persistence ولا concurrency isolation؛ D-04/F-003 للاحتفاظ ما زال مفتوحاً |
 | Domain Events | `Match.Events` | عمر Match في الذاكرة | ترتيب الإضافة داخل القائمة | ليست durable audit log؛ لا replay بعد restart ولا retention policy |
 | Transfer dedupe | `Match.ProcessedRequestIds` | عمر Match في الذاكرة | منع تكرار الطلبات الناجحة داخل المجموعة الحالية | لا idempotency عبر restart أو reconnect؛ لا نافذة احتفاظ معتمدة |
-| Echo dedupe | `Player.CollectedEchoIds` | عمر Player في الذاكرة | منع التكرار داخل المجموعة الحالية | لا استعادة أو retention policy |
+| Echo dedupe | مجموعة داخلية يملكها `Player`؛ الواجهة العامة `HasCollectedEcho`/`CollectedEchoCount` | عمر Player في الذاكرة | منع التكرار داخل المجموعة الحالية دون كشف المجموعة القابلة للتعديل بعد D-03 | لا استعادة أو retention policy |
 | Session registry and connection mappings | Core registries | عمر registry instance | capacities وعمليات detach/cleanup محلية | لا durable session store ولا reconnect recovery |
 | Command queue and sequence tracker | Core queue/tracker | عمر queue/session tracking | bounded queue and per-session sequence checks | لا durable queue أو sequence continuity بعد restart |
-| Match player registry / VitalityAccount / lifecycle | Core composition-scoped | composition واحدة لكل MatchId | MatchId isolation ورفض خلط الموارد بين المباريات | لا durable player state أو mapping إلى Domain PlayerId |
+| Match player registry / legacy VitalityAccount | Core composition-scoped | composition واحدة لكل MatchId | technical membership وMatchId isolation؛ IdentityMappingRegistry في Host يربط ActorId بـDomain PlayerId process-locally | لا durable player state أو mapping recovery بعد restart؛ PR #121 يزيل legacy account API/storage من membership/composition |
 | Betrayal ledger events/scores | Core `BetrayalLedger` | عمر ledger/composition | local event sequence and exact replay checks | لا persistence أو history retention؛ F-002 writer handler غير مكتمل |
 
 ## 3. حدود التنفيذ الفعلية
