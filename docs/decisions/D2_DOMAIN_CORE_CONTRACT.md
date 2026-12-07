@@ -1,6 +1,7 @@
 # D2 — عقد التوافق بين Domain وCore
 
-> **الحالة: PARTIALLY APPROVED — Option A for identity mapping only; remaining Domain/Core contract OPEN**  
+> **الحالة: APPROVED — Option A للهوية (Issue #66) + توصيات البنود الستة عبر [ADR-101](../adr/ADR-101_DOMAIN_CORE_BOUNDARY.md) (ACCEPTED 2026-12-07)**
+> **تحديث 2026-12-07:** اعتُمد ADR-101 بالتوصيات (ب1–ب6)؛ حُسمت توصيات الهوية والوقت وVitality/lifecycle والأحداث كما في ملحق الحسم، ويبقى التنفيذ/الترحيل بوابة منفصلة وفق القسم 4.  
 > **التاريخ:** 2026-11-28  
 > **النطاق:** توثيق الفروق الحالية ومتطلبات عقد توافق مستقبلي؛ لا يعرّف تحويلات أو adapter أو ترحيلاً.  
 > **المرجع الحاكم:** `docs/architecture/DOMAIN_CORE.md` و`docs/governance/OPEN_DECISION_REGISTER.md` (D2 وD-07).
@@ -74,7 +75,7 @@
 
 قبل أي تكامل، يلزم:
 
-1. تم اعتماد استراتيجية ربط الهوية Option A وملكية Host للسجل؛ تبقى ملكية بقية الحالة والـaggregate composition مفتوحة.
+1. تم اعتماد استراتيجية ربط الهوية Option A وملكية Host للسجل (وتوصيات البنود الستة عبر ADR-101 في 2026-12-07)؛ تبقى ملكية بقية الحالة والـaggregate composition قرار تنفيذ منفصل يخضع لبنود هذه القائمة.
 2. عقد time/tick موثق مع اختبارات monotonicity والدقة.
 3. جدول lifecycle/vitality mapping مع حالات الرفض والانتقالات الحدية.
 4. عقد events/sequence/replay وقرار persistence/retention.
@@ -83,4 +84,4 @@
 
 لا تنفذ هذه الوثيقة أي بند من القائمة.
 
-**القرار: PARTIALLY APPROVED — Option A identity mapping only. Time/tick, vitality/lifecycle, events/sequence/replay, persistence, and complete Domain/Core composition remain OPEN / TBD.**
+**القرار: APPROVED عبر ADR-101 (2026-12-07): Option A للهوية مع توصيات ملحق الحسم ب1–ب6. يبقى persistence/replay وcomposition الكامل بوابة تنفيذ منفصلة وفق §4 من DOMAIN_CORE.md، ولا يجيز الاعتماد أي ترحيل أو دمج أو تغيير كود.**

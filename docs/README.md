@@ -66,7 +66,7 @@
 - [ADR-105 — تغليف مجموعات Domain العامة (تسجيل قرار D-03 النافذ)](adr/ADR-105_DOMAIN_PUBLIC_COLLECTIONS_ENCAPSULATION.md) — ACCEPTED (2026-12-07)؛ القرار المصدر نافذ والتنفيذ مدمج عبر PR #106.
 - [ADR-106 — سياسة Collapse عند تأخر Tick (D-06)](adr/ADR-106_COLLAPSE_CATCHUP_POLICY.md) — ACCEPTED (2026-12-07)؛ دلالات skip نافذة دون تغيير أي رقم توازن.
 - [F-003 — سياسة الاحتفاظ وحدود الذاكرة وإعادة التشغيل](decisions/F-003_RETENTION_POLICY.md) — Proposed؛ مكملة لـD-04 ولا تعتمد eviction أو مدد احتفاظ.
-- [D2 — عقد التوافق بين Domain وCore](decisions/D2_DOMAIN_CORE_CONTRACT.md) — Proposed؛ توثق الفروق دون اعتماد تحويلات.
+- [D2 — عقد التوافق بين Domain وCore](decisions/D2_DOMAIN_CORE_CONTRACT.md) — المعتمد عبر [ADR-101](adr/ADR-101_DOMAIN_CORE_BOUNDARY.md) (ACCEPTED 2026-12-07): Option A للهوية + توصيات البنود الستة.
 - [D-03 — تغليف مجموعات Domain العامة وخطة التوافق](decisions/D-03_DOMAIN_ENCAPSULATION.md) — DECIDED 2026-12-07؛ واجهات قراءة فقط داخل Domain، بلا تغيير لقواعد اللعب أو D-04.
 - [D7 — الخصوصية والموافقة والاحتفاظ والحذف](decisions/D7_PRIVACY_POLICY.md) — APPROVED (LIMITED SCOPE)؛ اعتمدت معرفات جلسات مستعارة، ومهلة حذف قصوى 14 يوماً مع التحقق، والاحتفاظ بسجلات لعب مجهولة الهوية بصورة غير قابلة للعكس. بقية مسائل الخصوصية/القانون/التشغيل مفتوحة؛ ولا يسمح الاعتماد ببدء جلسات بشرية قبل تنفيذ واختبار الموافقة والانسحاب والحذف واستكمال المراجعات المطلوبة.
 - [D8 — بروتوكول اختبار اللعب البشري](decisions/D8_HUMAN_PLAYTEST_PROTOCOL.md) — Proposed؛ لا جلسات بشرية قبل اعتماد المالك والتحقق التقني من الموافقة والحذف.
@@ -80,7 +80,7 @@
 - [المرحلة 78 — حدود الثقة الأساسية لـCore](operations/ARCHIVE_RECONCILIATION_STAGE78_CORE_TRUST_BOUNDARIES_2026-11-27.md) — تقرير baseline؛ قرارات المنتج ما زالت مفتوحة.
 - [بيان متابعة 2026-11-28](operations/FOLLOWUP_MANIFEST_2026-11-28.md) — بصمات ملفات هذه الحزمة وأدلة CI المؤرخة.
 
-اعتباراً من 2026-12-07 توجد على `main` سجلات ADR معتمدة (ADR-102 وADR-103 وADR-104) ومسودة `PROPOSED` واحدة (ADR-101)؛ راجع [فهرس ADR](adr/README.md) للحالة الدقيقة. القالب والفهرس لا يشكلان بحد ذاتهما قراراً معمارياً.
+اعتباراً من 2026-12-07 توجد على `main` سجلات ADR معتمدة (ADR-101 وADR-102 وADR-103 وADR-104 وADR-105 وADR-106)؛ راجع [فهرس ADR](adr/README.md) للحالة الدقيقة. القالب والفهرس لا يشكلان بحد ذاتهما قراراً معمارياً.
 
 ## البحث والتخطيط التنفيذي
 

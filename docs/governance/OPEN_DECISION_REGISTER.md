@@ -28,7 +28,7 @@
 |---|---|---|
 | D0 — توثيق مسارات الشبكة والخادم كتوجهات مقترحة | COMPLETE | ROADMAP يصف Unity/network/server كمسارات مستقبلية لا كتنفيذ قائم |
 | D1 — مصالحة واعتماد ADR catalogue | CLOSED_RECONCILED | اعتمد المالك قواعد المصالحة في `docs/adr/README.md`: إبقاء ADR-005 الأولى كأرشيف مستبدل، وإعادة ترقيم نسخة Core executable boundary فقط عند استيراد مستقبلي، وحجز ADR-024 كفجوة، وعدم استيراد أي ADR حالياً؛ الأرشيف محفوظ دون حذف. لا يعني الإغلاق قبول ADR أو مرشح. اعتماد ADR-102/103/104 في 2026-12-07 قرار مالك مستقل عن هذا الإغلاق. |
-| D2 — عقد Domain/Core وVitality/lifecycle | PARTIALLY_APPROVED / OPEN_REMAINDER | Option A لهوية Host-owned mapping معتمد في Issue #66، والتنفيذ process-local موجود في `CostOfStaying.Host.IdentityMappingRegistry` على main بعد دمج PR #76؛ time/tick وvitality/lifecycle وevents/sequence/replay وpersistence وDomain host composition ما زالت مفتوحة |
+| D2 — عقد Domain/Core وVitality/lifecycle | CLOSED_DECIDED (2026-12-07) | Option A للهوية معتمد (Issue #66؛ PR #76)، واعتُمدت توصيات ملحق حسم البنود الستة في ADR-101 (ACCEPTED 2026-12-07): rebuild-on-join للهوية، Domain double مصدر وحيد للـVitality، خريطة lifecycle يقودها Domain، Host يملك الساعة، فصل RequestId عن CommandSequenceId، وترتيب canonical في Domain مع تأجيل persistence/replay إلى بوابة D-04/F-003. لا يجيز الاعتماد ترحيلاً أو دمجاً؛ ذلك قرار منفصل وفق §4 من DOMAIN_CORE.md. |
 | D3 — branch protection وسياسة الفروع | POLICY_DECIDED / SETTINGS_UNVERIFIED | GOV-02: المالك اعتمد فروع العمل وPRs في 2026-12-01. رفض الدفع المباشر وذكر 3/3 checks واقعة تاريخية فقط؛ فحص 2026-12-06 أعاد `protected=false` وrulesets `[]`، وتعذر endpoint التفصيلي بـ403. لا دليل متاح على فرض الحماية/الفحوص حالياً؛ يلزم تحقق إداري. سياسة الفروع موثقة الآن في ADR-103 (ACCEPTED 2026-12-07) دون تغيير حالة التحقق الإعدادي. |
 | D4 — قرارات المنتج D-R1..D-R7 | OPEN_OWNER_DECISION | جميع القرارات أدناه مفتوحة |
 | D5a — Unity editor/version | OPEN_TECHNICAL_SPIKE | لا Unity project أو prototype؛ لا اعتماد إصدار نهائي |
@@ -66,7 +66,7 @@
 | D-04 | OPEN_OWNER_DECISION | Domain Events/RequestIds/EchoIds وCore BetrayalLedger._events/_scores ومدخلات النص/payload بلا سياسة retention/size أو global match cap |
 | D-05 | OPEN_OWNER_DECISION | أثر موت/انقطاع اللاعب بعد فتح التصويت |
 | D-06 | CLOSED_DECIDED (2026-12-07) | اعتُمدت دلالات skip الحالية (Collapse واحد كحد أقصى لكل لاعب Alive في Tick، وإعادة جدولة دون تعويض الفترات الفائتة) في ADR-106 (ACCEPTED 2026-12-07) للمرحلة السابقة على اللعب البشري؛ القيم الزمنية تبقى PROPOSED FOR PLAYTEST عبر مسار D-R5/D8، وإعادة فتح القرار مشروطة بدليل من 7.2–7.4. |
-| D-07 | OPEN_OWNER_DECISION | حد Domain/Core وخرائط الأنواع والهويات والوقت |
+| D-07 | CLOSED_DECIDED (2026-12-07) | حُسم عبر اعتماد ADR-101 (ACCEPTED 2026-12-07) بملحق حسم البنود الستة؛ خرائط الأنواع والهويات والوقت كما في التوصيات المعتمدة. |
 | D-08 | VERIFIED_AT_SHA | RequestId null/empty/whitespace مرفوض؛ Domain CI نجح 62/62 على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14 (run 45919285815). لا يعني ذلك persistence أو concurrent replay guarantees |
 
 D-08 موثق على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14؛ تشغيل Domain CI على هذا الرأس أعاد نجاح 62/62، لذلك جُدد الدليل دون توسيع نطاق الضمان إلى persistence أو concurrency. D-01/D-02 مثبتان باختبارات الانحدار وضمن تشغيل Domain CI نفسه.
@@ -91,7 +91,7 @@ D-08 موثق على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14؛ تشغيل D
 | 019 Match authorization boundary | Generic fail-closed service implemented | لا command-specific gameplay policies معتمدة |
 | 020 Typed payload validation | Generic validator gate implemented | لا concrete gameplay DTOs ولا raw frame/serializer quotas داخل Core |
 
-**حالة D1:** CLOSED_RECONCILED. اعتباراً من 2026-12-07 توجد سجلات ADR معتمدة في `docs/adr` على `main` (ADR-102 وADR-103 وADR-104)؛ إغلاق D1 نفسه يثبت قواعد المصالحة والفهرسة فقط ولا يعني قبول أي ADR أرشيفي. بعض نسخ ADR-008..014 تصف APPROVED بموجب ADR-027 داخل الأرشيف، لكن لا تُعامل هذه الحالة الأرشيفية كاعتماد نافذ.
+**حالة D1:** CLOSED_RECONCILED. اعتباراً من 2026-12-07 توجد سجلات ADR معتمدة في `docs/adr` على `main` (ADR-101 وADR-102 وADR-103 وADR-104 وADR-105 وADR-106)؛ إغلاق D1 نفسه يثبت قواعد المصالحة والفهرسة فقط ولا يعني قبول أي ADR أرشيفي. بعض نسخ ADR-008..014 تصف APPROVED بموجب ADR-027 داخل الأرشيف، لكن لا تُعامل هذه الحالة الأرشيفية كاعتماد نافذ.
 
 ## 5. عقد Queue admission وتنظيف Session
 
