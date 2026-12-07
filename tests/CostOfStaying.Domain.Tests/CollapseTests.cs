@@ -132,7 +132,7 @@ namespace CostOfStaying.Domain.Tests
         }
 
         [Test]
-        public void Long_Tick_Produces_Equivalent_State_To_Small_Ticks()
+        public void Long_Tick_Skips_Missed_Collapse_Intervals_And_Schedules_From_Endpoint()
         {
             var config = new MatchConfig
             {
@@ -146,45 +146,64 @@ namespace CostOfStaying.Domain.Tests
                 MaxActiveDebuffs = 3,
                 PlayerCount = 1
             };
-            var matchId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
-            var playerId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+            var clock = new ManualClock(0);
+            var match = new Match(Guid.NewGuid(), config, clock);
+            var playerId = Guid.NewGuid();
+            match.AddPlayer(playerId);
+            match.Start();
 
-            Match CreateMatchAtZero()
+            clock.Advance(10);
+            match.Tick(10);
+
+            Player player = match.Players[playerId];
+            var collapses = match.Events.Where(e => e.Kind == DomainEventKind.CollapseApplied).ToList();
+
+            // The full 10 seconds of ordinary decay are applied, but the five
+            // missed Collapse intervals are not replayed. One Collapse is applied
+            // at the current Tick endpoint and the next is scheduled from that time.
+            Assert.That(player.Vitality, Is.EqualTo(99.0).Within(1e-9));
+            Assert.That(player.BaseDecayPerSecond, Is.EqualTo(0.12).Within(1e-9));
+            Assert.That(player.Debuffs.Count, Is.EqualTo(1));
+            Assert.That(collapses, Has.Count.EqualTo(1));
+            Assert.That(collapses[0].AtSeconds, Is.EqualTo(10.0).Within(1e-9));
+            Assert.That(player.NextCollapseAtSeconds, Is.EqualTo(12.0).Within(1e-9));
+
+            // Re-reading the same monotonic clock sample must not replay the event.
+            match.Tick(10);
+            Assert.That(match.Events.Count(e => e.Kind == DomainEventKind.CollapseApplied), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Small_Ticks_Still_Apply_One_Due_Collapse_Per_Tick()
+        {
+            var config = new MatchConfig
             {
-                var clock = new ManualClock(0);
-                var match = new Match(matchId, config, clock);
-                match.AddPlayer(playerId);
-                match.Start();
-                return match;
-            }
+                StartingVitality = 100,
+                BaseDecayPerSecond = 0.1,
+                CollapseDecayIncreasePerSecond = 0.02,
+                CollapseIntervalSeconds = 2,
+                CollapseIntervalThreeAliveSeconds = 2,
+                DebuffDurationSeconds = 30,
+                DebuffDecayBonusPerSecond = 0.03,
+                MaxActiveDebuffs = 10,
+                PlayerCount = 1
+            };
+            var clock = new ManualClock(0);
+            var match = new Match(Guid.NewGuid(), config, clock);
+            var playerId = Guid.NewGuid();
+            match.AddPlayer(playerId);
+            match.Start();
 
-            var coarse = CreateMatchAtZero();
-            var coarseClock = (ManualClock)coarse.Clock;
-            coarseClock.Advance(10);
-            coarse.Tick(10);
-
-            var stepped = CreateMatchAtZero();
-            var steppedClock = (ManualClock)stepped.Clock;
             for (int i = 0; i < 10; i++)
             {
-                steppedClock.Advance(1);
-                stepped.Tick(1);
+                clock.Advance(1);
+                match.Tick(1);
             }
 
-            var coarsePlayer = coarse.Players[playerId];
-            var steppedPlayer = stepped.Players[playerId];
-            Assert.That(coarsePlayer.Vitality, Is.EqualTo(steppedPlayer.Vitality).Within(1e-9));
-            Assert.That(coarsePlayer.BaseDecayPerSecond, Is.EqualTo(steppedPlayer.BaseDecayPerSecond).Within(1e-9));
-            Assert.That(coarsePlayer.NextCollapseAtSeconds, Is.EqualTo(steppedPlayer.NextCollapseAtSeconds).Within(1e-9));
-            Assert.That(coarsePlayer.Debuffs.Count, Is.EqualTo(steppedPlayer.Debuffs.Count));
-            var coarseCollapses = coarse.Events.Where(e => e.Kind == DomainEventKind.CollapseApplied).ToList();
-            var steppedCollapses = stepped.Events.Where(e => e.Kind == DomainEventKind.CollapseApplied).ToList();
-            Assert.That(coarseCollapses.Count, Is.EqualTo(steppedCollapses.Count));
-            for (int i = 0; i < coarseCollapses.Count; i++)
-            {
-                Assert.That(coarseCollapses[i].AtSeconds, Is.EqualTo(steppedCollapses[i].AtSeconds).Within(1e-9));
-                Assert.That(coarseCollapses[i].PlayerId, Is.EqualTo(steppedCollapses[i].PlayerId));
-            }
+            var collapses = match.Events.Where(e => e.Kind == DomainEventKind.CollapseApplied).ToList();
+            Assert.That(collapses, Has.Count.EqualTo(5));
+            Assert.That(collapses.Select(e => e.AtSeconds),
+                Is.EqualTo(new[] { 2.0, 4.0, 6.0, 8.0, 10.0 }));
         }
 
         [Test]
@@ -297,10 +316,10 @@ namespace CostOfStaying.Domain.Tests
             match.Tick(10);
 
             Assert.That(match.Players[playerId].State, Is.EqualTo(PlayerState.Spirit));
-            Assert.That(match.Events.Count(e => e.Kind == DomainEventKind.CollapseApplied), Is.EqualTo(2));
+            Assert.That(match.Events.Count(e => e.Kind == DomainEventKind.CollapseApplied), Is.Zero);
             var death = match.Events.FirstOrDefault(e => e.Kind == DomainEventKind.PlayerDied);
             Assert.That(death, Is.Not.Null);
-            Assert.That(death!.AtSeconds, Is.LessThan(6));
+            Assert.That(death!.AtSeconds, Is.EqualTo(5).Within(1e-9));
         }
 
         [Test]
@@ -365,23 +384,21 @@ namespace CostOfStaying.Domain.Tests
             match.Start();
 
             clock.Advance(10);
-            // The host clamps a 10-second hitch to a 1-second frame delta.
-            // The monotonic clock cursor must still process every due event.
+            // The host supplies a clamped frame-validity signal while the monotonic
+            // clock reports the full elapsed interval. D-06 skips missed Collapse intervals.
             match.Tick(1);
 
             var collapses = match.Events.Where(e => e.Kind == DomainEventKind.CollapseApplied).ToList();
-            Assert.That(collapses.ConvertAll(e => e.AtSeconds),
-                Is.EqualTo(new[] { 2.0, 4.0, 6.0, 8.0, 10.0 }));
+            Assert.That(collapses.ConvertAll(e => e.AtSeconds), Is.EqualTo(new[] { 10.0 }));
 
-            int eventsAfterCatchUp = match.Events.Count;
+            int eventsAfterTick = match.Events.Count;
             match.Tick(1); // Same clock sample must not replay the elapsed interval.
-            Assert.That(match.Events.Count, Is.EqualTo(eventsAfterCatchUp));
-            Assert.That(match.Events.Count(e => e.Kind == DomainEventKind.CollapseApplied),
-                Is.EqualTo(5));
+            Assert.That(match.Events.Count, Is.EqualTo(eventsAfterTick));
+            Assert.That(match.Events.Count(e => e.Kind == DomainEventKind.CollapseApplied), Is.EqualTo(1));
         }
 
         [Test]
-        public void Gameplay_Mutations_Are_Blocked_While_Simulation_Catch_Up_Is_Pending()
+        public void Long_Tick_WithManyOverdueCollapses_DoesNotReplayOrLeaveCatchUpPending()
         {
             var config = new MatchConfig
             {
@@ -393,31 +410,30 @@ namespace CostOfStaying.Domain.Tests
                 DebuffDurationSeconds = 30,
                 DebuffDecayBonusPerSecond = 0,
                 MaxActiveDebuffs = 0,
-                PlayerCount = 1
+                PlayerCount = 2
             };
             var clock = new ManualClock(0);
             var match = new Match(Guid.NewGuid(), config, clock);
-            var playerId = Guid.NewGuid();
+            var actorId = Guid.NewGuid();
             var targetId = Guid.NewGuid();
-            match.AddPlayer(playerId);
+            match.AddPlayer(actorId);
+            match.AddPlayer(targetId);
             match.Start();
 
             clock.Advance(2);
-            match.Tick(1); // The bounded work limit leaves simulation time pending.
+            match.Tick(1);
 
-            int eventCountBeforeAction = match.Events.Count;
-            var result = match.TryTransfer(playerId, targetId, 0, "during-catch-up");
+            Assert.That(match.Events.Count(e => e.Kind == DomainEventKind.CollapseApplied), Is.EqualTo(2));
+            Assert.That(match.Events.Where(e => e.Kind == DomainEventKind.CollapseApplied)
+                .All(e => e.AtSeconds == 2.0), Is.True);
 
-            Assert.That(result, Is.EqualTo(Match.TransferResult.RejectedSimulationCatchUpPending));
-            Assert.That(match.Events.Count, Is.EqualTo(eventCountBeforeAction));
-            Assert.That(match.Players[playerId].BetrayalPoints, Is.Zero);
-            Assert.That(match.Players[playerId].Debuffs, Is.Empty);
+            // A due transfer is rejected by its gameplay preconditions, not by a
+            // deferred catch-up gate; only one Collapse per player was processed.
+            var result = match.TryTransfer(actorId, targetId, 0, "after-long-tick");
+            Assert.That(result, Is.Not.EqualTo(Match.TransferResult.RejectedSimulationCatchUpPending));
 
-            match.Tick(1); // Resume and finish the deferred chronological work.
-            Assert.That(match.Events.Count(e => e.Kind == DomainEventKind.CollapseApplied),
-                Is.EqualTo(200000));
-            Assert.That(match.TryTransfer(playerId, targetId, 0, "after-catch-up"),
-                Is.EqualTo(Match.TransferResult.RejectedNotAlive));
+            match.Tick(1);
+            Assert.That(match.Events.Count(e => e.Kind == DomainEventKind.CollapseApplied), Is.EqualTo(2));
         }
     }
 }
