@@ -296,41 +296,32 @@ F-001 كتالوج أوامر Gameplay ما زال بانتظار موافقة �
 ### ترتيب الاعتماديات
 
 ```text
-ADR-101 ACCEPTED (ownership + Domain/Core contract)
+ADR-101 ACCEPTED (Domain/Core/Host ownership and contracts)
              |
       +------+------+
       |             |
       v             v
-H0/H1 Host runtime  ADR-105 D-03 collections
-(partial on main)   (implemented)
+H0/H1 partial     ADR-105 / D-03
+Host runtime      collections encapsulated
       |             |
       +------+------+
              v
-H2 session binding -> H3 projections/revision
+H2 trusted session binding
              |
              v
-H4 F-001 handlers -> H5 atomicity/idempotency
+H3 immutable projections / revision
              |
              v
-H6 transport/reconnect -> H7 measured provider decision
-      |
-      v
-H2 trusted test binding
-      |
-      v
-H3 canonical Domain boundary + snapshots
-      |
-      +------ F-001 approval ------> H4 handlers
-      |
-      +------ D-04/F-003 ----------> H5 idempotency/retention
-      |
-      +------ D-06 ---------------> Tick scheduler/catch-up
-      |
-      v
-H6 deterministic harness
-      |
-      v
-H7 benchmark -> D5b/D6 decisions
+F-001-B approval -> H4 typed gameplay handlers
+             |
+             v
+D-04/F-003 -> H5 commit, atomicity and idempotency
+             |
+             v
+H6 deterministic transport/reconnect harness
+             |
+             v
+H7 measured benchmark -> D5b / D6 decisions
 ```
 
 ## 17. القرارات المعتمدة والفجوات التنفيذية المفتوحة ذات الصلة
