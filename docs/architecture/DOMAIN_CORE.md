@@ -1,6 +1,6 @@
 # Domain وCore — الحالة الفعلية وحدود المسؤولية
 
-**الحالة:** وصف للفرع الحي، وليس ADR أو قراراً بأن هذا الحد معماري نهائي.
+**الحالة:** وصف للفرع الحي؛ قرارات ملكية Domain/Core معتمدة في ADR-101. هذه الوثيقة تصف التنفيذ والفجوات ولا تنشئ قراراً معمارياً جديداً.
 
 ## 1. ما يوجد في `main`
 
@@ -8,10 +8,11 @@
 |---|---|---|
 | `src/CostOfStaying.Domain/` | مجمّع المباراة واللاعب وقواعد Vitality/Collapse/Transfer/Vote/Spirit والنتائج | `netstandard2.1` |
 | `src/CostOfStaying.Core/` | عقود وخدمات admission/authorization/validation، هوية وتسلسل الأوامر، سجل اللاعبين والجلسات وتنظيفها | `netstandard2.1` |
+| `src/CostOfStaying.Host/` | سجل ربط الهوية و`TrustedMatchRuntime` الأولي الذي يملك Domain Match ويستخدم mailbox متسلسلاً | `.NET 10` |
 | `tests/CostOfStaying.Domain.Tests/` | اختبارات Domain | `.NET 10` |
 | `tests/CostOfStaying.Core.Tests/` | اختبارات Core | `.NET 10` عبر `global.json` الجذري |
 
-المشروعان منفصلان. Core لا يحتوي حالياً `Match` gameplay aggregate من Domain، ولا توجد هجرة كاملة. قرار D2 Option A لربط الهوية اعتمده المالك في Issue #66، ونُفذ سجل الربط المملوك لـHost في PR #70 ثم أُعيد تأسيسه على `main` ودُمج عبر PR #76. التنفيذ الحالي process-local ولا يعني وجود Domain host أو gameplay composition أو persistence. لا تنفذ النقل أو توحيد المشروعين اعتماداً على وثيقة أرشيفية.
+المشروعان منفصلان وفق ADR-101. Core لا يحتوي `Match` gameplay aggregate من Domain، بينما يملك `TrustedMatchRuntime` في Host مثيل Domain.Match داخلياً ويمرر AddPlayer/Start/Tick/Actor operations عبر mailbox واحد. سجل الهوية وruntime process-local؛ لا توجد بعد session authentication pipeline أو typed gameplay handlers أو atomic mutation أو persistence/recovery أو مدير متعدد المباريات.
 
 ## 2. ملاحظات تنفيذ موثقة
 
@@ -21,7 +22,7 @@
 - عندما تصل Vitality إلى صفر، `TransitionToSpirit` يغيّر الحالة مباشرة من Alive إلى Spirit. لا يوجد مسار active يضع PlayerState.Dead؛ لكن قيمة Dead ما زالت موجودة وتدخل في شرط `hasDeath` في نهاية المباراة.
 - لا توجد قيمة `Eliminated` ضمن enum الحالي على `main`، رغم ظهورها في بعض سجلات الأرشيف ومقترحات القواعد.
 - `Core` يملك بنية أوامر وجلسات مستقلة، ولا يساوي خادم شبكي أو تطبيقاً كاملاً.
-- يختلف تمثيل Vitality بين النموذجين: يستخدم Domain النوع `double` في `Player.Vitality`، بينما يستخدم Core النوع `uint` في `IVitalityAccount` و`VitalityAccount`. لا يوجد عقد تحويل أو تكافؤ موثق بينهما؛ هذا وصف للاختلاف الحالي وليس قراراً بتوحيد النوع أو ترحيل النموذج.
+- يختلف تمثيل Vitality الحالي: يستخدم Domain النوع `double`، بينما يحتفظ Core legacy بـ`uint` في `IVitalityAccount` و`VitalityAccount`. حسم ADR-101 أن Domain هو المصدر الوحيد لقيمة Gameplay وأن Core لا يستخدم Vitality shadow لتفويض Gameplay؛ ترحيل legacy consumers وعقد projection/rounding للعرض لم يكتمل.
 
 ### مصفوفة توافق API قبل أي ترحيل
 
@@ -32,23 +33,23 @@
 | Vitality | double مع decay per-second وDebuff contributions | uint Current/Maximum مع Lose/Restore | يلزم تحديد precision/rounding/units/max؛ لا تكافؤ تلقائي |
 | Lifecycle | Connecting/Alive/Dead/Spirit/Disconnected/Spectating | Alive/Spirit/Eliminated | لا تطابق كامل؛ Dead enum في Domain غير مستخدم كمسار active، وEliminated Core terminal |
 | Resurrection/Elimination | لا يوجد Domain operation موحد | TryResurrect وTryEliminate في VitalityAccount | قرار منتج مطلوب قبل إدخال هذه الانتقالات في Domain |
-| Time | IMatchClock.NowSeconds: double وTick(deltaSeconds) | ServerTick: ulong وStateRevision: ulong | يلزم تعريف tick frequency والتحويل والـmonotonic source |
+| Time | IMatchClock.NowSeconds: double وTick(deltaSeconds) | ServerTick: ulong وStateRevision: ulong | ADR-101 حدد Host monotonic clock و`ServerTick = floor(elapsed / tickInterval)`؛ قيمة tickInterval وoverflow/epoch/restart semantics ما زالت تنفيذية/تشغيلية مفتوحة |
 | Replay/sequence | RequestId: string لنقل Debuff؛ مجموعة per-Match في الذاكرة | CommandSequenceId per-session وsequence tracker | مختلفان في scope والهوية والاحتفاظ؛ لا يستبدل أحدهما الآخر |
-| Events | DomainEvent داخل Match event list | EventSequenceId typed في Core contracts | يلزم عقد ترتيب وربط/تخزين، لا يوجد adapter حالياً |
-| مسؤولية المشروع | gameplay aggregate وقواعد المباراة | admission/authorization/session/registry primitives | يوجد مشروع Host يشير إلى Core وDomain ويحتوي سجل الهوية؛ لا توجد بعد gameplay composition تملك Domain Match وتربط مسار admission بالتنفيذ |
+| Events | DomainEvent داخل Match event list | EventSequenceId typed في Core contracts | ADR-101 جعل Domain ترتيب الأحداث canonical؛ adapter/persistence/replay وربط sequence عبر restart لم تنفذ |
+| مسؤولية المشروع | gameplay aggregate وقواعد المباراة | admission/authorization/session/registry primitives | `TrustedMatchRuntime` يملك Domain.Match ويعيد التحقق من membership/mapping داخل mailbox؛ لا يربط بعد جلسة مصادقاً عليها بمسار transport ولا يقدم typed command catalog أو atomicity |
 
-Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي يتطلب ActorId، ولا يحتوي Collapse أو Debuff أو Vote أو Spirit economy. كما أن Core لا يملك clock adapter. ربط MatchId/ActorId بهويات Domain موجود الآن في `CostOfStaying.Host.IdentityMappingRegistry`، لكنه process-local ولا يربط بعد جلسة مصادقاً عليها بمثيل Domain Match حي.
+Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي يتطلب ActorId، ولا يحتوي Collapse أو Debuff أو Vote أو Spirit economy، ويجب ألا يكون مصدر Gameplay eligibility وفق ADR-101. `TrustedMatchRuntime` يستخدم mapping لربط ActorId بـDomain Player أثناء تنفيذ actor operation، لكن mapping process-local ولا توجد session→actor binding من مصدر مصادقة موثوق أو استعادة بعد restart.
 
-### متطلبات قرار الترحيل
+### القرارات المعتمدة والفجوات التنفيذية
 
-1. تم اعتماد وتنفيذ Option A: إبقاء Guid وulong مستقلين وربطهما بسجل Host موثوق؛ السجل process-local، وpersistence/recovery للمابّينغ عبر restart ما زالت مفتوحة.
-2. تحديد Vitality unit/precision/rounding/max والحدود المقبولة.
-3. تحديد mapping lifecycle بما يشمل Dead/Eliminated/Spirit وقرار resurrection.
-4. تعريف clock adapter من monotonic seconds إلى ServerTick، وتحديد من يملك الوقت.
-5. تعريف العلاقة بين RequestId وCommandSequenceId، ونطاق idempotency بعد restart.
-6. تحديد event ordering/persistence/replay، ثم بناء adapter واختبارات contract بين المشروعين.
+1. **الهوية:** Option A معتمد ومنفذ؛ تبقى Guid وulong منفصلتين ويربطهما Host-owned registry. persistence/recovery للمابّينغ عبر restart لم تنفذ.
+2. **Vitality:** Domain `double` هو المصدر الوحيد لقيمة Gameplay؛ Core `uint` legacy لا يجوز أن يقرر أهلية اللعب. ترحيل المستهلكين وبناء projection للعرض لم يكتمل.
+3. **Lifecycle:** Domain يقود خريطة الحالة؛ Core `Eliminated` وصف تقني لا يقرر قواعد المنتج. دلالات resurrection/terminal gameplay تظل خاضعة لقرارات المنتج ذات الصلة.
+4. **Time:** Host يملك monotonic clock ويحسب `ServerTick = floor(elapsed / tickInterval)`؛ قيمة tickInterval النهائية وسياسة overflow/epoch/restart ما زالت مفتوحة.
+5. **Replay/sequence:** `RequestId` مفتاح idempotency في Domain ضمن Match، و`CommandSequenceId` ترتيب تقني لكل Session في Core؛ لا توجد علاقة 1:1 مفروضة. retention بعد restart ما زال مفتوحاً عبر D-04/F-003.
+6. **Events:** ترتيب الأحداث canonical داخل Domain؛ ربط EventSequenceId والتخزين/replay عبر restart لم ينفذ.
 
-لا يمكن اختيار هذه التحويلات من الأرشيف أو من اختلاف الأنواع وحده؛ يلزم قرار معماري مقبول قبل الدمج.
+هذه الاختيارات معتمدة في ADR-101؛ الفجوات المتبقية تنفيذية ولا تتطلب إعادة فتح القرار إلا إذا ظهرت أدلة/متطلبات جديدة.
 - لا تحتوي المكتبتان مراجع Unity أو FishNet في المشروعين الحاليين.
 
 ## قيد ملكية الحالة — أقرّه المالك في 2026-12-06
@@ -70,7 +71,7 @@ Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي 
 ## 4. قرار التغيير
 
 ابقِ الحد الحالي مستقراً مؤقتاً. قبل الترحيل يلزم:
-1. سجل ADR مقبول يحدد مسؤولية كل مشروع والواجهات المستهدفة.
+1. ADR-101 المقبول يحدد مسؤولية كل مشروع؛ أي ترحيل جديد يحتاج خطة تغيير محددة وتحليل API/compatibility، لا إعادة فتح القرار تلقائياً.
 2. تحليل الاعتماديات والـAPI العامة والاختبارات والـserialization والـcompatibility.
 3. خطة ترحيل قابلة للتراجع، مع عدم حذف واجهات متوافقة قبل دورة إهمال موثقة.
 4. اختبارات انحدار تغطي قواعد Domain وخدمات Core معاً.
