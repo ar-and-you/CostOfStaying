@@ -19,7 +19,7 @@ _CONFIG_NUMERIC_FIELDS = {
 _CONFIG_INTEGER_FIELDS = {"maxActiveDebuffs", "playerCount", "totalSteps"}
 _REQUIRED_CONFIG_FIELDS = _CONFIG_NUMERIC_FIELDS | _CONFIG_INTEGER_FIELDS
 _POSITIVE_CONFIG_FIELDS = {
-    "startingVitality", "collapseIntervalSeconds", "collapseIntervalThreeAliveSeconds",
+    "startingVitality", "collapseIntervalSeconds", "collapseIntervalThreeAliveSeconds", "debuffDurationSeconds",
     "voteDurationSeconds", "matchTimeLimitSeconds", "stepSeconds",
 }
 

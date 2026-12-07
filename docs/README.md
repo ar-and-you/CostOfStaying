@@ -112,6 +112,8 @@
 - [خطة تكافؤ Python وC#](quality/PARITY_PLAN.md) — Planned؛ لا يوجد تكافؤ مباشر مثبت حالياً.
 - [مقترح عقد التكافؤ العابر للغات — 2026-12-07](quality/PARITY_CONTRACT_PROPOSAL_2026-12-07.md) — PROPOSED؛ fixture أولي ولا يغطي جميع الانتقالات.
 - [تقرير تشغيل مقارنة C# وPython — 2026-12-07](quality/PYTHON_CSHARP_PARITY_REPORT_2026-12-07.md) — PENDING_CSHARP_EXECUTION حتى نجاح CI على SHA واحد.
+- [نموذج تهديدات الشبكة — 2026-12-07](security/NETWORK_THREAT_MODEL_2026-12-07.md) — يميز primitives الموجودة عن Host/transport/auth غير المنفذة.
+- [قائمة تدقيق سلسلة التوريد — 2026-12-07](security/SUPPLY_CHAIN_CHECKLIST_2026-12-07.md) — قائمة تحقق، وليست شهادة أمنية.
 - [ملاحظات RIP المحلية — 2026-12-07](quality/PLAYTEST_RIP_NOTES_2026-12-07.md) — أسئلة تصميمية؛ ليست نتائج لعب بشري.
 - [تدقيق ما قبل بوابة التكافؤ Python ↔ C# — 2026-11-30](quality/PYTHON_CSHARP_PARITY_AUDIT_2026-11-30.md) — PRE-FLIGHT / NO-GO؛ التنفيذ مشروط بقرار المالك، وإذا اختير مسار التكافؤ فـC# Domain هو مصدر expected snapshots؛ لا يوجد قرار تنفيذ أو تحقق parity مباشر بعد.
 - [بحث المنتديات والمشاريع المشابهة — 2026-12-04](research/FORUM_RESEARCH_AND_EXECUTION_BLUEPRINT_2026-12-04.md) — PROPOSED؛ مرجع بحث فقط. PR #51 مغلق وليس مرجع التنفيذ الحالي؛ ولا يمنح هذا البحث اعتماداً لخطة تنفيذ.
