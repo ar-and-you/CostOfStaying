@@ -100,6 +100,21 @@
 
 ## Post-merge integration recheck — 2026-12-07
 
-PR #89 was merged to `main` as `6ecdbc42d5fd5113fcf83c3d73f5d5edeb93ef2f`. That merge reconciled `DOMAIN_CORE.md`, `D2_DOMAIN_CORE_CONTRACT.md`, and `OPEN_DECISION_REGISTER.md`; it did not change Domain/Core source project references or accept a new Gameplay/ADR decision. The catalogue remains an intake record, not an accepted architecture decision.
+PR #89 was merged to `main` as
+`6ecdbc42d5fd5113fcf83c3d73f5d5edeb93ef2f`. That merge reconciled:
 
-The integration branch was created from `d2aec5ef4bd41a634e356a8c171d79a32cffa6b0` before that merge. It remains mergeable, but its exact-head workflows must be rerun against the updated `main` merge base before any merge. Branch protection remains an administrator action: current branch metadata reports `protected=false`, and repository rulesets are empty.
+- `DOMAIN_CORE.md`
+- `D2_DOMAIN_CORE_CONTRACT.md`
+- `OPEN_DECISION_REGISTER.md`
+
+It did not change Domain/Core source project references or accept a new
+Gameplay/ADR decision. The catalogue remains an intake record, not an accepted
+architecture decision.
+
+The integration branch was created from
+`d2aec5ef4bd41a634e356a8c171d79a32cffa6b0` before that merge. It remains
+mergeable, but its exact-head workflows must be rerun against the updated
+`main` merge base before any merge.
+
+Branch protection remains an administrator action: current branch metadata
+reports `protected=false`, and the repository rulesets list is empty.
