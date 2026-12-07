@@ -62,7 +62,7 @@
 |---|---|---|
 | D-01 | FIXED_IN_LIVE | احتساب Debuff حسب مدة نشاطه داخل Tick طويل |
 | D-02 | FIXED_IN_LIVE | رفض Debuff/config للقيم غير الصالحة |
-| D-03 | OPEN_OWNER_DECISION | مجموعات Match/Player العامة قابلة للتعديل؛ يلزم API encapsulation وخطة توافق |
+| D-03 | DECIDED_IMPLEMENTED | 2026-12-07: المجموعات العامة الخمس أصبحت واجهات قراءة فقط (`ReadOnlyDictionary` / `ReadOnlyCollection`) أو استعلاماً (`HasCollectedEcho`). التعديل بقي داخل المجمّع. D-04 وسقوف الاحتفاظ ما زالت مفتوحة. التفاصيل في `docs/decisions/D-03_DOMAIN_ENCAPSULATION.md`. |
 | D-04 | OPEN_OWNER_DECISION | Domain Events/RequestIds/EchoIds وCore BetrayalLedger._events/_scores ومدخلات النص/payload بلا سياسة retention/size أو global match cap |
 | D-05 | OPEN_OWNER_DECISION | أثر موت/انقطاع اللاعب بعد فتح التصويت |
 | D-06 | OPEN_OWNER_DECISION | سياسة Collapse عند تأخر Tick: skip أم bounded catch-up أم replay |
@@ -130,7 +130,7 @@ D-08 موثق على SHA 94b341a681930e875fdbeee6ff3ccecb77476a14؛ تشغيل D
 
 1. لا إغلاق بوابة بعبارة أو تعليق داخل كود فقط؛ يلزم مصدر حاكم وقرار موثق عند الحاجة.
 2. اعتمد GOV-02 سياسة الفروع وPRs. لا تغيّر إعدادات branch protection أو rulesets أو required checks دون قرار مالك منفصل وصلاحية مناسبة.
-3. لا تغيير public Domain API أو retention/caps دون قرار D-03/D-04.
+3. تغليف مجموعات Domain العامة اعتُمد في D-03 بتاريخ 2026-12-07. لا تغيير retention/caps دون قرار D-04.
 4. لا تغيير قواعد التصويت أو catch-up دون D-R3/D-R4/D-06.
 5. لا دمج Domain/Core دون D1/D2/D-07.
 6. لا جمع playtest بشري دون D7، ولا اعتماد التوازن دون D8.

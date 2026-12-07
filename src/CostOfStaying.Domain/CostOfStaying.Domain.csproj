@@ -13,8 +13,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Tests assign internal setters (server-authoritative setters stay encapsulated per ADR-002). -->
+    <!-- Tests and the in-repo playtest harness seed fixtures. They are not client assemblies. -->
     <InternalsVisibleTo Include="CostOfStaying.Domain.Tests" />
+    <InternalsVisibleTo Include="CostOfStaying.Playtest" />
   </ItemGroup>
 
 </Project>
