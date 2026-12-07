@@ -333,7 +333,7 @@ H7 measured benchmark -> D5b / D6 decisions
 | D-04/F-003 (OPEN) | retention/caps/idempotency/result storage/restart | retry/result guarantees وH5 الكامل |
 | ADR-106 (ACCEPTED) / D-06 | skip semantics محسومة | PR #122 adds configurable max delta (CI green, not merged); choose max/tickInterval and verify clock alignment/jitter |
 | F-001-B | قائمة Gameplay commands والسياسات المعتمدة | H4 |
-| F-002 | Trusted Betrayal handler/ledger boundary | تنفيذ Betrayal عبر Host |
+| F-002 | Trusted Betrayal handler/ledger boundary | تنفيذ Betrayal عبر Host؛ PR #124 يصحح مقارنة ActorId/VictimId الرقمية لكن CI لم يكتمل بعد، ويظل roster/self-target resolution على Host مطلوباً |
 | D-R3 | reconnect/multi-session/roster/vote effects | reconnect production |
 | D5a | Unity/editor/version/AOT | Unity client integration |
 | D5b | transport/serialization/credential provider | production ingress/egress |
