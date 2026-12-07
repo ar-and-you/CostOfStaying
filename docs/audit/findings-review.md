@@ -8,7 +8,7 @@
 | AUD-F-001 | SDK/TFM/package-management divergence | Fact + Verified Configuration Drift | Root/nested global.json, csproj and props read directly; High |
 | AUD-F-002 | Python simulator is not C# parity evidence | Fact + Verified Gap | Simulator test module explicitly says it does not execute C#; High |
 | AUD-F-003 | No documented human playtest execution evidence | Fact + Verified Gap | Current playtest docs distinguish automation from human sessions; High |
-| AUD-F-004 | Match exposes mutable aggregate collections | Fact + Verified Design Gap | Public Players, Events, ProcessedRequestIds and Votes collections in Match.cs; High |
+| AUD-F-004 | Match exposes mutable aggregate collections | Fact + Verified Design Gap | Public mutable Players, Events and Votes collections plus Player.Debuffs/CollectedEchoIds; ProcessedRequestIds is a read-only snapshot over a private set; High |
 | AUD-F-005 | Match.cs is a God Object | Hypothesis / Unverified Risk | 600 lines and multiple responsibilities observed; no cohesion/coupling graph; Low |
 | AUD-F-006 | Security alerts and full-history secret scan are incomplete | Evidence Missing | Alert endpoints unavailable; no full-history scan evidence on this SHA; High |
 | AUD-F-007 | Repository-level branch protection was disabled in the historical baseline | Historical Fact; current state superseded | Baseline read reported `protected=false`; on 2026-12-01 GitHub rejected a direct update to main and required 3/3 status checks. Exact rules/check names remain unreadable (403); inherited organization rules remain unverified; High |
