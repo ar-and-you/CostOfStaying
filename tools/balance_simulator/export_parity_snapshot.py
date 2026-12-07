@@ -18,9 +18,7 @@ from simulate import MatchSim, validate_presets  # noqa: E402
 TRANSFER_AT_SECONDS = 21.0
 
 
-def build_snapshot(
-    total_steps: int = 250, step_seconds: float | None = None
-) -> dict:
+def build_snapshot(total_steps: int = 250, step_seconds: float | None = None) -> dict:
     if (
         isinstance(total_steps, bool)
         or not isinstance(total_steps, int)
