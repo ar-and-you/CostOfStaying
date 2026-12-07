@@ -6,50 +6,41 @@ namespace CostOfStaying.Core.Services
     using CostOfStaying.Core.Domain;
 
     /// <summary>
-    /// Applies an application-supplied authorization policy using server-resolved session,
-    /// actor, match phase and player lifecycle facts. The policy is evaluated before queue
-    /// admission and again after dequeue before returning a command to the gameplay handler.
-    ///
-    /// This service provides no default gameplay policy. Missing policy is a construction error.
-    /// Policy implementations must be pure/side-effect-free and must not perform I/O.
+    /// Applies a technical ingress policy using only authenticated session identity,
+    /// match-scoped ActorId membership, and the command payload. It never reads Domain
+    /// gameplay state or Core VitalityAccount state. Final gameplay authorization and
+    /// mutation must occur together inside the Host's serialized Domain.Match boundary.
     /// All operations are single-writer/server-serialized; this type is not thread-safe.
     /// </summary>
     public sealed class MatchCommandAuthorizationService<TCommand> : IMatchCommandAuthorizationService<TCommand>
     {
         private readonly ISessionRegistry _sessions;
-        private readonly IMatchLifecycle _match;
-        private readonly IMatchPlayerRegistry _players;
+        private readonly IMatchMembershipRegistry _members;
         private readonly IMatchCommandAdmissionService<TCommand> _admission;
         private readonly IMatchCommandAuthorizationPolicy<TCommand> _policy;
 
         internal MatchCommandAuthorizationService(
             ISessionRegistry sessions,
-            IMatchLifecycle match,
-            IMatchPlayerRegistry players,
+            IMatchMembershipRegistry members,
             IMatchCommandAdmissionService<TCommand> admission,
             IMatchCommandAuthorizationPolicy<TCommand> policy)
         {
             _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
-            _match = match ?? throw new ArgumentNullException(nameof(match));
-            _players = players ?? throw new ArgumentNullException(nameof(players));
+            _members = members ?? throw new ArgumentNullException(nameof(members));
             _admission = admission ?? throw new ArgumentNullException(nameof(admission));
             _policy = policy ?? throw new ArgumentNullException(nameof(policy));
 
-            if (!_match.MatchId.IsValid ||
-                _players.MatchId != _match.MatchId ||
-                _admission.MatchId != _match.MatchId)
-            {
-                throw new ArgumentException("Match lifecycle, player roster and admission gate must use the same valid MatchId.");
-            }
+            if (!_members.MatchId.IsValid || _admission.MatchId != _members.MatchId)
+                throw new ArgumentException("Membership and admission must use the same valid MatchId.");
 
-            MatchId = _match.MatchId;
+            MatchId = _members.MatchId;
         }
 
         public MatchId MatchId { get; }
 
         /// <summary>
-        /// Evaluates trusted identity, current phase and current player lifecycle before
-        /// queue admission. Rejected policy decisions do not consume sequence or queue capacity.
+        /// Evaluates technical ingress policy before queue admission. Rejected decisions
+        /// do not consume sequence or queue capacity.
         /// </summary>
         public Result TryAdmit(CommandEnvelope<TCommand> envelope)
         {
@@ -70,9 +61,8 @@ namespace CostOfStaying.Core.Services
         }
 
         /// <summary>
-        /// Re-evaluates the policy with current phase and player lifecycle after the
-        /// authenticated membership gate dequeues the command. A stale command is discarded
-        /// rather than handed to gameplay; its queue sequence remains consumed.
+        /// Rechecks technical identity and policy after dequeue. This is not a substitute
+        /// for Domain gameplay authorization at the point of mutation.
         /// </summary>
         public Result<AuthenticatedCommand<TCommand>> TryTakeNext()
         {
@@ -117,19 +107,8 @@ namespace CostOfStaying.Core.Services
                 return Result<MatchCommandAuthorizationContext<TCommand>>.Failure(CoreErrorCode.Unauthorized);
             }
 
-            Result<IVitalityAccount> playerLookup = _players.Get(session.ActorId.Value);
-            if (playerLookup.IsFailure)
-            {
-                return Result<MatchCommandAuthorizationContext<TCommand>>.Failure(
-                    playerLookup.ErrorCode == CoreErrorCode.NotFound ||
-                    playerLookup.ErrorCode == CoreErrorCode.InvalidArgument
-                        ? CoreErrorCode.Unauthorized
-                        : playerLookup.ErrorCode);
-            }
-
-            IVitalityAccount player = playerLookup.Value;
-            if (player is null || player.MatchId != MatchId || player.PlayerId != session.ActorId.Value)
-                return Result<MatchCommandAuthorizationContext<TCommand>>.Failure(CoreErrorCode.InvalidState);
+            if (!_members.Contains(session.ActorId.Value))
+                return Result<MatchCommandAuthorizationContext<TCommand>>.Failure(CoreErrorCode.Unauthorized);
 
             try
             {
@@ -138,8 +117,6 @@ namespace CostOfStaying.Core.Services
                         sessionId,
                         session.ActorId.Value,
                         MatchId,
-                        _match.Phase,
-                        player.State,
                         receivedAt,
                         command));
             }

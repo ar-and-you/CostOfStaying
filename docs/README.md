@@ -19,6 +19,7 @@
 - [سياسة الوكلاء والأتمتة](governance/AI_AND_AUTOMATION_POLICY.md)
 - [سجل الحالة المؤرخ للمشروع](governance/PROJECT_STATUS.md)
 - [خطة التنفيذ الشاملة — 2026-12-04 (PROPOSED)](plans/EXECUTION_PLAN_2026-12-04.md) — خطة التنفيذ والتدقيق والبوابات ومصفوفة التحقق.
+- [خطة التكامل والتنفيذ الموحد — 2026-12-07 (PROPOSED)](plans/EXECUTION_WORKFLOW_2026-12-07.md) — لقطة Git الحية، تسوية PRs، بوابات CI، مراحل Host/Domain/الأمن/Unity، وسياسة الفرع الدائم الواحد.
 - [تسلسل التنفيذ — 2026-12-07](plans/EXECUTION_SEQUENCE_2026-12-07.md) — ما نُفذ في D-03، ما بقي مغلقاً، وأين رُفع الفرع.
 - [خطة التنفيذ الاستشارية — 2026-11-26 (PROPOSED)](plans/ADVISORY_PLAN_2026-11-26.md)
 - [سجل مصالحة الإصلاح — 2026-11-26](operations/RECONCILIATION_2026-11-26.md)
@@ -65,7 +66,7 @@
 - [ADR-105 — تغليف مجموعات Domain العامة (تسجيل قرار D-03 النافذ)](adr/ADR-105_DOMAIN_PUBLIC_COLLECTIONS_ENCAPSULATION.md) — ACCEPTED (2026-12-07)؛ القرار المصدر نافذ والتنفيذ مدمج عبر PR #106.
 - [ADR-106 — سياسة Collapse عند تأخر Tick (D-06)](adr/ADR-106_COLLAPSE_CATCHUP_POLICY.md) — ACCEPTED (2026-12-07)؛ دلالات skip نافذة دون تغيير أي رقم توازن.
 - [F-003 — سياسة الاحتفاظ وحدود الذاكرة وإعادة التشغيل](decisions/F-003_RETENTION_POLICY.md) — Proposed؛ مكملة لـD-04 ولا تعتمد eviction أو مدد احتفاظ.
-- [D2 — عقد التوافق بين Domain وCore](decisions/D2_DOMAIN_CORE_CONTRACT.md) — Proposed؛ توثق الفروق دون اعتماد تحويلات.
+- [D2 — عقد التوافق بين Domain وCore](decisions/D2_DOMAIN_CORE_CONTRACT.md) — المعتمد عبر [ADR-101](adr/ADR-101_DOMAIN_CORE_BOUNDARY.md) (ACCEPTED 2026-12-07): Option A للهوية + توصيات البنود الستة.
 - [D-03 — تغليف مجموعات Domain العامة وخطة التوافق](decisions/D-03_DOMAIN_ENCAPSULATION.md) — DECIDED 2026-12-07؛ واجهات قراءة فقط داخل Domain، بلا تغيير لقواعد اللعب أو D-04.
 - [D7 — الخصوصية والموافقة والاحتفاظ والحذف](decisions/D7_PRIVACY_POLICY.md) — APPROVED (LIMITED SCOPE)؛ اعتمدت معرفات جلسات مستعارة، ومهلة حذف قصوى 14 يوماً مع التحقق، والاحتفاظ بسجلات لعب مجهولة الهوية بصورة غير قابلة للعكس. بقية مسائل الخصوصية/القانون/التشغيل مفتوحة؛ ولا يسمح الاعتماد ببدء جلسات بشرية قبل تنفيذ واختبار الموافقة والانسحاب والحذف واستكمال المراجعات المطلوبة.
 - [D8 — بروتوكول اختبار اللعب البشري](decisions/D8_HUMAN_PLAYTEST_PROTOCOL.md) — Proposed؛ لا جلسات بشرية قبل اعتماد المالك والتحقق التقني من الموافقة والحذف.
@@ -83,7 +84,7 @@
 - [دليل Staging وRelease — 2026-12-07](operations/STAGING_RELEASE_RUNBOOK_2026-12-07.md) — بوابات مقترحة فقط؛ لا يثبت وجود بيئة staging.
 - [مصالحة ملفات الأرشيف المرفوعة — 2026-12-07](operations/UPLOAD_ARCHIVE_RECONCILIATION_2026-12-07.md) — بصمات الحزم، ما رُفع، وما استُبعد وأسباب الاستبعاد.
 
-اعتباراً من 2026-12-07 توجد على `main` سجلات ADR معتمدة (ADR-102 وADR-103 وADR-104) ومسودة `PROPOSED` واحدة (ADR-101)؛ راجع [فهرس ADR](adr/README.md) للحالة الدقيقة. القالب والفهرس لا يشكلان بحد ذاتهما قراراً معمارياً.
+اعتباراً من 2026-12-07 توجد على `main` سجلات ADR معتمدة (ADR-101 وADR-102 وADR-103 وADR-104 وADR-105 وADR-106)؛ راجع [فهرس ADR](adr/README.md) للحالة الدقيقة. القالب والفهرس لا يشكلان بحد ذاتهما قراراً معمارياً.
 
 ## البحث والتخطيط التنفيذي
 
@@ -261,3 +262,8 @@
 - [Backup baseline](audit/backup-baseline.md)
 - [Change impact matrix](audit/change-impact-matrix.md)
 - [Execution readiness / Go-No-Go](audit/execution-readiness.md)
+
+
+## مراجعة هندسية خارجية ومصادر متخصصة
+
+- [ملاحظات المراجعة الهندسية والمصادر الأولية — 2026-12-07](architecture/EXTERNAL_ENGINEERING_REVIEW_NOTES_2026-12-07.md) — بحث استشاري في تنفيذ single-writer، bounded channels/backpressure، حدود Domain aggregates، idempotency، وبوابات المراجعة البشرية؛ لا يمثل اعتماد ADR أو مراجعة بشرية مستقلة.

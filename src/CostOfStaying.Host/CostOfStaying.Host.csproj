@@ -9,5 +9,6 @@
   <ItemGroup>
     <ProjectReference Include="../CostOfStaying.Core/CostOfStaying.Core.csproj" />
     <ProjectReference Include="../CostOfStaying.Domain/CostOfStaying.Domain.csproj" />
+    <ProjectReference Include="../CostOfStaying.Server.Runtime/CostOfStaying.Server.Runtime.csproj" />
   </ItemGroup>
 </Project>

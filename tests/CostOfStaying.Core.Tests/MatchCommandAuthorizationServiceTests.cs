@@ -1,10 +1,12 @@
 namespace CostOfStaying.Core.Tests
 {
     using System;
+    using System.Reflection;
     using CostOfStaying;
     using CostOfStaying.Core;
     using CostOfStaying.Core.Contracts;
     using CostOfStaying.Core.Domain;
+    using CostOfStaying.Core.Services;
     using NUnit.Framework;
 
     [TestFixture]
@@ -31,9 +33,26 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
+        public void AuthorizationContract_ExposesNoGameplayStateAndServiceHasNoVitalityOrLifecycleDependency()
+        {
+            Type contextType = typeof(MatchCommandAuthorizationContext<string>);
+            Assert.That(contextType.GetProperty("MatchPhase"), Is.Null);
+            Assert.That(contextType.GetProperty("PlayerState"), Is.Null);
+            Assert.That(contextType.GetProperty("Vitality"), Is.Null);
+
+            ConstructorInfo constructor = typeof(MatchCommandAuthorizationService<string>)
+                .GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic)[0];
+            ParameterInfo[] parameters = constructor.GetParameters();
+
+            Assert.That(Array.Exists(parameters, parameter => parameter.ParameterType == typeof(IMatchLifecycle)), Is.False);
+            Assert.That(Array.Exists(parameters, parameter => parameter.ParameterType == typeof(IMatchPlayerRegistry)), Is.False);
+            Assert.That(Array.Exists(parameters, parameter => parameter.ParameterType == typeof(IVitalityAccount)), Is.False);
+        }
+
+        [Test]
         public void TryAdmit_RejectsDefaultEnvelopeBeforePolicy()
         {
-            var service = CreateService(out _, out _, out _, out _, out DelegatePolicy policy, _ => Result.Success());
+            var service = CreateService(out _, out _, out _, out DelegatePolicy policy, _ => Result.Success());
 
             Assert.That(service.TryAdmit(default).ErrorCode, Is.EqualTo(CoreErrorCode.InvalidArgument));
             Assert.That(policy.Calls, Is.Zero);
@@ -42,12 +61,36 @@ namespace CostOfStaying.Core.Tests
         [Test]
         public void TryAdmit_RejectsNonMemberBeforePolicy()
         {
-            var service = CreateService(out SessionRegistry sessions, out _, out _, out CommandAdmissionQueue<string> queue, out DelegatePolicy policy, _ => Result.Success());
-            var session = RegisterAuthenticated(sessions, new SessionId(10), new ActorId(7));
+            var service = CreateService(out SessionRegistry sessions, out _, out CommandAdmissionQueue<string> queue, out DelegatePolicy policy, _ => Result.Success());
+            SessionLifecycle session = RegisterAuthenticated(sessions, new SessionId(10), new ActorId(7));
 
             Assert.That(service.TryAdmit(CreateEnvelope(session.SessionId, 1)).ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
             Assert.That(policy.Calls, Is.Zero);
             Assert.That(queue.PendingCount, Is.Zero);
+        }
+
+        [Test]
+        public void TryAdmit_PassesOnlyTechnicalIdentityAndPayloadFactsToPolicy()
+        {
+            var service = CreateService(
+                out SessionRegistry sessions,
+                out IMatchMembershipRegistry members,
+                out _,
+                out DelegatePolicy policy,
+                _ => Result.Success());
+            ActorId actor = new ActorId(42);
+            SessionLifecycle session = RegisterAuthenticated(sessions, new SessionId(20), actor);
+            Assert.That(members.Register(actor).IsSuccess, Is.True);
+            CommandEnvelope<string> envelope = CreateEnvelope(session.SessionId, 1);
+
+            Assert.That(service.TryAdmit(envelope).IsSuccess, Is.True);
+            Assert.That(policy.Calls, Is.EqualTo(1));
+            Assert.That(policy.LastContext.IsValid, Is.True);
+            Assert.That(policy.LastContext.SessionId, Is.EqualTo(session.SessionId));
+            Assert.That(policy.LastContext.ActorId, Is.EqualTo(actor));
+            Assert.That(policy.LastContext.MatchId, Is.EqualTo(service.MatchId));
+            Assert.That(policy.LastContext.ReceivedAt, Is.EqualTo(envelope.ReceivedAt));
+            Assert.That(policy.LastContext.Command, Is.EqualTo("move"));
         }
 
         [Test]
@@ -56,26 +99,17 @@ namespace CostOfStaying.Core.Tests
             bool allowed = false;
             var service = CreateService(
                 out SessionRegistry sessions,
-                out IMatchLifecycle match,
-                out IMatchPlayerRegistry players,
+                out IMatchMembershipRegistry members,
                 out CommandAdmissionQueue<string> queue,
-                out DelegatePolicy policy,
-                context => allowed ? Result.Success() : Result.Failure(CoreErrorCode.Unauthorized));
-            MoveToRunning(match);
+                out _,
+                _ => allowed ? Result.Success() : Result.Failure(CoreErrorCode.Unauthorized));
             ActorId actor = new ActorId(42);
             SessionLifecycle session = RegisterAuthenticated(sessions, new SessionId(20), actor);
-            Assert.That(players.Register(new VitalityAccount(new MatchId(5), actor)).IsSuccess, Is.True);
+            Assert.That(members.Register(actor).IsSuccess, Is.True);
             CommandEnvelope<string> envelope = CreateEnvelope(session.SessionId, 1);
 
             Assert.That(service.TryAdmit(envelope).ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
             Assert.That(queue.PendingCount, Is.Zero);
-            Assert.That(policy.LastContext.SessionId, Is.EqualTo(session.SessionId));
-            Assert.That(policy.LastContext.ActorId, Is.EqualTo(actor));
-            Assert.That(policy.LastContext.MatchId, Is.EqualTo(match.MatchId));
-            Assert.That(policy.LastContext.MatchPhase, Is.EqualTo(MatchPhase.Running));
-            Assert.That(policy.LastContext.PlayerState, Is.EqualTo(PlayerLifecycleState.Alive));
-            Assert.That(policy.LastContext.ReceivedAt, Is.EqualTo(envelope.ReceivedAt));
-            Assert.That(policy.LastContext.Command, Is.EqualTo("move"));
 
             allowed = true;
             Assert.That(service.TryAdmit(envelope).IsSuccess, Is.True);
@@ -87,14 +121,13 @@ namespace CostOfStaying.Core.Tests
         {
             var service = CreateService(
                 out SessionRegistry sessions,
-                out _,
-                out IMatchPlayerRegistry players,
+                out IMatchMembershipRegistry members,
                 out CommandAdmissionQueue<string> queue,
                 out _,
                 _ => default);
             ActorId actor = new ActorId(42);
             SessionLifecycle session = RegisterAuthenticated(sessions, new SessionId(20), actor);
-            players.Register(new VitalityAccount(new MatchId(5), actor));
+            Assert.That(members.Register(actor).IsSuccess, Is.True);
 
             Assert.That(service.TryAdmit(CreateEnvelope(session.SessionId, 1)).ErrorCode,
                 Is.EqualTo(CoreErrorCode.InvalidState));
@@ -107,19 +140,18 @@ namespace CostOfStaying.Core.Tests
             bool throwException = true;
             var service = CreateService(
                 out SessionRegistry sessions,
-                out _,
-                out IMatchPlayerRegistry players,
+                out IMatchMembershipRegistry members,
                 out CommandAdmissionQueue<string> queue,
                 out _,
                 _ =>
                 {
                     if (throwException)
-                        throw new InvalidOperationException("synthetic policy exception");
+                        throw new InvalidOperationException("synthetic technical policy exception");
                     return Result.Success();
                 });
             ActorId actor = new ActorId(42);
             SessionLifecycle session = RegisterAuthenticated(sessions, new SessionId(20), actor);
-            players.Register(new VitalityAccount(new MatchId(5), actor));
+            Assert.That(members.Register(actor).IsSuccess, Is.True);
             CommandEnvelope<string> envelope = CreateEnvelope(session.SessionId, 1);
 
             Assert.That(service.TryAdmit(envelope).ErrorCode, Is.EqualTo(CoreErrorCode.Unavailable));
@@ -131,72 +163,24 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
-        public void TryAdmit_AllowsOnlyWhenInjectedPolicyExplicitlySucceeds()
+        public void TryTakeNext_RechecksMembershipBeforePolicyHandoff()
         {
             var service = CreateService(
                 out SessionRegistry sessions,
-                out IMatchLifecycle match,
-                out IMatchPlayerRegistry players,
+                out IMatchMembershipRegistry members,
                 out CommandAdmissionQueue<string> queue,
-                out _,
-                context => context.MatchPhase == MatchPhase.Running &&
-                           context.PlayerState == PlayerLifecycleState.Alive
-                    ? Result.Success()
-                    : Result.Failure(CoreErrorCode.Unauthorized));
-            MoveToRunning(match);
+                out DelegatePolicy policy,
+                _ => Result.Success());
             ActorId actor = new ActorId(42);
             SessionLifecycle session = RegisterAuthenticated(sessions, new SessionId(20), actor);
-            players.Register(new VitalityAccount(new MatchId(5), actor));
-
+            Assert.That(members.Register(actor).IsSuccess, Is.True);
             Assert.That(service.TryAdmit(CreateEnvelope(session.SessionId, 1)).IsSuccess, Is.True);
             Assert.That(queue.PendingCount, Is.EqualTo(1));
-        }
 
-        [Test]
-        public void TryTakeNext_RechecksCurrentMatchPhaseBeforeHandlerHandoff()
-        {
-            var service = CreateService(
-                out SessionRegistry sessions,
-                out IMatchLifecycle match,
-                out IMatchPlayerRegistry players,
-                out CommandAdmissionQueue<string> queue,
-                out _,
-                context => context.MatchPhase == MatchPhase.Running
-                    ? Result.Success()
-                    : Result.Failure(CoreErrorCode.Unauthorized));
-            MoveToRunning(match);
-            ActorId actor = new ActorId(42);
-            SessionLifecycle session = RegisterAuthenticated(sessions, new SessionId(20), actor);
-            players.Register(new VitalityAccount(new MatchId(5), actor));
-            Assert.That(service.TryAdmit(CreateEnvelope(session.SessionId, 1)).IsSuccess, Is.True);
-
-            Assert.That(match.TryTransition(MatchPhase.Ending).IsSuccess, Is.True);
+            Assert.That(members.Remove(actor).IsSuccess, Is.True);
             Assert.That(service.TryTakeNext().ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
             Assert.That(queue.PendingCount, Is.Zero);
-        }
-
-        [Test]
-        public void TryTakeNext_RechecksPlayerLifecycleBeforeHandlerHandoff()
-        {
-            var service = CreateService(
-                out SessionRegistry sessions,
-                out _,
-                out IMatchPlayerRegistry players,
-                out CommandAdmissionQueue<string> queue,
-                out _,
-                context => context.PlayerState == PlayerLifecycleState.Alive
-                    ? Result.Success()
-                    : Result.Failure(CoreErrorCode.Unauthorized));
-            ActorId actor = new ActorId(42);
-            SessionLifecycle session = RegisterAuthenticated(sessions, new SessionId(20), actor);
-            var player = new VitalityAccount(new MatchId(5), actor);
-            players.Register(player);
-            Assert.That(service.TryAdmit(CreateEnvelope(session.SessionId, 1)).IsSuccess, Is.True);
-
-            player.Lose(player.Current);
-            Assert.That(player.State, Is.EqualTo(PlayerLifecycleState.Spirit));
-            Assert.That(service.TryTakeNext().ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
-            Assert.That(queue.PendingCount, Is.Zero);
+            Assert.That(policy.Calls, Is.EqualTo(1));
         }
 
         [Test]
@@ -204,14 +188,13 @@ namespace CostOfStaying.Core.Tests
         {
             var service = CreateService(
                 out SessionRegistry sessions,
-                out _,
-                out IMatchPlayerRegistry players,
+                out IMatchMembershipRegistry members,
                 out CommandAdmissionQueue<string> queue,
                 out DelegatePolicy policy,
                 _ => Result.Success());
             ActorId actor = new ActorId(42);
             SessionLifecycle session = RegisterAuthenticated(sessions, new SessionId(20), actor);
-            players.Register(new VitalityAccount(new MatchId(5), actor));
+            Assert.That(members.Register(actor).IsSuccess, Is.True);
             Assert.That(service.TryAdmit(CreateEnvelope(session.SessionId, 1)).IsSuccess, Is.True);
             int callsBeforeTake = policy.Calls;
 
@@ -227,8 +210,7 @@ namespace CostOfStaying.Core.Tests
             int policyCalls = 0;
             var service = CreateService(
                 out SessionRegistry sessions,
-                out IMatchLifecycle match,
-                out IMatchPlayerRegistry players,
+                out IMatchMembershipRegistry members,
                 out CommandAdmissionQueue<string> queue,
                 out _,
                 _ =>
@@ -238,10 +220,9 @@ namespace CostOfStaying.Core.Tests
                         throw new InvalidOperationException("synthetic dequeue policy exception");
                     return Result.Success();
                 });
-            MoveToRunning(match);
             ActorId actor = new ActorId(42);
             SessionLifecycle session = RegisterAuthenticated(sessions, new SessionId(20), actor);
-            players.Register(new VitalityAccount(new MatchId(5), actor));
+            Assert.That(members.Register(actor).IsSuccess, Is.True);
             CommandEnvelope<string> envelope = CreateEnvelope(session.SessionId, 1);
 
             Assert.That(service.TryAdmit(envelope).IsSuccess, Is.True);
@@ -259,29 +240,23 @@ namespace CostOfStaying.Core.Tests
 
         private static IMatchCommandAuthorizationService<string> CreateService(
             out SessionRegistry sessions,
-            out IMatchLifecycle match,
-            out IMatchPlayerRegistry players,
+            out IMatchMembershipRegistry members,
             out CommandAdmissionQueue<string> queue,
             out DelegatePolicy policy,
             Func<MatchCommandAuthorizationContext<string>, Result> evaluate)
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(5));
             sessions = composition.CreateSessionRegistry(8);
-            match = composition.CreateMatchLifecycle(composition.MatchId);
-            players = composition.CreateMatchPlayerRegistry(composition.MatchId, 8);
+            members = composition.CreateMatchPlayerRegistry(composition.MatchId, 8);
             queue = composition.CreateCommandAdmissionQueue<string>(8, 8, 8);
             policy = new DelegatePolicy(evaluate);
-            return composition.CreateMatchCommandAuthorizationService(sessions, match, players, queue, policy);
+            return composition.CreateMatchCommandAuthorizationService(sessions, members, queue, policy);
         }
 
-        private static void MoveToRunning(IMatchLifecycle match)
-        {
-            Assert.That(match.TryTransition(MatchPhase.Waiting).IsSuccess, Is.True);
-            Assert.That(match.TryTransition(MatchPhase.Starting).IsSuccess, Is.True);
-            Assert.That(match.TryTransition(MatchPhase.Running).IsSuccess, Is.True);
-        }
-
-        private static SessionLifecycle RegisterAuthenticated(SessionRegistry sessions, SessionId sessionId, ActorId actorId)
+        private static SessionLifecycle RegisterAuthenticated(
+            SessionRegistry sessions,
+            SessionId sessionId,
+            ActorId actorId)
         {
             var session = new SessionLifecycle(sessionId);
             Assert.That(sessions.Register(session).IsSuccess, Is.True);
@@ -291,7 +266,11 @@ namespace CostOfStaying.Core.Tests
 
         private static CommandEnvelope<string> CreateEnvelope(SessionId sessionId, ulong sequence)
         {
-            return new CommandEnvelope<string>(sessionId, new CommandSequenceId(sequence), new ServerTick(7), "move");
+            return new CommandEnvelope<string>(
+                sessionId,
+                new CommandSequenceId(sequence),
+                new ServerTick(7),
+                "move");
         }
     }
 }

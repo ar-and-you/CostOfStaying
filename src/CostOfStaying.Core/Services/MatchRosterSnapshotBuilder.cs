@@ -7,31 +7,33 @@ namespace CostOfStaying.Core.Services
     using CostOfStaying.Core.Domain;
 
     /// <summary>
-    /// Creates a deterministic snapshot from the match lifecycle and roster.
-    /// The caller supplies the authoritative tick and revision; this builder never advances either.
+    /// Creates a deterministic snapshot from technical membership and the Domain-derived
+    /// gameplay projection. The caller supplies the authoritative tick and revision; this
+    /// builder never advances either. Gameplay values are consumed read-only from the
+    /// projection; Core owns no parallel gameplay-state mirror.
     /// Single-writer/server-serialized.
     /// </summary>
     public sealed class MatchRosterSnapshotBuilder : IMatchRosterSnapshotBuilder
     {
-        private readonly IMatchLifecycle _match;
-        private readonly IMatchPlayerRegistry _players;
+        private readonly IMatchMembershipRegistry _membership;
+        private readonly IMatchGameplayProjection _gameplay;
 
-        internal MatchRosterSnapshotBuilder(IMatchLifecycle match, IMatchPlayerRegistry players)
+        internal MatchRosterSnapshotBuilder(IMatchMembershipRegistry membership, IMatchGameplayProjection gameplay)
         {
-            _match = match ?? throw new ArgumentNullException(nameof(match));
-            _players = players ?? throw new ArgumentNullException(nameof(players));
+            _membership = membership ?? throw new ArgumentNullException(nameof(membership));
+            _gameplay = gameplay ?? throw new ArgumentNullException(nameof(gameplay));
 
-            if (!_match.MatchId.IsValid || _match.MatchId != _players.MatchId)
-                throw new ArgumentException("Match lifecycle and player registry must refer to the same valid MatchId.");
+            if (!_membership.MatchId.IsValid || _membership.MatchId != _gameplay.MatchId)
+                throw new ArgumentException("Membership registry and gameplay projection must refer to the same valid MatchId.");
         }
 
         public Result<MatchRosterSnapshot> Build(ServerTick serverTick, StateRevision revision)
         {
-            MatchPhase phase = _match.Phase;
+            MatchPhase phase = _gameplay.Phase;
             if (!Enum.IsDefined(typeof(MatchPhase), phase))
                 return Result<MatchRosterSnapshot>.Failure(CoreErrorCode.InvalidState);
 
-            IReadOnlyList<ActorId> ids = _players.GetPlayerIdsSnapshot();
+            IReadOnlyList<ActorId> ids = _membership.GetPlayerIdsSnapshot();
             if (ids is null)
                 return Result<MatchRosterSnapshot>.Failure(CoreErrorCode.InvalidState);
 
@@ -44,19 +46,14 @@ namespace CostOfStaying.Core.Services
                 if (!actorId.IsValid || !seen.Add(actorId))
                     return Result<MatchRosterSnapshot>.Failure(CoreErrorCode.InvalidState);
 
-                Result<IVitalityAccount> lookup = _players.Get(actorId);
-                if (lookup.IsFailure)
-                    return Result<MatchRosterSnapshot>.Failure(lookup.ErrorCode);
-
-                IVitalityAccount account = lookup.Value;
-                if (account is null || account.MatchId != _match.MatchId || account.PlayerId != actorId)
+                if (!_gameplay.TryGet(actorId, out PlayerGameplayState state))
                     return Result<MatchRosterSnapshot>.Failure(CoreErrorCode.InvalidState);
 
                 var player = new PlayerStateSnapshot(
                     actorId,
-                    account.State,
-                    account.Current,
-                    account.Maximum);
+                    state.State,
+                    state.CurrentVitality,
+                    state.MaximumVitality);
 
                 if (!player.IsValid)
                     return Result<MatchRosterSnapshot>.Failure(CoreErrorCode.InvalidState);
@@ -65,7 +62,7 @@ namespace CostOfStaying.Core.Services
             }
 
             return Result<MatchRosterSnapshot>.Success(
-                new MatchRosterSnapshot(_match.MatchId, phase, serverTick, revision, snapshots.ToArray()));
+                new MatchRosterSnapshot(_membership.MatchId, phase, serverTick, revision, snapshots.ToArray()));
         }
     }
 }

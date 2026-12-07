@@ -72,23 +72,21 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
-        public void GameplaySensitiveCommand_CanOnlyConstructThroughExplicitAuthorizationPolicy()
+        public void GameplaySensitiveCommand_CanOnlyEnterThroughExplicitTechnicalIngressPolicy()
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(42));
             var sessions = composition.CreateSessionRegistry(4);
-            IMatchLifecycle match = composition.CreateMatchLifecycle(new MatchId(42));
-            IMatchPlayerRegistry players = composition.CreateMatchPlayerRegistry(match.MatchId, 4);
+            IMatchMembershipRegistry members = composition.CreateMatchPlayerRegistry(new MatchId(42), 4);
             var queue = composition.CreateCommandAdmissionQueue<SensitiveTestCommand>(8, 4, 8);
 
             IMatchCommandAuthorizationService<SensitiveTestCommand> service =
                 composition.CreateMatchCommandAuthorizationService(
                     sessions,
-                    match,
-                    players,
+                    members,
                     queue,
                     new ExplicitPolicy());
 
-            Assert.That(service.MatchId, Is.EqualTo(match.MatchId));
+            Assert.That(service.MatchId, Is.EqualTo(members.MatchId));
         }
 
         [Test]

@@ -15,26 +15,26 @@ namespace CostOfStaying.Core.Tests
         public void Constructor_RejectsNullDependenciesAndMismatchedMatchIds()
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(1));
-            var match = composition.CreateMatchLifecycle(new MatchId(1));
             var roster = composition.CreateMatchPlayerRegistry(new MatchId(1), 4);
+            var projection = new TestGameplayProjection(new MatchId(1), MatchPhase.Created);
 
             Assert.Throws<ArgumentNullException>(() =>
-                composition.CreateMatchRosterSnapshotBuilder(null!, roster));
+                composition.CreateMatchRosterSnapshotBuilder(null!, projection));
             Assert.Throws<ArgumentNullException>(() =>
-                composition.CreateMatchRosterSnapshotBuilder(match, null!));
+                composition.CreateMatchRosterSnapshotBuilder(roster, null!));
             Assert.Throws<ArgumentException>(() =>
                 composition.CreateMatchRosterSnapshotBuilder(
-                    match,
-                    new MatchPlayerRegistry(new MatchId(2), 4)));
+                    roster,
+                    new TestGameplayProjection(new MatchId(2), MatchPhase.Created)));
         }
 
         [Test]
         public void Build_ProducesValidEmptySnapshotAndPreservesMetadata()
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(1));
-            var match = composition.CreateMatchLifecycle(new MatchId(1));
             var roster = composition.CreateMatchPlayerRegistry(new MatchId(1), 4);
-            IMatchRosterSnapshotBuilder builder = composition.CreateMatchRosterSnapshotBuilder(match, roster);
+            var projection = new TestGameplayProjection(new MatchId(1), MatchPhase.Created);
+            IMatchRosterSnapshotBuilder builder = composition.CreateMatchRosterSnapshotBuilder(roster, projection);
 
             Result<MatchRosterSnapshot> result = builder.Build(new ServerTick(0), new StateRevision(0));
 
@@ -50,19 +50,16 @@ namespace CostOfStaying.Core.Tests
         public void Build_PreservesRosterOrderAndCapturesAdr007PlayerStates()
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(5));
-            var match = composition.CreateMatchLifecycle(new MatchId(5));
             var roster = composition.CreateMatchPlayerRegistry(new MatchId(5), 4);
-            var spirit = composition.CreateVitalityAccount(new ActorId(20), 100);
-            spirit.Lose(100);
-            var alive = composition.CreateVitalityAccount(new ActorId(10), 75);
-            var eliminated = composition.CreateVitalityAccount(new ActorId(30), 100);
-            eliminated.TryEliminate();
+            var projection = new TestGameplayProjection(new MatchId(5), MatchPhase.Created);
+            Assert.That(roster.Register(new ActorId(20)).IsSuccess, Is.True);
+            Assert.That(roster.Register(new ActorId(10)).IsSuccess, Is.True);
+            Assert.That(roster.Register(new ActorId(30)).IsSuccess, Is.True);
+            projection.Add(new ActorId(20), PlayerLifecycleState.Spirit, 0, 100);
+            projection.Add(new ActorId(10), PlayerLifecycleState.Alive, 75, 75);
+            projection.Add(new ActorId(30), PlayerLifecycleState.Eliminated, 0, 100);
 
-            Assert.That(roster.Register(spirit).IsSuccess, Is.True);
-            Assert.That(roster.Register(alive).IsSuccess, Is.True);
-            Assert.That(roster.Register(eliminated).IsSuccess, Is.True);
-
-            IMatchRosterSnapshotBuilder builder = composition.CreateMatchRosterSnapshotBuilder(match, roster);
+            IMatchRosterSnapshotBuilder builder = composition.CreateMatchRosterSnapshotBuilder(roster, projection);
             Result<MatchRosterSnapshot> result = builder.Build(new ServerTick(12), new StateRevision(9));
 
             Assert.That(result.IsSuccess, Is.True);
@@ -80,17 +77,17 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
-        public void Build_ReturnsImmutableSnapshotUnaffectedByLaterDomainMutation()
+        public void Build_ReturnsImmutableSnapshotUnaffectedByLaterProjectionMutation()
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(7));
-            var match = composition.CreateMatchLifecycle(new MatchId(7));
             var roster = composition.CreateMatchPlayerRegistry(new MatchId(7), 2);
-            var account = composition.CreateVitalityAccount(new ActorId(1), 100);
-            roster.Register(account);
-            IMatchRosterSnapshotBuilder builder = composition.CreateMatchRosterSnapshotBuilder(match, roster);
+            var projection = new TestGameplayProjection(new MatchId(7), MatchPhase.Running);
+            Assert.That(roster.Register(new ActorId(1)).IsSuccess, Is.True);
+            projection.Add(new ActorId(1), PlayerLifecycleState.Alive, 100, 100);
+            IMatchRosterSnapshotBuilder builder = composition.CreateMatchRosterSnapshotBuilder(roster, projection);
 
             MatchRosterSnapshot snapshot = builder.Build(new ServerTick(3), new StateRevision(4)).Value;
-            account.Lose(25);
+            projection.Add(new ActorId(1), PlayerLifecycleState.Alive, 75, 100);
 
             Assert.That(snapshot.Players[0].CurrentVitality, Is.EqualTo(100u));
             Assert.Throws<NotSupportedException>(() =>
@@ -101,12 +98,29 @@ namespace CostOfStaying.Core.Tests
         public void Build_RejectsLifecycleAndVitalityInconsistency()
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(8));
-            var match = composition.CreateMatchLifecycle(new MatchId(8));
             var roster = composition.CreateMatchPlayerRegistry(new MatchId(8), 2);
-            Assert.That(roster.Register(new InvalidVitalityAccount(match.MatchId, new ActorId(9))).IsSuccess, Is.True);
-            IMatchRosterSnapshotBuilder builder = composition.CreateMatchRosterSnapshotBuilder(match, roster);
+            var projection = new TestGameplayProjection(new MatchId(8), MatchPhase.Running);
+            Assert.That(roster.Register(new ActorId(9)).IsSuccess, Is.True);
+            projection.Add(new ActorId(9), PlayerLifecycleState.Alive, 0, 100);
+            IMatchRosterSnapshotBuilder builder = composition.CreateMatchRosterSnapshotBuilder(roster, projection);
 
             Result<MatchRosterSnapshot> result = builder.Build(new ServerTick(1), new StateRevision(1));
+
+            Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.InvalidState));
+        }
+
+        [Test]
+        public void Build_RejectsRosterMemberMissingFromDomainProjection()
+        {
+            CoreComposition composition = CoreComposition.Create(new MatchId(10));
+            var roster = composition.CreateMatchPlayerRegistry(new MatchId(10), 2);
+            var projection = new TestGameplayProjection(new MatchId(10), MatchPhase.Running);
+            Assert.That(roster.Register(new ActorId(3)).IsSuccess, Is.True);
+            Assert.That(roster.Register(new ActorId(4)).IsSuccess, Is.True);
+            projection.Add(new ActorId(3), PlayerLifecycleState.Alive, 80, 80);
+            IMatchRosterSnapshotBuilder builder = composition.CreateMatchRosterSnapshotBuilder(roster, projection);
+
+            Result<MatchRosterSnapshot> result = builder.Build(new ServerTick(2), new StateRevision(2));
 
             Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.InvalidState));
         }
@@ -115,39 +129,38 @@ namespace CostOfStaying.Core.Tests
         public void Build_RejectsInvalidMatchPhase()
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(9));
-            var match = new InvalidMatchLifecycle(new MatchId(9));
-            var roster = new MatchPlayerRegistry(new MatchId(9), 2);
-            IMatchRosterSnapshotBuilder builder = composition.CreateMatchRosterSnapshotBuilder(match, roster);
+            var roster = composition.CreateMatchPlayerRegistry(new MatchId(9), 2);
+            var projection = new TestGameplayProjection(new MatchId(9), (MatchPhase)999);
+            IMatchRosterSnapshotBuilder builder = composition.CreateMatchRosterSnapshotBuilder(roster, projection);
 
             Assert.That(builder.Build(new ServerTick(0), new StateRevision(0)).ErrorCode,
                 Is.EqualTo(CoreErrorCode.InvalidState));
         }
 
-        private sealed class InvalidVitalityAccount : IVitalityAccount
+        private sealed class TestGameplayProjection : IMatchGameplayProjection
         {
-            public InvalidVitalityAccount(MatchId matchId, ActorId playerId)
+            private readonly Dictionary<ActorId, PlayerGameplayState> _players =
+                new Dictionary<ActorId, PlayerGameplayState>();
+
+            public TestGameplayProjection(MatchId matchId, MatchPhase phase)
             {
                 MatchId = matchId;
-                PlayerId = playerId;
+                Phase = phase;
             }
 
             public MatchId MatchId { get; }
-            public ActorId PlayerId { get; }
-            public PlayerLifecycleState State => PlayerLifecycleState.Alive;
-            public uint Current => 0;
-            public uint Maximum => 100;
-            public void Lose(uint amount) { }
-            public void Restore(uint amount) { }
-            public bool TryResurrect(uint requestedVitality) => false;
-            public bool TryEliminate() => false;
-        }
+            public MatchPhase Phase { get; }
+            public int PlayerCount => _players.Count;
 
-        private sealed class InvalidMatchLifecycle : IMatchLifecycle
-        {
-            public InvalidMatchLifecycle(MatchId matchId) => MatchId = matchId;
-            public MatchId MatchId { get; }
-            public MatchPhase Phase => (MatchPhase)999;
-            public Result TryTransition(MatchPhase nextPhase) => Result.Failure(CoreErrorCode.InvalidState);
+            public bool TryGet(ActorId actorId, out PlayerGameplayState state)
+            {
+                return _players.TryGetValue(actorId, out state);
+            }
+
+            public void Add(ActorId actorId, PlayerLifecycleState state, uint currentVitality, uint maximumVitality)
+            {
+                _players[actorId] = new PlayerGameplayState(state, currentVitality, maximumVitality);
+            }
         }
     }
 }

@@ -27,6 +27,14 @@ namespace CostOfStaying.Core
 
         public MatchId MatchId { get; }
 
+        private static void ThrowIfNull(object? value, string parameterName)
+        {
+#pragma warning disable CA1510 // ThrowIfNull is unavailable on the netstandard2.1 target.
+            if (value is null)
+                throw new ArgumentNullException(parameterName);
+#pragma warning restore CA1510
+        }
+
         /// <summary>
         /// Returns the one single-writer guard owned by this match composition.
         /// The host must use this same instance for Tick and every gameplay command handler.
@@ -74,22 +82,20 @@ namespace CostOfStaying.Core
         }
 
         public IMatchRosterSnapshotBuilder CreateMatchRosterSnapshotBuilder(
-            IMatchLifecycle match,
-            IMatchPlayerRegistry players)
+            IMatchMembershipRegistry membership,
+            IMatchGameplayProjection gameplay)
         {
-            if (match is null)
-                throw new ArgumentNullException(nameof(match));
-            if (players is null)
-                throw new ArgumentNullException(nameof(players));
+            ThrowIfNull(membership, nameof(membership));
+            ThrowIfNull(gameplay, nameof(gameplay));
 
-            EnsureMatchScope(match.MatchId);
-            EnsureMatchScope(players.MatchId);
-            return new MatchRosterSnapshotBuilder(match, players);
+            EnsureMatchScope(membership.MatchId);
+            EnsureMatchScope(gameplay.MatchId);
+            return new MatchRosterSnapshotBuilder(membership, gameplay);
         }
 
         /// <summary>
-        /// Creates session-only admission for non-gameplay messages. Commands marked as
-        /// gameplay-sensitive must use the explicit match authorization pipeline instead.
+        /// Creates session-only admission for non-gameplay messages. Gameplay-sensitive
+        /// commands require the explicit technical ingress pipeline and a later Domain decision.
         /// </summary>
         public ICommandAdmissionService<TCommand> CreateCommandAdmissionService<TCommand>(
             ISessionRegistry sessions,
@@ -104,18 +110,18 @@ namespace CostOfStaying.Core
         }
 
         /// <summary>
-        /// Creates membership-only admission for non-gameplay messages. Gameplay-sensitive
-        /// commands require an explicit IMatchCommandAuthorizationPolicy.
+        /// Creates identity-only membership admission for non-gameplay messages.
+        /// Gameplay-sensitive commands require explicit technical ingress checks, then
+        /// final eligibility validation and mutation inside the Host's Domain boundary.
         /// </summary>
         public IMatchCommandAdmissionService<TCommand> CreateMatchCommandAdmissionService<TCommand>(
             ISessionRegistry sessions,
-            IMatchPlayerRegistry players,
+            IMatchMembershipRegistry players,
             CommandAdmissionQueue<TCommand> queue)
         {
             EnsureNotGameplaySensitive<TCommand>();
             EnsureSessionRegistryScope(sessions);
-            if (players is null)
-                throw new ArgumentNullException(nameof(players));
+            ThrowIfNull(players, nameof(players));
 
             EnsureMatchScope(players.MatchId);
             EnsureQueueScope(queue);
@@ -126,32 +132,30 @@ namespace CostOfStaying.Core
             return service;
         }
 
+        /// <summary>
+        /// Creates a technical ingress gate for commands which need an explicit policy.
+        /// The policy cannot make gameplay decisions; Host/Domain must revalidate and mutate
+        /// gameplay state in one serialized operation before applying any effects.
+        /// </summary>
         public IMatchCommandAuthorizationService<TCommand> CreateMatchCommandAuthorizationService<TCommand>(
             ISessionRegistry sessions,
-            IMatchLifecycle match,
-            IMatchPlayerRegistry players,
+            IMatchMembershipRegistry members,
             CommandAdmissionQueue<TCommand> queue,
             IMatchCommandAuthorizationPolicy<TCommand> policy)
         {
-            if (match is null)
-                throw new ArgumentNullException(nameof(match));
             EnsureSessionRegistryScope(sessions);
-            if (players is null)
-                throw new ArgumentNullException(nameof(players));
+            ThrowIfNull(members, nameof(members));
 
-            EnsureMatchScope(match.MatchId);
-            EnsureMatchScope(players.MatchId);
+            EnsureMatchScope(members.MatchId);
             EnsureQueueScope(queue);
-            if (policy is null)
-                throw new ArgumentNullException(nameof(policy));
+            ThrowIfNull(policy, nameof(policy));
 
             IMatchCommandAdmissionService<TCommand> admission =
-                CreateMatchCommandAdmissionServiceForAuthorizedPipeline(sessions, players, queue);
+                CreateMatchCommandAdmissionServiceForAuthorizedPipeline(sessions, members, queue);
             IMatchCommandAuthorizationService<TCommand> service =
                 new MatchCommandAuthorizationService<TCommand>(
                     sessions,
-                    match,
-                    players,
+                    members,
                     admission,
                     policy);
             RegisterReplayQueue(sessions, queue);
@@ -162,8 +166,7 @@ namespace CostOfStaying.Core
             IMatchCommandAuthorizationService<TCommand> authorization,
             ICommandPayloadValidator<TCommand> validator)
         {
-            if (authorization is null)
-                throw new ArgumentNullException(nameof(authorization));
+            ThrowIfNull(authorization, nameof(authorization));
 
             EnsureMatchScope(authorization.MatchId);
             return new MatchCommandPayloadValidationService<TCommand>(authorization, validator);
@@ -229,8 +232,7 @@ namespace CostOfStaying.Core
 
         private void EnsureSessionRegistryScope(ISessionRegistry sessions)
         {
-            if (sessions is null)
-                throw new ArgumentNullException(nameof(sessions));
+            ThrowIfNull(sessions, nameof(sessions));
 
             if (!(sessions is SessionRegistry))
             {
@@ -244,8 +246,7 @@ namespace CostOfStaying.Core
 
         private void EnsureQueueScope<TCommand>(CommandAdmissionQueue<TCommand> queue)
         {
-            if (queue is null)
-                throw new ArgumentNullException(nameof(queue));
+            ThrowIfNull(queue, nameof(queue));
 
             EnsureMatchScope(queue.MatchId);
         }
@@ -265,13 +266,13 @@ namespace CostOfStaying.Core
             if (typeof(IGameplaySensitiveCommand).IsAssignableFrom(typeof(TCommand)))
             {
                 throw new InvalidOperationException(
-                    "Gameplay-sensitive commands require an explicit match authorization policy.");
+                    "Gameplay-sensitive commands require explicit technical ingress checks and final Domain authorization.");
             }
         }
 
         private static IMatchCommandAdmissionService<TCommand> CreateMatchCommandAdmissionServiceForAuthorizedPipeline<TCommand>(
             ISessionRegistry sessions,
-            IMatchPlayerRegistry players,
+            IMatchMembershipRegistry players,
             CommandAdmissionQueue<TCommand> queue)
         {
             ICommandAdmissionService<TCommand> inner = new CommandAdmissionService<TCommand>(sessions, queue, allowGameplaySensitiveCommands: true);

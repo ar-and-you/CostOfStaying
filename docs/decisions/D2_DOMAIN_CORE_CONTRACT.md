@@ -1,6 +1,7 @@
 # D2 — عقد التوافق بين Domain وCore
 
-> **الحالة: PARTIALLY APPROVED — Option A for identity mapping only; remaining Domain/Core contract OPEN**  
+> **الحالة: APPROVED — Option A للهوية (Issue #66) + توصيات البنود الستة عبر [ADR-101](../adr/ADR-101_DOMAIN_CORE_BOUNDARY.md) (ACCEPTED 2026-12-07)**
+> **تحديث 2026-12-07:** اعتُمد ADR-101 بالتوصيات (ب1–ب6)؛ حُسمت توصيات الهوية والوقت وVitality/lifecycle والأحداث كما في ملحق الحسم، ويبقى التنفيذ/الترحيل بوابة منفصلة وفق القسم 4.  
 > **التاريخ:** 2026-11-28  
 > **النطاق:** توثيق الفروق الحالية ومتطلبات عقد توافق مستقبلي؛ لا يعرّف تحويلات أو adapter أو ترحيلاً.  
 > **المرجع الحاكم:** `docs/architecture/DOMAIN_CORE.md` و`docs/governance/OPEN_DECISION_REGISTER.md` (D2 وD-07).
@@ -18,11 +19,11 @@
 | هوية المباراة | `Match.Id: Guid` | `MatchId: ulong` typed؛ الصفر invalid | Option A approved: Host-owned bidirectional mapping; persistence/recovery remains open |
 | هوية اللاعب | `Player.Id: Guid` | `ActorId: ulong` typed؛ الصفر invalid | Option A approved: match-scoped one-to-one mapping; session/reconnect lifecycle remains open |
 | هوية الضحية | `Guid` ضمن عمليات Domain | `VictimId: ulong` typed | هل VictimId هو Actor identity أم نطاق آخر؛ يلزم قرار |
-| الحيوية | `double` وdecay per-second/debuffs | `uint` في VitalityAccount | الوحدة والدقة والتقريب والحد الأقصى والتكافؤ |
-| دورة الحياة | Connecting/Alive/Dead/Spirit/Disconnected/Spectating | Alive/Spirit/Eliminated في Core account | لا تطابق كامل؛ دلالات Dead وEliminated وresurrection مفتوحة |
-| الوقت | `IMatchClock.NowSeconds: double` و`Tick(deltaSeconds)` | `ServerTick: ulong` | مصدر monotonic، تردد tick، epoch والتحويل |
-| التسلسل | RequestId نصي لنقل Debuff؛ نطاقه Match | CommandSequenceId لكل Session وEventSequenceId في Core | نطاق التفرد والاحتفاظ وإعادة التشغيل |
-| الأحداث | `DomainEvent` بقيمة `AtSeconds` وقائمة داخل Match | أنواع EventSequenceId وServerTick في عقود Core | الربط والترتيب والتخزين/replay |
+| الحيوية | `double` وdecay per-second/debuffs | `uint` في VitalityAccount (ليس مصدر Gameplay) | Domain `double` مصدر وحيد؛ يبقى ترحيل عقد Core/IVitalityAccount وتفاصيل العرض مفتوحاً |
+| دورة الحياة | Connecting/Alive/Dead/Spirit/Disconnected/Spectating | Alive/Spirit/Eliminated في Core account | Domain يقود الخريطة؛ دلالة resurrection/terminal state وفق D-R2 ما زالت مفتوحة |
+| الوقت | `IMatchClock.NowSeconds: double` و`Tick(deltaSeconds)` | `ServerTick: ulong` | Host يملك الساعة ومحول ServerTick؛ قيمة tickInterval وepoch/overflow والتفاصيل التشغيلية مفتوحة |
+| التسلسل | RequestId نصي لنقل Debuff؛ نطاقه Match | CommandSequenceId لكل Session وEventSequenceId في Core | RequestId مستقل عن CommandSequenceId؛ تبقى idempotency عبر restart والاحتفاظ مفتوحة |
+| الأحداث | `DomainEvent` بقيمة `AtSeconds` وقائمة داخل Match | أنواع EventSequenceId وServerTick في عقود Core | ترتيب Domain canonical؛ ربط النقل وpersistence/replay مفتوحة ضمن D-04/F-003 |
 | ملكية الحالة | Match/Player داخل Domain | خدمات وregistries مستقلة في Core | حدود الملكية والتزامن والتركيب |
 
 الجدول يصف اختلافات التمثيل الحالية. اعتماد Option A يحسم **مكان وآلية الربط** فقط؛ ولا يوحّد أنواع الهوية أو يغيّر ملكية Domain/Core.
@@ -49,32 +50,27 @@
 
 ### 3.2 الوقت
 
-- تحديد monotonic clock source المملوك للمضيف.
-- تحديد tick frequency ووحدة ServerTick وحدود overflow وإعادة التشغيل.
-- تحديد طريقة تمثيل الأحداث الواقعة بين ticks ودقة التحويل من seconds.
-- تحديد ما إذا كان Domain سيبقى seconds-based أو سيستهلك abstraction آخر.
+**المعتمد عبر ADR-101 (ب4أ):** يملك Host الساعة monotonic ومحوّل `ServerTick = floor(elapsed / tickInterval)`، بينما يبقى Domain seconds-based على `IMatchClock` المحقونة. لا توجد ساعة ثانية مستقلة داخل Core/Domain.
 
-كلها **OPEN / TBD**؛ لا يُفترض أن ثانية واحدة تساوي tick واحداً.
+**المتبقي مفتوحاً:** قيمة `tickInterval` النهائية، وسياسة overflow/epoch وإعادة التشغيل، ودقة تمثيل الأحداث بين ticks؛ تبقى القيم الزمنية PROPOSED FOR PLAYTEST عبر D-R5/D8. لا يُفترض أن ثانية واحدة تساوي tick واحداً.
 
 ### 3.3 الحالة والحيوية
 
-- تحديد mapping صريح بين حالات اللاعب في النموذجين، بما فيها Dead وEliminated وSpirit وDisconnected.
-- تحديد وحدة Vitality ودقة القيم وسياسة rounding وحدودها.
-- تحديد من يملك transitions وقرار resurrection/terminal state.
-- Core VitalityAccount ليس بديلاً مكافئاً عن Domain Player أو Match aggregate.
+**المعتمد عبر ADR-101 (ب2أ/ب3أ):** `Domain double` هو المصدر الوحيد لقيمة Vitality؛ لا يحتفظ Core بحالة Vitality موازية لأغراض Gameplay. يقود Domain خريطة Lifecycle؛ ويظل `Eliminated` وصفاً تقنياً في Core لا يقرر قواعد المنتج.
+
+**المتبقي مفتوحاً:** دلالة resurrection/terminal state وفق D-R2، وسياسة العرض/الإسقاط التفصيلية، وأي ترحيل تعاقدي مطلوب لمعالجة اعتماد Core الحالي على `IVitalityAccount`. Core VitalityAccount ليس بديلاً مكافئاً عن Domain Player أو Match aggregate.
 
 ### 3.4 الأحداث والتسلسل
 
-- تحديد event identity وordering key وعلاقة EventSequenceId بـDomainEvent.
-- تحديد نطاق RequestId وCommandSequenceId، وهل توجد علاقة أو استقلال بينهما.
-- تحديد idempotency عبر reconnect/restart ومدة الاحتفاظ المطلوبة.
-- تحديد persistence/replay contract قبل أي تقليم أو استعادة.
+**المعتمد عبر ADR-101 (ب5أ/ب6أ):** `RequestId` مفتاح idempotency في Domain ضمن Match، و`CommandSequenceId` ترتيب تقني لكل Session في Core، ولا توجد علاقة 1:1 مفروضة بينهما. الترتيب canonical للأحداث يبقى داخل Domain.
+
+**المتبقي مفتوحاً:** event identity/ordering عبر حد النقل، idempotency عبر reconnect/restart، مدد الاحتفاظ، وpersistence/replay contract؛ تُحسم ضمن D-04/F-003 قبل أي تقليم أو استعادة.
 
 ## 4. بوابة الترحيل المقترحة
 
 قبل أي تكامل، يلزم:
 
-1. تم اعتماد استراتيجية ربط الهوية Option A وملكية Host للسجل؛ تبقى ملكية بقية الحالة والـaggregate composition مفتوحة.
+1. تم اعتماد استراتيجية ربط الهوية Option A وملكية Host للسجل (وتوصيات البنود الستة عبر ADR-101 في 2026-12-07)؛ تبقى ملكية بقية الحالة والـaggregate composition قرار تنفيذ منفصل يخضع لبنود هذه القائمة.
 2. عقد time/tick موثق مع اختبارات monotonicity والدقة.
 3. جدول lifecycle/vitality mapping مع حالات الرفض والانتقالات الحدية.
 4. عقد events/sequence/replay وقرار persistence/retention.
@@ -83,4 +79,4 @@
 
 لا تنفذ هذه الوثيقة أي بند من القائمة.
 
-**القرار: PARTIALLY APPROVED — Option A identity mapping only. Time/tick, vitality/lifecycle, events/sequence/replay, persistence, and complete Domain/Core composition remain OPEN / TBD.**
+**القرار: APPROVED عبر ADR-101 (2026-12-07): Option A للهوية مع توصيات ملحق الحسم ب1–ب6. يبقى persistence/replay وcomposition الكامل بوابة تنفيذ منفصلة وفق §4 من DOMAIN_CORE.md، ولا يجيز الاعتماد أي ترحيل أو دمج أو تغيير كود.**
