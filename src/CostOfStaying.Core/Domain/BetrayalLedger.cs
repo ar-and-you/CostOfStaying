@@ -14,9 +14,6 @@ namespace CostOfStaying.Core.Domain
                 throw new ArgumentException("Actor identity must be non-zero.", nameof(actorId));
             if (!victimId.IsValid)
                 throw new ArgumentException("Victim identity must be non-zero.", nameof(victimId));
-            if (actorId.Value == victimId.Value)
-                throw new ArgumentException("Actor and victim must differ.", nameof(victimId));
-
             SequenceId = sequenceId;
             ActorId = actorId;
             VictimId = victimId;
@@ -30,11 +27,13 @@ namespace CostOfStaying.Core.Domain
 
         // Default(struct) bypasses the constructor; callers must validate this value.
         // ServerTick is metadata, not the ledger ordering key.
+        // ActorId and VictimId are distinct identity domains. Numeric equality alone
+        // cannot prove that they refer to the same player; the trusted Host must resolve
+        // both identities to the same Domain Player before enforcing self-target policy.
         public bool IsValid =>
             SequenceId.IsValid &&
             ActorId.IsValid &&
-            VictimId.IsValid &&
-            ActorId.Value != VictimId.Value;
+            VictimId.IsValid;
 
         public bool Equals(BetrayalEvent other) =>
             SequenceId == other.SequenceId &&
