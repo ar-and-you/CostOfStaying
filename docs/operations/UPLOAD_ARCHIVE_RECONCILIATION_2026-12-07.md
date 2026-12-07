@@ -23,7 +23,7 @@
 - parity runner لـ.NET 10 مع GUIDs ثابتة ومدخلات تشغيل صريحة.
 - Python snapshot exporter مع خطوة افتراضية مشتقة من `tickHz` ومحاولة نقل عند أول حد زمني بعد 21 ثانية.
 - Comparator صارم مع مقارنة إعدادات الطرفين، وفحص الحقول والأنواع والقيم finite، ورفض player IDs المكررة ومفاتيح JSON المكررة.
-- ثمانية اختبارات comparator، ومخطط output schema أكثر تحديداً.
+- عشرة اختبارات comparator، ومخطط output schema أكثر تحديداً؛ ويقارن الآن عدد الخطوات المنفذة والزمن الفعليين.
 - تشغيل C# وPython والمقارن ضمن Domain/Python CI على commit واحد.
 - Unity local prototype فقط، مع تحذير صريح بأنه ليس Unity project كاملاً ولا networking authority.
 - ADR-105 مسودة تؤجل اختيار مزود الشبكة حتى تثبيت إصدار Unity وقياس الخيارات.
@@ -67,14 +67,14 @@
 ## 4. نتائج التحقق المتاحة
 
 - Python simulator regression suite: 14/14 passed.
-- Comparator unit tests: 8/8 passed.
+- Comparator unit tests: 10/10 passed في GitHub Actions على الرأس `f0c5763147c0c83783e32dbc264b99650b6440b8`.
 - Python compile checks: passed.
-- Python exporter output: generated and smoke-compared against an identical fixture; هذا يختبر comparator فقط ولا يثبت C# parity.
-- C# runner: لم يُشغّل محلياً لعدم توفر .NET SDK في بيئة الفحص؛ أُضيف إلى CI ليُختبر على SHA واحد. لا تُعلن parity قبل نجاح هذه الوظيفة على الرأس الدقيق.
+- C# runner وPython exporter: شُغّلا فعلياً في GitHub Actions وقورنت مخرجاتهما على SHA واحد؛ نجحت fixture واحدة فقط، ولا يثبت ذلك التكافؤ العام.
+- C# runner: لم يُشغّل محلياً لعدم توفر .NET SDK، لكنه شُغّل في GitHub Actions. نجحت خطوات المقارنة والاختبارات على الرأس `f0c5763147c0c83783e32dbc264b99650b6440b8` ضمن run `47861686607`; انتهت جميع خطوات الاختبار ورفع الأدلة بنجاح، وكانت post-job cleanup قيد الإنهاء عند التوثيق. هذه fixture واحدة وليست إثبات parity عام.
 
 ## 5. ما بعد الرفع
 
-1. انتظار CI للـC# runner والمقارن؛ إصلاح أي mismatch قبل قبول parity fixture.
+1. توسيع fixture إلى سيناريوهات مشتركة متعددة وأحجام Tick مختلفة مع event timeline قبل قبول التكافؤ العام.
 2. مراجعة بشرية مستقلة لمسودة ADR-105 قبل اعتماد مزود Unity.
 3. إعادة تصميم Host ownership وفق عقد Domain/Core الحالي، لا نقل ملفات PR/ZIP بالجملة.
 4. بناء benchmark concurrent حقيقي قبل اختيار transport أو إعلان أداء.

@@ -2,22 +2,28 @@
 
 **الحالة: ONE_FIXTURE_MATCHED / GENERAL_PARITY_NOT_PROVEN.**
 
-## ما تم التحقق منه محلياً
+## تنفيذ CI على الرأس الدقيق
 
-- ملفات `MatchConfig.cs` و`simulate.py` و`presets.json` التي بُني عليها exporter تطابق ملفات `main` وقت إعداد التقرير.
-- اختبارات محاكي Python: 14/14 ناجحة.
-- اختبارات comparator: 8/8 ناجحة، وتشمل duplicate IDs وحقولاً ناقصة وقيم NaN/Infinity وBoolean/negative numeric واختلاف config.
-- `py_compile` نجح لملفات exporter/comparator/tests.
-- exporter أنتج snapshot للـdefault preset عند 250 خطوة و0.1 ثانية؛ النتيجة المرصودة: `outcome=None`، و`P0 betrayal=1 vitality=97.37`، و`P1 betrayal=0 vitality=97.13`، و`P2/P3 vitality=97.25`.
+- Commit: `f0c5763147c0c83783e32dbc264b99650b6440b8`.
+- GitHub Actions run: `47861686607` — Domain and Python CI.
+- نجحت الخطوات 1–28، بما فيها Domain NUnit، Server Runtime NUnit، Host identity registry، Python simulator regressions، 10 اختبارات comparator، تشغيل C# runner، Python exporter، ومقارنة snapshot الطرفين.
+- اكتملت أيضاً balance sweep statistics وbot-voting tests وsweeps للـpresets الثلاثة وsimulated-playtest CLI وtransport contract وsmoke test ورفع الأدلة. كانت مرحلة post-job cleanup لا تزال قيد الإنهاء عند تسجيل هذا التحديث.
+- بقية بوابات PR على الرأس نفسه: Python Quality وCore CI وServer Runtime CI وDocumentation Governance وBranch lifecycle وSecurity & Workflow Hardening وSecurity research نجحت.
 
-## ما لم يتم التحقق منه
+## معنى نتيجة التكافؤ
 
-- لم يتوفر .NET SDK في بيئة الفحص المحلية؛ لذلك لم يُبنَ أو يُشغّل C# ParityRunner محلياً.
-- في GitHub Actions على commit `367f6210dc651bc6c56cd2e6096cf23bedcd6c54` (run `47853892830`)، نجحت خطوات Domain NUnit وServer Runtime NUnit وPython simulator regressions و8 اختبارات comparator، ثم نجح تشغيل C# runner وPython exporter ومقارنة المخرجات على SHA واحد.
-- هذه نتيجة fixture واحدة فقط عند 250 خطوة و0.1 ثانية ومحاولة نقل عند 21 ثانية؛ لا تثبت التكافؤ العام أو صحة التوازن.
+- نجحت fixture واحدة عند `maxSteps=250` و`stepSeconds=0.1` مع محاولة نقل عند أول حد زمني يساوي أو يتجاوز 21 ثانية.
+- أصبحت المخرجات تتضمن `executedSteps` و`elapsedSeconds`، ويقارنها comparator بدلاً من افتراض أن الحد الأقصى للخطوات قد نُفذ كاملاً.
+- يقارن العقد إعدادات C# وPython، ونتيجة المباراة وحالة كل لاعب وBetrayal وVitality.
+- هذه نتيجة تطابق تنفيذية محدودة على SHA واحد، وليست إثباتاً للتكافؤ العام أو صحة التوازن.
+
+## القيود المتبقية
+
+- لم يتوفر .NET SDK في بيئة الفحص المحلية؛ تشغيل C# الفعلي تم في GitHub Actions.
 - لم تُغطَّ جميع أحجام Tick أو event ordering أو كل انتقالات Domain.
 - لا توجد جلسات لعب بشرية أو Unity Editor/Android build ضمن هذا التقرير.
+- لا يعتمد التقرير أية قيم توازن جديدة؛ `MatchConfig` وPython preset ما زالا مقترحين للاختبار.
 
-## بوابة CI
+## بوابة القبول التالية
 
-أضيف تشغيل runner وexporter والمقارن إلى Domain/Python CI. نجحت خطوات المقارنة على SHA المذكور أعلاه، لكن بقية خطوات workflow (balance sweeps وsimulated-playtest evidence) كانت لا تزال قيد التنفيذ عند تسجيل هذا التقرير. يجب إعادة الاختبار بعد أي تغيير في runner/exporter/Domain.
+قبل وصف parity بأنها عامة، أضف fixtures مشتركة بملفات scenario/action log، واختبر عدة أحجام Tick وحدود الأحداث والانتقالات الوسيطة وترتيب الأحداث، ثم شغّلها على SHA واحد. لا تُحدّث golden snapshots تلقائياً عند mismatch.
