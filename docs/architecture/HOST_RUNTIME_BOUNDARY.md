@@ -25,7 +25,7 @@
 
 | المشروع/المكوّن | ما هو موجود فعلاً | ما لا يثبته |
 |---|---|---|
-| `CostOfStaying.Domain` | `Match` و`Player` وقواعد اللعبة الحالية، و`IMatchClock` مع `MonotonicClock` و`ManualClock` | لا transport أو authentication أو persistence أو thread safety؛ المجمع ما زال يعرض مجموعات عامة قابلة للتعديل |
+| `CostOfStaying.Domain` | `Match` و`Player` وقواعد اللعبة الحالية، و`IMatchClock` مع `MonotonicClock` و`ManualClock`؛ مجموعات Domain العامة الخمس مغلفة للقراءة فقط بعد PR #106 | لا transport أو authentication أو persistence أو thread safety؛ لا يعني encapsulation أن كل Domain operations أصبحت atomic |
 | `CostOfStaying.Core` | `CoreComposition` لكل Match scope، جلسات وتسلسل وadmission/authorization، ونسخة مشتركة من `MatchExecutionGate` | الـgate ليس FIFO ولا transaction ولا rollback، ولا يحمي استدعاءً يتجاوز النسخة المشتركة |
 | `CostOfStaying.Host` | مشروع `net10.0` يراجع Core وDomain؛ `IdentityMappingRegistry` و`TrustedMatchRuntime` يملكان mapping وDomain.Match داخل runtime مع mailbox single-consumer | التنفيذ process-local؛ لا session→actor authentication pipeline أو typed gameplay catalog أو atomic mutation أو persistence/recovery |
 | `CostOfStaying.Server.Runtime` | `MatchMailbox<T>` bounded FIFO بمستهلك واحد، `MatchMailboxRegistry`، resource budgets، ingress limits، rate limiter، telemetry، وعقد `ITransportAdapter` | يستهلكه TrustedMatchRuntime داخلياً؛ لا يوجد مزود نقل فعلي أو socket implementation أو reconnect flow |
@@ -36,7 +36,7 @@
 - D2 وD-07 **معتمدان** عبر ADR-101 (ACCEPTED 2026-12-07): Option A للهوية، Domain double كمصدر Vitality، Domain-owned lifecycle، Host monotonic clock مع adapter إلى ServerTick، فصل RequestId عن CommandSequenceId، وترتيب الأحداث canonical داخل Domain. لا يعني الاعتماد أن persistence/replay أو كل API adapters قد نُفذت.
 - Core وDomain يبقيان مستقلين؛ Host هو طبقة التركيب التي تعتمد عليهما. لا تضف ProjectReference من Domain إلى Core أو العكس.
 - `MatchExecutionGate` يرفض الدخول المتزامن/reentrant ويبلغ `ExecutionFaulted` بعد تحرير الحارس. لا يقدم انتظار FIFO أو إعادة محاولة أو rollback.
-- `MatchMailbox<T>` هو primitive منفصل حتى يوصله Host. لا تفترض أن وجوده يعني أن كل تغييرات المباراة تمر عبره.
+- `MatchMailbox<T>` primitive bounded FIFO يستهلكه `TrustedMatchRuntime` لبعض مسارات AddPlayer/Start/Tick/Actor. لا تفترض أن كل مسارات lifecycle أو كل أوامر Gameplay typed تمر به حتى استكمال التكامل.
 - `SessionLifecycle` لا يعيد تفعيل Session بحالة `Disconnected`; سياسة reconnect واستعادة roster والتصويت ما زالت قرار منتج D-R3.
 - لا يوجد Credential Provider أو Network Transport Provider أو Persistence Adapter أو Dedicated Server منشور.
 - D-03 **DECIDED_IMPLEMENTED** عبر ADR-105 وPR #106: مجموعات Domain العامة الخمس أصبحت واجهات قراءة فقط أو استعلاماً. تبقى إسقاطات Host immutable/snapshot contract عملاً تنفيذياً منفصلاً.
@@ -267,7 +267,7 @@ flowchart LR
 | المكوّن | موقعه الحالي | الحالة | مسؤولية التكامل التالية |
 |---|---|---|---|
 | Domain aggregate | `src/CostOfStaying.Domain` | IMPLEMENTED؛ D-03 encapsulation ACCEPTED/IMPLEMENTED | يبقى gameplay authority؛ safe operation contracts مطلوبة لكل handler |
-| Core composition/gate | `src/CostOfStaying.Core` | IMPLEMENTED | نفس gate لكل Tick/handler؛ لا rollback |
+| Core composition/gate | `src/CostOfStaying.Core` | IMPLEMENTED | لا تستنتج Gameplay eligibility من VitalityAccount؛ ترحيل legacy consumers مع اختبارات |
 | Identity mapping | `src/CostOfStaying.Host/IdentityMappingRegistry.cs` | IMPLEMENTED / D2 APPROVED | أضف session→actor binding موثوقاً |
 | Host match owner | `src/CostOfStaying.Host/TrustedMatchRuntime.cs` | PARTIAL IMPLEMENTATION | استكمال typed handlers، lifecycle/session binding، atomicity، projections، multi-match manager |
 | Server mailbox | `src/CostOfStaying.Server.Runtime` | IMPLEMENTED PRIMITIVE + integrated in TrustedMatchRuntime | reconnect/session transport integration واختبارات impairment أوسع |
