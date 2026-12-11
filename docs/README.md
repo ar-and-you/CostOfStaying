@@ -86,6 +86,19 @@
 
 اعتباراً من 2026-12-07 توجد على `main` سجلات ADR معتمدة (ADR-101 وADR-102 وADR-103 وADR-104 وADR-105 وADR-106)؛ راجع [فهرس ADR](adr/README.md) للحالة الدقيقة. القالب والفهرس لا يشكلان بحد ذاتهما قراراً معمارياً.
 
+## المخططات وسير العمل
+
+- [الخطة التنفيذية الرئيسية للمستودع — 2026-12-11](operations/MASTER_EXECUTION_ROADMAP_2026-12-11.md) — مراحل التنفيذ، بوابات القبول، قرارات المراجعة البشرية، وسياسة الوصول إلى فرع دائم واحد.
+
+مخططات وصفية مستمدة من الكود الحي وworkflows على `main`؛ لا تثبّت قرارات معمارية جديدة والمصادر المعتمدة تبقى في أقسامها.
+
+- [المخطط العام للمعمارية وحدود الثقة — 2026-12-10](diagrams/ARCHITECTURE_OVERVIEW.md) — طبقات Domain/Core/Host/Server.Runtime والنقل وحدود الثقة المستمدة من عقود الكود.
+- [آلة حالات دورة حياة المباراة — 2026-12-10](diagrams/MATCH_LIFECYCLE_STATE_MACHINE.md) — انتقالات MatchPhase الوحيدة المقبولة في MatchLifecycle.
+- [تدفق دخول الأوامر من النقل إلى التنفيذ — 2026-12-10](diagrams/COMMAND_INGRESS_FLOW.md) — بوابات CommandIngressResult بالترتيب الفعلي وحتى حلقة TrustedMatchRuntime.
+- [خريطة workflows وبوابات CI — 2026-12-10](diagrams/CI_WORKFLOW_MAP.md) — الـ14 workflow وأدوارها وسير PR إلى main.
+- [مراجعة المتخصصين الخارجيين — 2026-12-10 (PROPOSED)](research/EXTERNAL_SPECIALIST_REVIEW_2026-12-10.md) — بحث موجّه للقرارات D2/D5b/D6؛ مرجع فقط ولا يخوّل قراراً.
+- [نقل تقارير الجذر التاريخية إلى الأرشيف — 2026-12-10 (EXECUTED)](operations/ROOT_REPORTS_ARCHIVE_MOVE_2026-12-10.md) — تنفيذ تفريج §7.9: 12 ملفاً من الجذر إلى docs/archive/ مع تحقق الروابط.
+
 ## البحث والتخطيط التنفيذي
 
 - [مقارنة معمارية اللعب الجماعي](research/MULTIPLAYER_ARCHITECTURE_BENCHMARK_2026-12-01.md)
