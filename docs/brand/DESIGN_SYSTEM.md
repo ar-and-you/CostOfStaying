@@ -43,7 +43,7 @@ The source profile lists two amber values without assigning semantic roles. Use 
 
 ## Accessibility baseline
 - Run `python tools/brand/check_brand_contrast.py`.
-- 16 selected source-aligned pairs pass 4.5:1 normal-text contrast.
+- 17 selected source-aligned pairs pass 4.5:1 normal-text contrast.
 - Critical `#8A4650` is a surface, not small text on `#171717` (2.62:1); use white or paper text on that surface.
 - Do not use white text on amber fill; use charcoal.
 - Never use color as the only status or consequence cue.
