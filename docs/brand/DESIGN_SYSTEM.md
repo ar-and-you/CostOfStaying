@@ -1,79 +1,72 @@
 # CostOfStaying — Visual Design System
 
-**Status:** design specification. Product palette is proposed pending source-art comparison and formal approval. No runtime UI is changed.
+**Status:** editable design foundation exists in Figma; product UI palette remains a controlled proposal pending runtime and gameplay review. No runtime UI or native icon has been replaced.
 
 ## Brand architecture
 - QARAR is the studio/endorsement layer only.
-- CostOfStaying is the independent product identity and must remain recognizable without the studio mark.
+- CostOfStaying remains an independent product identity.
 - Never combine the two game marks or substitute the QARAR Q mark for a product mark.
-- Positioning: Psychological multiplayer survival game about decision cost, balance and tension. Core motif: scale / coins.
+- Product symbol: balance scale / coins.
+- Positioning: narrative survival game about decision cost, balance and tension.
 
-## Art direction
-- Recognition before decoration: one strong symbol, clear silhouette, no micro-detail in launcher icons.
-- Product-first hierarchy; studio attribution is secondary.
-- Restrained brand color; familiar platform patterns; content takes priority over decorative branding.
-- Avoid gratuitous glow, bevels, particles, visual noise and repeated logos.
-
-## Proposed product tokens
-| Token | Value | Role |
+## Source colors and product tokens
+| Token | Value | Status / role |
 |---|---|---|
-| Canvas | #171717 | Primary dark surface |
-| Studio charcoal reference | #1A1A1A | QARAR reference |
-| Accent | #E39A1B | Primary action / decision highlight |
-| Secondary | #B9A58A | Supporting information |
-| Paper | #F1EBDD | Light surface / readable text |
-| Critical | #8A4650 | Critical state only; pair with icon and label |
-| White | #FFFFFF | High-contrast surface |
+| QARAR charcoal | `#1A1A1A` | Source profile |
+| QARAR amber A | `#E39A1B` | Source; primary working accent by listing order |
+| QARAR amber B | `#D99A1F` | Source; alternate retained, role not explicit |
+| QARAR white / black | `#FFFFFF` / `#000000` | Source profile |
+| Product canvas | `#171717` | Proposal |
+| Product secondary | `#B9A58A` | Proposal |
+| Product paper | `#F1EBDD` | Proposal |
+| Critical surface | `#8A4650` | Proposal |
 
-These product tokens are proposals, not approved source colors. The supplied QARAR profile lists two amber values (#E39A1B and #D99A1F). Preserve both in the source record; do not silently normalize the discrepancy. The first value is used provisionally in this draft only.
+The source profile lists two amber values without assigning semantic roles. The first is the primary working accent for this design pass; preserve both values.
 
-## Typography and localization
-- Select a licensed sans-serif family with Latin and Arabic glyph coverage.
-- Prefer platform/system fonts for dense body copy and controls; reserve display styling for headings.
-- Define semantic styles: Display, H1, H2, Body, Caption, Numeric and Button.
-- Verify Arabic shaping, bidirectional ordering, numerals, fallback glyphs, RTL layout and text expansion.
-- Do not bundle font files until commercial use and redistribution rights are verified.
+## Typography
+- Initial pairing: Noto Sans (Latin) and Noto Sans Arabic (Arabic).
+- The source profile does not specify a font. These families are selected for the first UI pass based on upstream SIL OFL 1.1 licensing; retain notices if bundled.
+- Verify target-runtime shaping, mixed-script bidirectional order, fallback glyphs, truncation, line-height, numerals and text scaling.
 
 ## Layout and components
-- Use an 8 dp/pt spacing base with documented exceptions.
-- Define spacing, radius, elevation and stroke tokens centrally.
-- Specify default, pressed, focused, disabled, loading, success, warning and error states.
-- Respect safe areas, notches, gesture regions and platform navigation.
-- Keep motion purposeful, short, interruptible and reduced-motion aware.
-- Use platform-appropriate touch targets (commonly 44 pt iOS / 48 dp Android).
+- Spacing: 4, 8, 16, 24, 32, 48, 64.
+- Radius: 4, 8, 16, 24; use pill/full only where semantically appropriate.
+- Define buttons, inputs, cards, dialogs, toasts, badges, navigation, loading, empty and error states.
+- Interactive components require default, pressed, focus-visible, disabled and loading states.
+- Respect safe areas and platform navigation.
 
-## Logo and icon rules
-- Use the product-specific assets selected in PRODUCT_BRAND_NOTES.md.
-- Preserve proportions, source colors and clear space; never stretch, recolor or add effects.
-- No text inside app icons. Validate at small sizes and under launcher masks.
-- Android adaptive icons require separately prepared foreground/background layers and mask-safe composition.
-- Validate the current Apple AppIcon catalog and supported appearance variants for the actual target Xcode/iOS version.
-- Do not claim transparent backgrounds: source PNGs are documented as RGB.
+## Accessibility baseline
+- Run `python tools/brand/check_brand_contrast.py`.
+- 11 selected pairs pass 4.5:1 normal-text contrast.
+- Critical `#8A4650` is a surface, not small text on `#171717` (2.62:1); use white or paper text on that surface.
+- Do not use white text on amber fill; use charcoal.
+- Never use color as the only status or consequence cue.
+- Test focus, icons, borders, disabled states, grayscale, color vision, reduced motion and actual screens.
 
-## Accessibility
-- Target WCAG 2.2 AA: 4.5:1 normal text and 3:1 large text.
-- Never use color as the only indicator for health, team, warning, success, failure or selection.
-- Measure and record contrast for each approved text/surface pair.
-- Test grayscale, common color-vision conditions, low brightness and bright outdoor use.
-- Support text scaling, localization expansion, Arabic RTL and reduced motion.
-
-## Surface map
-| Surface | Required treatment | Acceptance gate |
+## Product surface map
+| Surface | Required treatment | Acceptance |
 |---|---|---|
-| App icon | Symbol-first, no microcopy, safe-zone tested | Platform export check |
-| Launch/loading | Minimal and non-blocking | Real device startup |
+| App icon | Product symbol, mask-safe and appearance-aware | Native catalog validated |
+| Launch/loading | Minimal, branded, non-blocking | Real device startup |
 | Main menu | Product identity and clear primary action | Usability review |
-| In-game HUD | Information-first, low obstruction | Gameplay readability |
-| Settings | Familiar controls and clear states | Accessibility review |
-| Store listing | Accurate screenshots and claims | Product-owner approval |
-| Social/web | Consistent mark, palette and voice | Brand approval |
+| Decision UI | Cost, gain and consequence hierarchy | Narrative/playtest review |
+| Inventory/status | Resource/state semantics | Domain and accessibility review |
+| Settings | Familiar controls and explicit states | Accessibility review |
+| Store listing | Real captures and accurate claims | Product-owner approval |
+| Web/social | Correct product mark and studio endorsement | Brand review |
 
 ## Asset pipeline
-- Preserve exact original files in docs/brand/source/.
-- Store editable masters in docs/brand/masters/.
-- Store platform derivatives under docs/brand/exports/{android,ios,unity,web,social}/.
-- Each export records source master, dimensions, format, color space, alpha, intended use, license, approval and SHA-256.
-- Do not commit generated Unity Library/Temp output or redundant variants that can be generated deterministically.
+- Keep original ZIP immutable at `docs/brand/source/QARAR_Full_Brand_Kit.zip` once binary upload is available.
+- Editable masters: `docs/brand/masters/`.
+- Derivatives: `docs/brand/exports/{android,ios,unity,web,social}/`.
+- Record source, dimensions, format, color space, alpha, intended use, license, approval and SHA-256.
+- Source PNGs are opaque RGB, not transparent.
+
+## Platform restrictions
+- Android adaptive icons need separate foreground/background and optional monochrome layers.
+- Apple icons use unmasked square source artwork and appearance variants; supplied rounded, flattened PNGs are not layered masters.
+- Unity import type, max size, compression, mipmaps and platform overrides must be set per actual usage.
+- Do not label auto-traced raster art as an original vector master.
 
 ## Approval boundary
-This document does not establish trademark ownership, exclusive rights, final color approval, store acceptance or production readiness. Do not replace product icons, splash screens, UI or store art until original assets, rights evidence, export checks and written approvals exist.
+This specification and Figma concept do not establish trademark clearance, final production UI, store acceptance or runtime readiness. Replace runtime assets only after source transfer, rights review, native export validation, device QA and reviewed PR.
