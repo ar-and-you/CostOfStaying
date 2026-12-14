@@ -38,7 +38,7 @@ The source PDF specifies no typeface. Noto Sans (Latin) and Noto Sans Arabic are
 - [x] Archive SHA-256 verified in current execution workspace.
 - [x] All 14 source files passed local size/hash/dimension checks.
 - [x] Editable Figma foundations and six product screen concepts created.
-- [x] 11 selected text/background pairs passed 4.5:1 contrast.
+- [x] 14 selected text/background pairs passed 4.5:1 contrast.
 - [ ] Original source ZIP committed unchanged to this repository.
 - [ ] Original source marks imported into Figma.
 - [ ] Editable vector masters / native icon layers obtained or produced with provenance.
