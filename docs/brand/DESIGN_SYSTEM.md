@@ -64,7 +64,7 @@ The source profile lists two amber values without assigning semantic roles. The 
 
 ## Platform restrictions
 - Android adaptive icons need separate foreground/background and optional monochrome layers.
-- Apple icons use unmasked square source artwork and appearance variants; supplied rounded, flattened PNGs are not layered masters.
+- Apple accepts bitmap PNGs or layered Icon Composer files; system masking and appearance variants apply. The supplied opaque, pre-rounded PNG is not a layered master. Prefer unmasked editable source layers and Icon Composer; test any bitmap fallback for double-masking and edge artifacts.
 - Unity import type, max size, compression, mipmaps and platform overrides must be set per actual usage.
 - Do not label auto-traced raster art as an original vector master.
 
