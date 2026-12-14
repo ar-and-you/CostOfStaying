@@ -19,6 +19,8 @@
 - Editable Figma foundation and screen concepts in [FIGMA_DESIGN_HANDOFF.md](FIGMA_DESIGN_HANDOFF.md).
 - Baseline contrast report in [CONTRAST_AUDIT.md](CONTRAST_AUDIT.md).
 - fixed-path ZIP verifier in `tools/brand/verify_brand_assets.py`.
+- Machine-readable DTCG 2025.10 token export (`TOKENS.json`) and CSS reference (`TOKENS.css`).
+- DTCG token verifier in `tools/brand/verify_brand_tokens.py`.
 - Contrast regression checker in `tools/brand/check_brand_contrast.py`.
 - CI workflow in `.github/workflows/brand-asset-verification.yml`.
 
