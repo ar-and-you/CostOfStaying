@@ -20,7 +20,7 @@
 
 ## External research applied
 - Android adaptive icons require separate foreground/background layers and may include monochromatic themed icon artwork.
-- Current Apple icon guidance uses unmasked square artwork and appearance variants. Flattened pre-rounded source PNGs are not complete layered icon masters.
+- Apple HIG supports non-layered bitmap PNGs and layered Icon Composer files. The system masks square icon edges and supports default/dark/clear/tinted appearances; layered artwork gives finer control. These supplied opaque, pre-rounded PNGs are not layered masters, so do not call them native-ready without a masking/edge test.
 - WCAG 2.2 AA normal text target is 4.5:1; selected palette pairs are measured by the local checker.
 - Noto Sans and Noto Sans Arabic are available under SIL OFL 1.1; preserve license notices when distributing font binaries.
 
