@@ -32,7 +32,7 @@
 | BR-03 | Use `#E39A1B` as primary working amber; retain `#D99A1F` alternate | Adopted for design pass | Deterministic while preserving both source values |
 | BR-04 | Product palette remains separate from studio palette | Adopted | Prevent brand drift |
 | BR-05 | Noto Sans + Noto Sans Arabic for first UI pass | Adopted candidate; runtime approval pending | Arabic/Latin coverage and OFL 1.1 |
-| BR-06 | 14 baseline text/background pairs pass 4.5:1 | Implemented and locally tested | Measurable accessibility |
+| BR-06 | 17 baseline text/background pairs pass 4.5:1 | Implemented and locally tested | Measurable accessibility |
 | BR-07 | Do not integrate flattened icons as native platform layers | Adopted | Android/iOS need platform-specific source layers |
 | BR-08 | No fabricated store captures or gameplay claims | Adopted | Accuracy and trust |
 
@@ -72,3 +72,9 @@ A visual and dominant-color inspection was performed on all 13 supplied PNG asse
 - CostOfStaying: dark logo artwork centers on `#171717`; the light app icon contains a dark plum field sampled around `#251A29`; gold and white remain the primary source colors. The warm secondary text token is a UI extension, not a source-profile color.
 - Pixel-sampled values are design references, not a claim that the PDF formally names those HEX values. Keep original assets immutable.
 - This palette alignment supersedes the first Figma exploration palette. Refresh the Figma color variables and screen boards before calling the visual handoff production-final.
+
+
+### Google Play store listing icon
+Google Play requires a full-square 512×512 px, 32-bit PNG in sRGB, at or below 1 MB. Google Play applies its own rounded mask and shadow; do not bake an additional outer mask or shadow into the store-listing export. Keep this deliverable separate from the Android adaptive launcher icon. The supplied 1600×1600 RGB icon artwork is flattened and includes a rounded white card/shadow treatment; retain it unchanged as source, then create and test a distinct full-bleed platform derivative from an approved editable master. Do not label a resized source PNG as a verified store asset without mask and small-size QA.
+
+Official reference: https://developer.android.com/distribute/google-play/resources/icon-design-specifications
