@@ -1,40 +1,48 @@
 # CostOfStaying — Brand Research and Decisions
 
-**Research snapshot:** 2026-12-14. This is a design decision record, not legal advice or trademark clearance.
+**Research snapshot:** 2026-12-14. Design research and technical guidance, not trademark clearance or legal advice.
 
 ## Primary references
-- Apple HIG — Branding: https://developer.apple.com/design/human-interface-guidelines/branding
 - Apple HIG — App icons: https://developer.apple.com/design/human-interface-guidelines/app-icons/
+- Android Developers — Adaptive icons: https://developer.android.com/develop/ui/compose/system/icon_design_adaptive
 - W3C WCAG 2.2: https://www.w3.org/TR/WCAG22/
-- Android adaptive icon guidance: https://developer.android.com/develop/ui/views/launch/icon_design_adaptive
-- Google Play store listing assets: https://support.google.com/googleplay/android-developer/answer/9866151
-- Unity asset import manual: https://docs.unity3d.com/Manual/ImportingAssets.html
+- Noto Arabic upstream project and SIL OFL 1.1: https://github.com/notofonts/arabic
+- Noto Sans metadata: https://github.com/google/fonts/tree/main/ofl/notosans
+- Unity Manual — Importing assets: https://docs.unity3d.com/Manual/ImportingAssets.html
+- Google Play — Store listing assets: https://support.google.com/googleplay/android-developer/answer/9866151
 
-## Findings applied
-- Branding should be recognizable but must not displace product content; apply brand color selectively and retain familiar platform patterns.
-- App icons need clear silhouettes across sizes and appearances; maintain vector masters where source files permit.
-- Contrast and non-color state cues are measurable acceptance requirements, not subjective sign-off.
-- Android/iOS icon packaging is platform-specific; one square PNG is not a complete release deliverable.
-- Unity import settings, compression and platform overrides affect memory, load time and quality.
+## Source-derived findings
+- QARAR is the umbrella studio; the products remain distinct.
+- CostOfStaying is a narrative survival game about decision cost, balance and tension; its source motif is a balance scale with coins.
+- Source palette: charcoal `#1A1A1A`, amber `#E39A1B` and `#D99A1F`, white and black.
+- Clear space equals the Q-mark height. Do not stretch, recolor, bevel or change the tagline.
+- Source app icons are opaque RGB images, not transparent.
+
+## External research applied
+- Android adaptive icons require separate foreground/background layers and may include monochromatic themed icon artwork.
+- Current Apple icon guidance uses unmasked square artwork and appearance variants. Flattened pre-rounded source PNGs are not complete layered icon masters.
+- WCAG 2.2 AA normal text target is 4.5:1; selected palette pairs are measured by the local checker.
+- Noto Sans and Noto Sans Arabic are available under SIL OFL 1.1; preserve license notices when distributing font binaries.
 
 ## Decisions
 | ID | Decision | Status | Rationale |
 |---|---|---|---|
-| BR-01 | QARAR is studio layer; product identities remain separate | Adopted from supplied kit | Independent recognition and distribution |
-| BR-02 | Preserve product motif: scale / coins | Source-derived | Avoid speculative redesign |
-| BR-03 | Dark-first canvas with restrained amber | Proposed | Validate against original artwork |
-| BR-04 | Product tokens stay separate from studio tokens | Adopted design rule | Prevent palette drift |
-| BR-05 | Require measured WCAG contrast and non-color cues | Adopted | Verifiable accessibility |
-| BR-06 | No integration until source bytes and rights evidence exist | Release gate | Manifest alone is insufficient |
-| BR-07 | Do not fabricate store screenshots/key art from logos | Adopted | Prevent misleading representation |
+| BR-01 | QARAR is studio layer; product mark stays independent | Adopted from source | Correct product separation |
+| BR-02 | Preserve balance / coins motif | Adopted from source | Avoid speculative logo redesign |
+| BR-03 | Use `#E39A1B` as primary working amber; retain `#D99A1F` alternate | Adopted for design pass | Deterministic while preserving both source values |
+| BR-04 | Product palette remains separate from studio palette | Adopted | Prevent brand drift |
+| BR-05 | Noto Sans + Noto Sans Arabic for first UI pass | Adopted candidate; runtime approval pending | Arabic/Latin coverage and OFL 1.1 |
+| BR-06 | 11 baseline text/background pairs pass 4.5:1 | Implemented and locally tested | Measurable accessibility |
+| BR-07 | Do not integrate flattened icons as native platform layers | Adopted | Android/iOS need platform-specific source layers |
+| BR-08 | No fabricated store captures or gameplay claims | Adopted | Accuracy and trust |
 
-## Open decisions and blockers
-- Confirm original PNG/PDF bytes and compare each checksum with the manifest.
-- Resolve or explicitly preserve the two amber values using primary source evidence.
-- Confirm commercial usage and trademark status for QARAR and both product marks.
-- Select font family and verify Arabic/Latin coverage and license.
-- Confirm target Android API, iOS and Xcode versions before generating platform catalogs.
-- Obtain actual gameplay screenshots/capture before store art production.
+## Open production gates
+- Commit original ZIP unchanged to `docs/brand/source/`.
+- Import source assets into Figma and replace wordmark placeholders.
+- Confirm commercial/trademark rights for QARAR and product marks.
+- Test font rendering in the target runtime and preserve OFL notices.
+- Obtain editable masters or create approved Android/iOS icon layers with provenance.
+- Complete product screen families and verify with real runtime captures.
 
 ## Change control
-Changes to product name, symbol, studio/product relationship, canonical palette or typography require a recorded decision and updated asset manifest. Use a dedicated branch and PR; no direct main edits, auto-merge or release from this design task.
+Changes to product name, symbol, studio/product relationship, canonical palette or type family require a recorded decision and updated Figma tokens/manifest. Use the existing brand PR chain; no direct main edits or auto-merge.
