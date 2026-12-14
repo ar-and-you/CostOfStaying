@@ -32,7 +32,7 @@
 | BR-03 | Use `#E39A1B` as primary working amber; retain `#D99A1F` alternate | Adopted for design pass | Deterministic while preserving both source values |
 | BR-04 | Product palette remains separate from studio palette | Adopted | Prevent brand drift |
 | BR-05 | Noto Sans + Noto Sans Arabic for first UI pass | Adopted candidate; runtime approval pending | Arabic/Latin coverage and OFL 1.1 |
-| BR-06 | 11 baseline text/background pairs pass 4.5:1 | Implemented and locally tested | Measurable accessibility |
+| BR-06 | 14 baseline text/background pairs pass 4.5:1 | Implemented and locally tested | Measurable accessibility |
 | BR-07 | Do not integrate flattened icons as native platform layers | Adopted | Android/iOS need platform-specific source layers |
 | BR-08 | No fabricated store captures or gameplay claims | Adopted | Accuracy and trust |
 
