@@ -16,12 +16,13 @@
 | QARAR amber A | `#E39A1B` | Source; primary working accent by listing order |
 | QARAR amber B | `#D99A1F` | Source; alternate retained, role not explicit |
 | QARAR white / black | `#FFFFFF` / `#000000` | Source profile |
-| Product canvas | `#171717` | Proposal |
-| Product secondary | `#B9A58A` | Proposal |
-| Product paper | `#F1EBDD` | Proposal |
-| Critical surface | `#8A4650` | Proposal |
+| Product canvas | `#171717` | Sampled from supplied dark logo artwork |
+| Product secondary surface | `#251A29` | Sampled from supplied light app icon |
+| Product secondary text | `#B9A58A` | UI proposal; verify in runtime |
+| Product paper | `#F1EBDD` | UI proposal; verify in runtime |
+| Critical surface | `#8A4650` | Semantic UI proposal; white text measured at 6.83:1 |
 
-The source profile lists two amber values without assigning semantic roles. The first is the primary working accent for this design pass; preserve both values.
+The source profile lists two amber values without assigning semantic roles. Use `#E39A1B` as the primary working accent and retain `#D99A1F` as the alternate. The near-black and plum values are sampled from the actual CostOfStaying logo/icon PNGs; they are not additional colors specified in the PDF.
 
 ## Typography
 - Initial pairing: Noto Sans (Latin) and Noto Sans Arabic (Arabic).
