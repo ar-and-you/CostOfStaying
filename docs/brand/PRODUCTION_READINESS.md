@@ -46,7 +46,7 @@ The source PDF specifies no typeface. Noto Sans (Latin) and Noto Sans Arabic are
 - [ ] Editable vector masters / native icon layers obtained or produced with provenance.
 - [ ] Typeface licensing notices and runtime Arabic/Latin rendering verified.
 - [ ] Complete component states and product screen families finished.
-- [ ] Android/iOS native exports validated.
+- [ ] Android adaptive foreground/background/monochrome layers, iOS AppIcon output and Google Play 512×512 PNG (32-bit sRGB, ≤1 MB) validated on target toolchains; see [RESEARCH_AND_DECISIONS.md](RESEARCH_AND_DECISIONS.md).
 - [ ] Unity runtime integration and device screenshots verified.
 - [ ] Store/marketing assets produced from actual product captures.
 - [ ] Design/engineering review and relevant CI checks pass.
