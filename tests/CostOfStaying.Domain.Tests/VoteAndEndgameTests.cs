@@ -44,6 +44,36 @@ namespace CostOfStaying.Domain.Tests
             Assert.That(match.Votes.Count, Is.EqualTo(3));
         }
 
+        [Test]
+        public void Vote_Does_Not_Open_At_Match_Start_With_Three_Alive()
+        {
+            var config = new MatchConfig
+            {
+                StartingVitality = 100,
+                BaseDecayPerSecond = 0.01,
+                CollapseDecayIncreasePerSecond = 0.01,
+                CollapseIntervalSeconds = 1000,
+                CollapseIntervalThreeAliveSeconds = 15,
+                DebuffDurationSeconds = 30,
+                DebuffDecayBonusPerSecond = 0.01,
+                TransferCooldownSeconds = 5,
+                VoteDurationSeconds = 20,
+                MatchTimeLimitSeconds = 1200,
+                PlayerCount = 3
+            };
+            var clock = new ManualClock(0);
+            var match = new Match(Guid.NewGuid(), config, clock);
+            for (int i = 0; i < 3; i++) match.AddPlayer(Guid.NewGuid());
+            match.Start();
+
+            clock.Advance(1);
+            match.Tick(1);
+
+            Assert.That(match.State, Is.EqualTo(MatchState.Running));
+            Assert.That(match.VoteHasBeenOpened, Is.False);
+            Assert.That(match.Votes, Is.Empty);
+        }
+
 
         [Test]
         public void Vote_Rejects_Player_No_Longer_Present_In_Match_Roster()
