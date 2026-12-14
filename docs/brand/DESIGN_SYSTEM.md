@@ -24,6 +24,10 @@
 
 The source profile lists two amber values without assigning semantic roles. Use `#E39A1B` as the primary working accent and retain `#D99A1F` as the alternate. The near-black and plum values are sampled from the actual CostOfStaying logo/icon PNGs; they are not additional colors specified in the PDF.
 
+## Machine-readable token exports
+- `TOKENS.json`: structured studio and product tokens with source/proposal provenance.
+- `TOKENS.css`: CSS custom properties for prototypes and web-facing handoff only; these are not wired into the game runtime.
+
 ## Typography
 - Initial pairing: Noto Sans (Latin) and Noto Sans Arabic (Arabic).
 - The source profile does not specify a font. These families are selected for the first UI pass based on upstream SIL OFL 1.1 licensing; retain notices if bundled.
