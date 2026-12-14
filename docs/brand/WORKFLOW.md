@@ -20,7 +20,7 @@ flowchart TD
 ## Workstreams
 1. Source: preserve the original archive, verify every file and retain provenance/license evidence.
 2. Identity: QARAR parent mark plus independent product marks; enforce clear space and no-distortion rules.
-3. Foundations: color, typography, spacing, radius, iconography, grid, motion and accessibility tokens.
+3. Foundations: color, typography, spacing, radius, iconography, grid, motion and accessibility tokens; publish DTCG JSON/CSS and validate them in CI.
 4. Components: button, input, card, navigation, dialog, toast, badge, loading, empty, error and focus states.
 5. Product design: menus, lobby, decision flows, inventory, status, results, settings and onboarding.
 6. Platform assets: Android adaptive foreground/background/monochrome; Apple unmasked layered icon variants; Unity import presets; web/social exports.
