@@ -16,6 +16,16 @@ import random
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PRESETS_PATH = pathlib.Path(__file__).with_name("presets.json")
 
+# Canonical outcome labels emitted by MatchSim. Sweeps report zero-count
+# categories too, so small samples do not hide plausible outcomes.
+MATCH_OUTCOMES = (
+    "CollectiveSurrender",
+    "MutualCollapse",
+    "LastSurvivor",
+    "Draw",
+    "TimeLimit",
+)
+
 # Keep this contract aligned with MatchConfig.CreateValidatedSnapshot().
 # tickHz is simulator-specific; hintCooldownSeconds defaults to the Domain value.
 _PRESET_FIELDS = {
