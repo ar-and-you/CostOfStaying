@@ -1,0 +1,14 @@
+{
+  "name": "collapse-and-death",
+  "description": "PROPOSED TEST VECTOR - accelerated base decay (test value only, not balance) drives all players to collapse, death, and the Spirit transition; the match ends in MutualCollapse.",
+  "seed": 0,
+  "preset": "default",
+  "steps": 600,
+  "stepSeconds": 0.1,
+  "configOverrides": {
+    "baseDecayPerSecond": 2.0,
+    "debuffDecayBonusPerSecond": 0.0,
+    "collapseDecayIncreasePerSecond": 0.0
+  },
+  "actions": []
+}

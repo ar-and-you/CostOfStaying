@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Any
 
 _TOP_LEVEL_FIELDS = {"outcome", "config", "players", "executedSteps", "elapsedSeconds"}
+_OPTIONAL_TOP_LEVEL_FIELDS = {"events"}
+_EVENT_FIELDS = {"kind", "atSeconds", "actor", "target", "detail"}
 _CONFIG_NUMERIC_FIELDS = {
     "startingVitality", "baseDecayPerSecond", "collapseDecayIncreasePerSecond",
     "collapseIntervalSeconds", "collapseIntervalThreeAliveSeconds",
@@ -33,7 +35,7 @@ def _validate_top_level(
     data: dict[str, Any], label: str, errors: list[str]
 ) -> tuple[Any, Any]:
     missing_top = _TOP_LEVEL_FIELDS - set(data)
-    extra_top = set(data) - _TOP_LEVEL_FIELDS
+    extra_top = set(data) - _TOP_LEVEL_FIELDS - _OPTIONAL_TOP_LEVEL_FIELDS
     if missing_top:
         errors.append(f"{label}: missing top-level fields: {', '.join(sorted(missing_top))}")
     if extra_top:
@@ -168,6 +170,32 @@ def _check_cross_field_invariants(
         )
 
 
+def _validate_events(events: Any, label: str, errors: list[str]) -> None:
+    if not isinstance(events, list):
+        errors.append(f"{label}: events must be an array")
+        return
+    for index, event in enumerate(events):
+        prefix = f"{label}: events[{index}]"
+        if not isinstance(event, dict):
+            errors.append(f"{prefix} must be an object")
+            continue
+        missing = _EVENT_FIELDS - set(event)
+        extra = set(event) - _EVENT_FIELDS
+        if missing:
+            errors.append(f"{prefix} missing fields: {', '.join(sorted(missing))}")
+        if extra:
+            errors.append(f"{prefix} has unexpected fields: {', '.join(sorted(extra))}")
+        if not isinstance(event.get("kind"), str) or not event["kind"].strip():
+            errors.append(f"{prefix}.kind must be a non-empty string")
+        at_seconds = event.get("atSeconds")
+        if not _is_finite_number(at_seconds) or at_seconds < 0:
+            errors.append(f"{prefix}.atSeconds must be a finite non-negative number")
+        for field in ("actor", "target", "detail"):
+            value = event.get(field)
+            if value is not None and not isinstance(value, str):
+                errors.append(f"{prefix}.{field} must be a string or null")
+
+
 def _validate_snapshot(
     data: Any, label: str, tol: float = 0.0
 ) -> tuple[list[str], dict[str, dict[str, Any]]]:
@@ -183,6 +211,8 @@ def _validate_snapshot(
     players = data.get("players")
     players_by_id = _validate_players(players, label, errors)
     _check_cross_field_invariants(config, players, executed, elapsed, label, errors, tol)
+    if data.get("events") is not None:
+        _validate_events(data["events"], label, errors)
     return errors, players_by_id
 
 
@@ -218,7 +248,50 @@ def compare_snapshots(py_data: Any, cs_data: Any, tol: float = 1e-6) -> list[str
             errors.append(f"{pid} betrayal mismatch: {pp.get('betrayal')!r} vs {cp.get('betrayal')!r}")
         if not math.isclose(float(pp["vitality"]), float(cp["vitality"]), abs_tol=tol, rel_tol=0.0):
             errors.append(f"{pid} vitality mismatch: {pp['vitality']} vs {cp['vitality']} (tol={tol})")
+    _compare_events(py_data.get("events"), cs_data.get("events"), tol, errors)
     return errors
+
+
+def _compare_events(
+    py_events: Any, cs_events: Any, tol: float, errors: list[str]
+) -> None:
+    if py_events is None and cs_events is None:
+        return
+    if py_events is None or cs_events is None:
+        errors.append("Events presence mismatch: one snapshot has 'events', the other does not")
+        return
+    if len(py_events) != len(cs_events):
+        errors.append(
+            f"Event count mismatch: python={len(py_events)} vs csharp={len(cs_events)}"
+        )
+        return
+    for index, (py_event, cs_event) in enumerate(zip(py_events, cs_events)):
+        if py_event["kind"] != cs_event["kind"]:
+            errors.append(
+                f"Event[{index}] kind mismatch: python={py_event['kind']!r} vs csharp={cs_event['kind']!r}"
+            )
+            return
+        if not math.isclose(
+            float(py_event["atSeconds"]), float(cs_event["atSeconds"]), abs_tol=tol, rel_tol=0.0
+        ):
+            errors.append(
+                f"Event[{index}] atSeconds mismatch: python={py_event['atSeconds']} vs "
+                f"csharp={cs_event['atSeconds']} (tol={tol})"
+            )
+            return
+        if py_event.get("actor") != cs_event.get("actor"):
+            errors.append(
+                f"Event[{index}] actor mismatch: python={py_event.get('actor')!r} vs "
+                f"csharp={cs_event.get('actor')!r}"
+            )
+            return
+        if py_event.get("target") != cs_event.get("target"):
+            errors.append(
+                f"Event[{index}] target mismatch: python={py_event.get('target')!r} vs "
+                f"csharp={cs_event.get('target')!r}"
+            )
+            return
+    return
 
 
 def _reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:

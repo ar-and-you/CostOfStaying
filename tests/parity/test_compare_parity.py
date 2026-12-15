@@ -110,6 +110,68 @@ class CompareParityTests(unittest.TestCase):
         py_data["elapsedSeconds"] = 24.0
         self.assertTrue(any("inconsistent with" in e for e in compare_snapshots(py_data, cs_data)))
 
+    def _event(self) -> dict:
+        return {"kind": "PlayerDied", "atSeconds": 25.0, "actor": "P1", "target": None, "detail": None}
+
+    def test_matching_events_pass_in_order(self) -> None:
+        py_data, cs_data = snapshot(), snapshot()
+        py_data["events"] = [self._event(), {"kind": "BetrayalIncreased", "atSeconds": 21.0, "actor": "P0", "target": None, "detail": "betrayal=1"}]
+        cs_data["events"] = [self._event(), {"kind": "BetrayalIncreased", "atSeconds": 21.0, "actor": "P0", "target": None, "detail": "other formatting"}]
+        self.assertEqual(compare_snapshots(py_data, cs_data), [])
+
+    def test_matching_events_within_tolerance_pass(self) -> None:
+        py_data, cs_data = snapshot(), snapshot()
+        py_data["events"] = [{"kind": "CollapseApplied", "atSeconds": 20.0, "actor": "P0", "target": None, "detail": None}]
+        cs_data["events"] = [{"kind": "CollapseApplied", "atSeconds": 20.0 + 5e-7, "actor": "P0", "target": None, "detail": None}]
+        self.assertEqual(compare_snapshots(py_data, cs_data), [])
+
+    def test_event_order_is_strict(self) -> None:
+        py_data, cs_data = snapshot(), snapshot()
+        py_data["events"] = [self._event(), {"kind": "BetrayalIncreased", "atSeconds": 21.0, "actor": "P0", "target": None, "detail": None}]
+        cs_data["events"] = [{"kind": "BetrayalIncreased", "atSeconds": 21.0, "actor": "P0", "target": None, "detail": None}, self._event()]
+        errors = compare_snapshots(py_data, cs_data)
+        self.assertTrue(any("Event[0] kind mismatch" in e for e in errors))
+
+    def test_event_actor_mismatch_is_reported(self) -> None:
+        py_data, cs_data = snapshot(), snapshot()
+        py_data["events"] = [self._event()]
+        cs_data["events"] = [{"kind": "PlayerDied", "atSeconds": 25.0, "actor": "P2", "target": None, "detail": None}]
+        errors = compare_snapshots(py_data, cs_data)
+        self.assertTrue(any("Event[0] actor mismatch" in e for e in errors))
+
+    def test_event_at_seconds_mismatch_is_reported(self) -> None:
+        py_data, cs_data = snapshot(), snapshot()
+        py_data["events"] = [self._event()]
+        cs_data["events"] = [{"kind": "PlayerDied", "atSeconds": 25.1, "actor": "P1", "target": None, "detail": None}]
+        errors = compare_snapshots(py_data, cs_data)
+        self.assertTrue(any("Event[0] atSeconds mismatch" in e for e in errors))
+
+    def test_event_count_mismatch_is_reported(self) -> None:
+        py_data, cs_data = snapshot(), snapshot()
+        py_data["events"] = [self._event()]
+        cs_data["events"] = [self._event(), self._event()]
+        errors = compare_snapshots(py_data, cs_data)
+        self.assertTrue(any("Event count mismatch" in e for e in errors))
+
+    def test_event_presence_mismatch_is_reported(self) -> None:
+        py_data, cs_data = snapshot(), snapshot()
+        py_data["events"] = [self._event()]
+        errors = compare_snapshots(py_data, cs_data)
+        self.assertTrue(any("Events presence mismatch" in e for e in errors))
+
+    def test_events_are_optional(self) -> None:
+        py_data, cs_data = snapshot(), snapshot()
+        self.assertEqual(compare_snapshots(py_data, cs_data), [])
+
+    def test_event_with_unknown_field_is_rejected(self) -> None:
+        py_data, cs_data = snapshot(), snapshot()
+        event = self._event()
+        event["extra"] = "x"
+        py_data["events"] = [event]
+        cs_data["events"] = [self._event()]
+        errors = compare_snapshots(py_data, cs_data)
+        self.assertTrue(any("unexpected fields" in e for e in errors))
+
 
 if __name__ == "__main__":
     unittest.main()

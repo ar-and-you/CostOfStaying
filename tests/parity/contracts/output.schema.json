@@ -52,6 +52,21 @@
           "vitality": {"type": "number", "minimum": 0}
         }
       }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "atSeconds", "actor", "target", "detail"],
+        "properties": {
+          "kind": {"type": "string", "minLength": 1},
+          "atSeconds": {"type": "number", "minimum": 0},
+          "actor": {"type": ["string", "null"]},
+          "target": {"type": ["string", "null"]},
+          "detail": {"type": ["string", "null"]}
+        }
+      }
     }
   }
 }

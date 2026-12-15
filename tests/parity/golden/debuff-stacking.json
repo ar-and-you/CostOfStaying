@@ -1,0 +1,100 @@
+{
+  "outcome": "None",
+  "executedSteps": 250,
+  "elapsedSeconds": 25.000000000000085,
+  "config": {
+    "startingVitality": 100,
+    "baseDecayPerSecond": 0.1,
+    "collapseDecayIncreasePerSecond": 0.02,
+    "collapseIntervalSeconds": 20,
+    "collapseIntervalThreeAliveSeconds": 15,
+    "debuffDurationSeconds": 30,
+    "debuffDecayBonusPerSecond": 0.03,
+    "transferCooldownSeconds": 5,
+    "maxActiveDebuffs": 3,
+    "transferRangeMeters": 2,
+    "voteDurationSeconds": 20,
+    "matchTimeLimitSeconds": 1200,
+    "playerCount": 4,
+    "hintCooldownSeconds": 15,
+    "stepSeconds": 0.1,
+    "maxSteps": 250
+  },
+  "players": [
+    {
+      "id": "P0",
+      "state": "Alive",
+      "betrayal": 1,
+      "vitality": 97.37
+    },
+    {
+      "id": "P1",
+      "state": "Alive",
+      "betrayal": 0,
+      "vitality": 97.25
+    },
+    {
+      "id": "P2",
+      "state": "Alive",
+      "betrayal": 0,
+      "vitality": 97.25
+    },
+    {
+      "id": "P3",
+      "state": "Alive",
+      "betrayal": 0,
+      "vitality": 97.13
+    }
+  ],
+  "events": [
+    {
+      "kind": "MatchStarted",
+      "atSeconds": 0,
+      "actor": null,
+      "target": null,
+      "detail": "players=4"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 20,
+      "actor": "P0",
+      "target": null,
+      "detail": "interval=20.0s decay=0.120"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 20,
+      "actor": "P1",
+      "target": null,
+      "detail": "interval=20.0s decay=0.120"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 20,
+      "actor": "P2",
+      "target": null,
+      "detail": "interval=20.0s decay=0.120"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 20,
+      "actor": "P3",
+      "target": null,
+      "detail": "interval=20.0s decay=0.120"
+    },
+    {
+      "kind": "DebuffTransferred",
+      "atSeconds": 21,
+      "actor": "P0",
+      "target": "P3",
+      "detail": "debuff=collapse-10000000000000000000000000000001-000000000001"
+    },
+    {
+      "kind": "BetrayalIncreased",
+      "atSeconds": 21,
+      "actor": "P0",
+      "target": null,
+      "detail": "betrayal=1"
+    }
+  ]
+}

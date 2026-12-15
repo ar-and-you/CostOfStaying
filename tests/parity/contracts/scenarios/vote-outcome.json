@@ -1,0 +1,17 @@
+{
+  "name": "vote-outcome",
+  "description": "PROPOSED TEST VECTOR - one player dies first (accelerated test decay, not balance), the unanimous-surrender vote opens at three alive, and voteAll casts Yes for every alive voter; the match ends in CollectiveSurrender. stepSeconds 0.5 with exactly-representable decay rates keeps every vitality crossing on a tick boundary so death times match across implementations.",
+  "seed": 0,
+  "preset": "default",
+  "steps": 120,
+  "stepSeconds": 0.5,
+  "configOverrides": {
+    "baseDecayPerSecond": 1.0,
+    "debuffDecayBonusPerSecond": 2.0,
+    "collapseDecayIncreasePerSecond": 0.0
+  },
+  "actions": [
+    {"type": "transfer", "atSeconds": 20.0, "source": "P0", "target": "P1", "distance": 1.0, "requestId": "parity-req-1"},
+    {"type": "voteAll", "atSeconds": 40.0, "choice": "Yes"}
+  ]
+}
