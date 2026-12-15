@@ -49,6 +49,12 @@ namespace CostOfStaying.Domain
         public IReadOnlyDictionary<Guid, VoteChoice> Votes => _votesView;
         public bool VoteHasBeenOpened { get; private set; }
 
+        // RULE-03 guard: the vote opens when the alive count reaches three,
+        // which requires at least one Alive->Spirit transition. A match that
+        // starts with three alive players never "reaches" three and must not
+        // open the surrender vote at t=0.
+        private int _spiritTransitionCount;
+
         // --- Time limit reference ---
         public double? StartedAtSeconds { get; private set; }
 
@@ -296,7 +302,7 @@ namespace CostOfStaying.Domain
                     return;
             }
 
-            if (State == MatchState.Running && !VoteHasBeenOpened && AliveCount() == 3)
+            if (State == MatchState.Running && !VoteHasBeenOpened && _spiritTransitionCount > 0 && AliveCount() == 3)
                 OpenVote(now);
 
             EvaluateEndConditions(now);
@@ -369,6 +375,7 @@ namespace CostOfStaying.Domain
             player.State = PlayerState.Spirit;
             // Spirit starts with zero vitality, no further decay
             player.Vitality = 0;
+            _spiritTransitionCount++;
             Emit(DomainEventKind.PlayerDied, player.Id, null, "Alive->Spirit");
         }
 
