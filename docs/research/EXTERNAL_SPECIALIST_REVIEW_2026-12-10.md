@@ -1,52 +1,103 @@
-# مراجعة المتخصصين الخارجيين — 2026-12-10
+# مراجعة المصادر المتخصصة — خيارات Host والنقل وUnity وADR
 
-الحالة: **PROPOSED** — مرجع بحثي للقرارات المفتوحة D2/D5b/D6، لا يعتمد خياراً تقنياً ولا يمنح تنفيذاً. القرار النهائي يبقى ببوابة المالك وفق [سجل القرارات المفتوحة](../governance/OPEN_DECISION_REGISTER.md).
+**الحالة:** بحث استشاري **PROPOSED**، وليس مراجعة بشرية مستقلة أو اعتماد ADR أو قرار شراء/ترخيص. لا يوجد في هذه الجولة تواصل مباشر مثبت مع مهندس خارجي أو خبير قانوني/أمني.
 
-## النطاق
+**النطاق:** دعم قرارات D2/D5b/D6 ومرحلة Unity اللاحقة. الهدف تحديد ما تثبته المصادر وما لا تثبته، ثم تحديد التجارب المطلوبة قبل الاختيار.
 
-ثلاثة أسئلة تحتاج مراجعة بشرية/متخصصة حسب ROADMAP: اختيار طبقة النقل لعميل Unity، ممارسات الخادم الموثوق (dedicated server authority)، وصياغة/تشغيل سجلات القرارات المعمارية (ADR). البحث أُجري عبر مصادر عامة متخصصة؛ التفاصيل أدناه كما نُشرت لدى مصادرها.
+## 1. سلطة الخادم
 
-## 1. الخادم الموثوق وسلطة المحاكاة
+### ما تثبته المصادر
 
-- **Unity Discussions — dedicated server authority thread**: توافق عام على أن العميل لا يملك أبداً حالة المباراة الحاسمة؛ الخادم يعيد إنتاج المدخلات ويصدّر النتائج، والتنبؤ المحلي للعميل مع مصالحة هو تحسين تجربة لا مصدر حقيقة.
-- **Unity Netcode client-server documentation**: نموذج server-authoritative هو الافتراضي الموصى به في Netcode for GameObjects؛ الكائنات الشبكية مملوكة للخادم والعميل يطلب التغيير عبر RPC/ServerRPC.
-- **MY.GAMES — multiplayer network topology article**: تصنيف عملي لـclient-server مقابل P2P مع relay؛ يوصي بـauthoritative server لأي لعبة تنافسية مع خوادم مخصصة لكل مباراة عند أحجام اللاعبين المتوسطة.
-- **kokil.com.np — networking basics**: ملخص تعليمي: always-on authoritative server، client-side prediction، server reconciliation، lag compensation؛ مناسب كقائمة تحقق مفاهيمية.
-- **الربط بمشروعنا**: هذا يطابق ما هو منفذ فعلاً في `TrustedMatchRuntime` (حلقة لاعب واحدة، أوامر عبر صندوق بريد، رفض كل تعديل مباشر من العميل) — لا فجوة معمارية هنا، بل تأكيد خارجي للاتجاه الحالي.
+- توثيق Unity Netcode for GameObjects 2.5/2.6 يشرح نموذج client-server حيث تكون للخادم السلطة النهائية على حالة اللعبة، ويشرح أيضاً نماذج authority أخرى مثل distributed authority. لذلك لا يصح وصف كل إعدادات NGO بأنها server-authoritative تلقائياً؛ يجب اختيار topology/model صراحةً.
+- وثائق Unity Multiplayer تفرق بين Netcode for Entities (server-authoritative مع client prediction وموجه لـDOTS) وNetcode for GameObjects (إطار أعلى مستوى لإرسال GameObjects وبيانات العالم).
+- توثيق FishNet يصف بنية client-server، ويدعم dedicated server وlisten server، مع طبقة Transport قابلة للتبديل.
 
-## 2. طبقة النقل لعميل Unity
+### دلالة ذلك للمشروع
 
-- **LiteNetLib (GitHub + الموقع)**: مكتبة RUDP موثوقة، تدعم `netstandard2.0` (وأيضاً 2.1)، Android/iOS، خفيفة وبلا تبعيات؛ الخيار المفضل في المنتديات للتحكم الدقيق والحزم الصغيرة على الموبايل.
-- **HackerNoon — LiteNetLib RUDP overview**: يبرز الموثوقية الاختيارية لكل قناة، وضغط الحزم، وسهولة النقل بين .NET وUnity — يناسب الحاجة الحالية: مشاركة كود `netstandard2.1` مع عميل Unity.
-- **randomPoison — sharing code between Unity and .NET (netstandard2.0/2.1)**: ممارسة معتمدة من مهندسي ألعاب: توجيه مشروع C# إلى `netstandard2.1` ليُستهلك من Unity مباشرة؛ ينطبق حرفياً على `CostOfStaying.Domain` و`CostOfStaying.Core`.
-- **multiplayernetworking.com — curated library list**: قائمة منسّقة للبدائل (LiteNetLib، FishNet، NGO، Mirror، Photon…) مع ملاحظات الاستخدام؛ تصلح كخريطة مقارنة عند القياس.
-- **مقابل NGO/FishNet (ADR-105 المؤجل)**: NGO يعطي تكاملاً أعمق مع Unity لكن يقيّد بنمط كائنات شبكية؛ LiteNetLib يعطي تحكماً خاماً يطابق تصميمنا (transport adapter محايد + ingress صريح). التوصية الاستشارية: قياس LiteNetLib كـ`ITransportAdapter` أولاً لأنه لا يفرض نموذجاً شبكياً على Domain، مع إبقاء NGO/FishNet ضمن المقارنة عند تفعيل Unity Editor.
-- **الدلالة للقرارات المفتوحة**: يغطي D5b/D6 (قياس النقل) وD2 (عقد Domain/Core قابل للاستهلاك من Unity عبر netstandard2.1 — مدعوم بمصدر randomPoison).
+الاتجاه الصحيح هو إبقاء Domain.Match هو مصدر الحقيقة، وألا يمنح العميل سلطة تعديل حالة المباراة. لكن وجود `TrustedMatchRuntime` لا يعني أن المصادقة أو مزود النقل أو خادم الإنتاج مكتمل؛ هذه حدود منفصلة يجب إثباتها بالاختبارات والتكامل. لا نستنتج من وثائق إطار شبكي أن تكامل المشروع نفسه آمن أو مكتمل.
 
-## 3. سجل القرارات المعمارية (MADR)
+## 2. مقارنة خيارات النقل والشبكات
 
-- **adr.github.io / MADR 4.0.0 (adr/madr GitHub)**: MADR هو الصيغة الأكثر استخداماً؛ تركيز على «الخيارات التي تم النظر فيها» وروابط القرارات ببعضها بدل سرد إجرائي.
-- **hidekazu-konishi — ADR lifecycle article**: يحتفظ بحالات دورة حياة صريحة (proposed → accepted → superseded/deprecated) مع ربط القرار بـpull requests وcommits.
-- **openpracticelibrary — Architecture Decision Records**: يوصي بإبقاء ADR غير قابل للتعديل بعد القبول، والتعديل عبر قرار جديد يحيل إلى سابقه.
-- **الربط بمشروعنا**: صيغة ADR الحالية (قالب + فهرس + حالات ACCEPTED/PROPOSED + ربط PR/SHA) متوافقة مع MADR 4.0.0 وجدول الحالات أعلاه. الفجوة الوحيدة الملاحظة: إعادة تسمية ADR-105→107 في PR #123 تُظهر الحاجة إلى «سجل استبدال» صريح في فهرس ADR عندما يُعاد ترقيم أو استبدال سجل — مقترح صغير غير ملزم.
+| الخيار | ما يقدمه المصدر الرسمي | ما لا يحسمه المصدر | اختبار المشروع المطلوب |
+|---|---|---|---|
+| Unity Netcode for GameObjects | إطار Unity عالي المستوى لمزامنة GameObjects؛ يدعم client-server وdistributed authority | ملاءمته لعقود الرسائل الحالية، عبء الاعتماد على Unity، أداء السيناريو الخاص بنا | prototype لرسائل الأوامر/النتائج، dedicated server، reconnect، IL2CPP، latency وbandwidth |
+| FishNet | إطار Unity متعدد الاستخدامات؛ dedicated/listen server وTransport abstraction | دعم/تكلفة الصيانة على المدى الطويل، توافق كل المنصات والإصدارات، تكامل Domain الحالي | نفس سيناريو NGO مع قياس وقت التطوير، التوافق، التحديثات، النقل، وعمليات الخادم |
+| LiteNetLib 2 | مكتبة UDP موثوقة منخفضة المستوى؛ README الحالي يذكر .NET Standard 2.1 وUnity 2021.2+ وميزات reliability channels وNAT hole punching | ليست طبقة لعبة جاهزة؛ لا توفر وحدها بروتوكول التطبيق أو المصادقة أو إدارة الجلسات أو snapshots أو سياسات اللعب | adapter صغير خلف `ITransportAdapter`، ثم قياس loss/reorder/jitter/reconnect/MTU/CPU/allocations؛ اختبار مصادر المكتبة على منصات Unity المستهدفة |
 
-## المصادر
+**لا توجد توصية نهائية لأي خيار.** لا تكفي خفة المكتبة أو شعبية إطار أو توافق Target Framework لاتخاذ القرار. يبقى LiteNetLib خياراً منخفض المستوى للتجربة، وNGO/FishNet خيارين أعلى مستوى للمقارنة، لا ترتيباً للفائزين.
 
-- https://discussions.unity.com/t/dedicated-server-and-authority-over-the-game/742096
-- https://docs.unity3d.com/Packages/com.unity.netcode.gameobjects@latest — وثائق client-server
-- https://my-games.com — مقالات هندسية عن topologies
-- https://randompoison.github.io/sharing-with-unity/ — netstandard2.0/2.1 مع Unity
-- https://github.com/RevenantX/LiteNetLib
-- https://hackernoon.com — LiteNetLib reliable UDP overview
-- https://multiplayernetworking.com — قائمة مكتبات الشبكات
-- https://kokil.com.np — networking basics
-- https://github.com/adr/madr — MADR 4.0.0
-- https://adr.github.io/madr/
-- https://hidekazu-konishi.com — ADR lifecycle
-- https://openpracticelibrary.com/practice/architecture-decision-records/
+## 3. توافق .NET Standard 2.1 مع Unity
 
-## حدود هذا البحث
+- توثيق Unity 6 يذكر .NET Standard 2.1 كـAPI Compatibility Level افتراضي، ويذكر أن مكتبات .NET Standard يمكن استخدامها ضمن هذا المستوى.
+- التوثيق نفسه يوضح أن مكتبات .NET Core لا تُدعم كـmanaged plugins على مستوى API compatibility، وأن التوافق يختلف باختلاف profile والمنصة.
+- توثيق Unity يحذر من أن IL2CPP/AOT لا يدعم بعض أنماط توليد الكود الديناميكي، وأن مكتبات الطرف الثالث تحتاج اختباراً عبر تكوينات Unity والمنصات المستهدفة.
 
-- كل النتائج «PROPOSED FOR OWNER GATE»: لا يخوّل اختيار مكتبة نقل أو تغيير عقد Domain/Core.
-- التواريخ والإصدارات الخاصة بالمكتبات تتحقق لحظة القياس (مهمة D5b) وليس من هذا الملف.
-- مصادر المنتديات (Unity Discussions) آراء مهندسين وليست توثيقاً رسمياً؛ أُستخدمت فقط لتأكيد الاتجاه العام.
+**النتيجة:** استهداف Domain/Core لـ`netstandard2.1` أساس توافق معقول، لكنه ليس إثباتاً أن كل الاعتماديات أو APIs أو serialization أو reflection تعمل على Android/iOS/IL2CPP/WebGL. لا يوجد Unity codebase في خط الأساس الحالي، لذلك لا يجوز ادعاء توافق Unity قبل بناء مصفوفة CI فعلية.
+
+## 4. ADR / MADR
+
+- MADR يقدم قوالب Markdown بمستويات تفصيل مختلفة، ويشجع توثيق المشكلة والخيارات والنتيجة وروابط القرارات ذات الصلة.
+- الممارسة المناسبة هنا: كل قرار حاسم له سجل مستقل يوضح Context، Options، Decision، Consequences، Status، Evidence، وقرار الاستبدال عند الحاجة.
+- لا تعدّل قراراً ACCEPTED بصمت؛ أنشئ قراراً لاحقاً يصرح بأنه supersedes السابق، مع تحديث الفهرس وروابط التنفيذ.
+
+## 5. مراجعة المجتمع والمنتديات
+
+مصادر المجتمع مفيدة لاكتشاف حالات فشل وتجارب تشغيل، لكنها لا تمثل معياراً أو ضماناً:
+
+- Unity Discussions: نقاش حول dedicated server والسلطة؛ يُستخدم لاستخراج أسئلة للمراجعة وليس لإثبات إجماع أو أفضلية تقنية.
+- GameDev Stack Exchange: نقاشات عن tick processing وserver-authoritative prediction؛ تصلح لاقتراح سيناريوهات قياس، ولا تحسم بنية مشروع مختلف.
+- نقاشات مطوري .NET حول Channels/actor queues: آراء متباينة؛ المعيار القابل للتحقق هو single-consumer ordering وbounded capacity وbackpressure وسلوك الفشل، لا اختيار نوع Queue بعينه.
+
+لا تُنقل أرقام أداء أو ادعاءات «أفضل ممارسة» من نقاش مجتمعي دون إعادة إنتاج القياس في بيئة المشروع.
+
+## 6. خطة المقارنة القابلة للتكرار
+
+1. تثبيت نسخة Unity Editor وUnity packages وإصدارات المكتبات والـlicense لكل مرشح.
+2. بناء سيناريو واحد مشترك: نفس عدد اللاعبين، معدل الأوامر، حجم الرسائل، مدة الجلسة، وخادم Linux dedicated.
+3. تشغيل loss/jitter/reorder/burst/reconnect مع seed ثابت وإعادة التشغيل.
+4. قياس p50/p95/p99 latency، throughput، bytes/sec، CPU، allocations/GC، memory، queue depth، rejected commands، disconnect/recovery time.
+5. اختبار Android/iOS/IL2CPP أو المنصات التي يعتمدها المنتج فعلياً؛ لا تُسجل منصة غير مختبرة على أنها مدعومة.
+6. فحص الترخيص، وتواتر الإصدارات، وقابلية الصيانة، ووجود ثغرات/سياسة إفصاح، ومسار الترقية.
+7. توثيق النتائج في ADR، ومراجعتها مع مهندس Unity/networking مستقل قبل الاعتماد.
+
+## 7. ما يحتاج مراجعة بشرية فعلية
+
+- مهندس Unity networking لمراجعة topology، serialization، transport integration، IL2CPP والمنصات.
+- مهندس backend/game server لمراجعة single-writer، matchmaking، reconnect، persistence، والـcapacity.
+- مختص أمن لمراجعة auth/session binding، abuse/rate-limit، threat model، secrets، والـincident response.
+- مصمم ألعاب/مختبر لعب لمراجعة قواعد اللعب والتوازن ونتائج playtests.
+- مختص خصوصية/قانون عند جمع بيانات أشخاص أو تشغيل جلسات بشرية.
+
+لم يتم التواصل مع هؤلاء المختصين في هذه الجولة. يجب تسجيل الاسم/الجهة، النطاق، تاريخ المراجعة، الملاحظات، وتعارض المصالح إن وجدت قبل وصف المراجعة بأنها مستقلة.
+
+## المصادر الأولية
+
+### Unity
+
+- .NET profile support / Unity 6: https://docs.unity.cn/6000.0/Documentation/Manual/dotnet-profile-support.html
+- Unity .NET API compatibility levels: https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/overview-of-dot-net-in-unity/dotnet-profile-support
+- Unity .NET system libraries and AOT notes: https://docs.unity.cn/6000.0/Documentation/Manual/dotnetSystemLibraries.html
+- Unity netcode packages overview: https://docs.unity.com/multiplayer/netcode/netcode
+- NGO authority models: https://docs.unity.cn/Packages/com.unity.netcode.gameobjects%402.5/manual/terms-concepts/authority.html
+- NGO network topologies: https://docs.unity.cn/Packages/com.unity.netcode.gameobjects%402.6/manual/terms-concepts/network-topologies.html
+- Dedicated Server build: https://docs.unity.cn/6000.3/Documentation/Manual/dedicated-server-build.html
+
+### الشبكات
+
+- LiteNetLib official repository and current README: https://github.com/RevenantX/LiteNetLib
+- FishNet official documentation: https://fish-networking.gitbook.io/docs
+- FishNet networking models: https://github.com/FirstGearGames/FishNet-Documentation/blob/main/guides/high-level-overview/networking-models.md
+
+### هندسة البرمجيات والأمن
+
+- .NET Channels and backpressure: https://learn.microsoft.com/en-us/dotnet/core/extensions/channels
+- Microsoft DDD tactical design: https://learn.microsoft.com/en-us/azure/architecture/microservices/model/tactical-ddd
+- MADR: https://adr.github.io/madr/
+- OWASP SAMM: https://owaspsamm.org/model/
+
+## حدود الاستنتاج
+
+- لا يُعتمد transport أو إطار Unity من هذا البحث وحده.
+- لا يُثبت توافق Unity من `netstandard2.1` وحده.
+- لا يُثبت نجاح اختبارات Host أن authentication provider أو production networking أو persistence موجودة.
+- لا يُعد البحث المكتبي أو الذكاء الاصطناعي بديلاً عن توقيع مختص مستقل.
