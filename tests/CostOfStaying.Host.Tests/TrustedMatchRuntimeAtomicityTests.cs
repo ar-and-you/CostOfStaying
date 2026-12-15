@@ -394,7 +394,8 @@ public sealed class TrustedMatchRuntimeAtomicityTests
             clock,
             membership,
             mappings,
-            mailboxCapacity);
+            mailboxCapacity,
+            2.0);
     }
 
     private sealed record MatchSnapshot(
