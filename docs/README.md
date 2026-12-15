@@ -100,6 +100,7 @@
 - [تدفق دخول الأوامر من النقل إلى التنفيذ — 2026-12-10](diagrams/COMMAND_INGRESS_FLOW.md) — بوابات CommandIngressResult بالترتيب الفعلي وحتى حلقة TrustedMatchRuntime.
 - [خريطة workflows وبوابات CI — 2026-12-10](diagrams/CI_WORKFLOW_MAP.md) — الـ14 workflow وأدوارها وسير PR إلى main.
 - [مراجعة المتخصصين الخارجيين — 2026-12-10 (PROPOSED)](research/EXTERNAL_SPECIALIST_REVIEW_2026-12-10.md) — بحث موجّه للقرارات D2/D5b/D6؛ مرجع فقط ولا يخوّل قراراً.
+- [ملحق مراجعة المتخصصين لقرار ADR-107 — 2026-12-15 (PROPOSED)](research/EXTERNAL_SPECIALIST_REVIEW_ADR107_ADDENDUM_2026-12-15.md) — تحديث NGO 3.x/UGS وترخيص FishNet Pro؛ مرجع فقط ولا يخوّل قراراً.
 - [نقل تقارير الجذر التاريخية إلى الأرشيف — 2026-12-10 (EXECUTED)](operations/ROOT_REPORTS_ARCHIVE_MOVE_2026-12-10.md) — تنفيذ تفريج §7.9: 12 ملفاً من الجذر إلى docs/archive/ مع تحقق الروابط.
 
 ## الهوية البصرية والعلامة
