@@ -22,6 +22,7 @@ EXPECTED_WORKFLOWS = {
     "playtest-prototype.yml",
     "opencode-review.yml",
     "server-runtime-ci.yml",
+    "brand-asset-verification.yml",
 }
 SHA_PIN = re.compile(r"^[^@\s]+@([0-9a-f]{40})$")
 ACTION_FREE_WORKFLOWS = {"branch-policy.yml"}

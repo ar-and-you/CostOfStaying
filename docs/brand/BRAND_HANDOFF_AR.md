@@ -70,3 +70,37 @@ CostOfStaying لعبة بقاء نفسي جماعية. حالة المستودع
 | Android/iOS integration | NOT RUN | no platform build evidence |
 | Store artwork | NOT STARTED | product presentation pending |
 | Final brand approval | NOT APPROVED | owner/designer review pending |
+
+## 11. تدقيق المصدر والتحديث التقني — 2026-12-14
+
+### نتيجة فحص الحزمة الأصلية
+- تم فحص ملف ZIP المرفق محلياً: الحجم 7,603,696 بايت، وبصمة SHA-256: `d0d8c2ede88bb3d604f153b82aba5084aa534a54acae69553a602645c5f6aa4f`.
+- اجتاز الأرشيف فحص CRC، ويحتوي 14 ملفاً دون أسماء مكررة: 13 صورة PNG وملف PDF من 8 صفحات.
+- صور PNG الثلاث عشرة بصيغة RGB وعمق 8-bit، وجميعها معتمة بلا قناة Alpha. هذه نتيجة فحص فني، وليست دليلاً على وجود ملفات SVG أو ملفات تصميم أصلية قابلة للتحرير.
+- لوحة QARAR الأصلية: `#1A1A1A`، والذهبيان `#E39A1B` و`#D99A1F`، والأبيض والأسود. ملف PDF لا يحدد أيّاً من اللونين الذهبيين بوصفه الأساسي؛ لذلك يُستخدم الأول كقرار تنظيمي مؤقت ويُحفظ الثاني.
+
+### CostOfStaying
+- لوحة الألوان الفرعية المستخرجة من صور المنتج: أسود قريب من `#171717`، وبنفسجي داكن في الأيقونة الفاتحة قريب من `#251A29`، مع ذهبي الهوية الأصلي `#E39A1B`/ `#D99A1F` وأبيض/فضي.
+- اللون الدافئ `#B9A58A` لون مساعد مقترح لواجهات السرد، وليس لوناً مسجلاً في ملف الهوية.
+
+### مواصفات الأيقونات الحالية
+- Android Adaptive Icon: طبقتان منفصلتان foreground/background، بمقاس 108×108 dp؛ منطقة المحتوى الآمنة المركزية 66×66 dp، مع 18 dp على كل جانب مخصصة للقناع والحركة. جهّز طبقة monochrome لدعم الأيقونات الملوّنة حسب سمة المستخدم. لا تستخدم قناعاً مستديراً مضمناً في الطبقات.
+- Apple: إرشادات Apple الحالية تقبل PNG مسطحة أو ملف Icon Composer متعدد الطبقات، لكنها تفضّل Icon Composer للتحكم في Liquid Glass والمظاهر المختلفة. المقاس الأساسي للمنصات iOS/iPadOS/macOS هو 1024×1024 مع ترك النظام يطبق القناع. يمكن تجربة PNG الحالية كخيار احتياطي، لكن يجب اختبار التقسيم التلقائي والحواف واحتمال ظهور قناع مزدوج.
+- يتطلب Icon Composer حالياً macOS 26.4 أو أحدث؛ لا يمكن اعتماد إخراج Apple النهائي من معاينة هاتف فقط.
+
+### نتائج الوصول والتصميم
+- اجتازت 17 من 17 زوجاً من أزواج التباين المحددة اختبار 4.5:1 للنص العادي؛ هذا لا يغني عن اختبار كل شاشة وحالة ومكوّن فعلياً.
+- ملف Figma قابل للتحرير ويحتوي أساس الهوية ومفاهيم الشاشات، لكن يجب تحديث متغيرات الألوان واللوحات لتتوافق مع ألوان PNG الفعلية قبل اعتباره تسليمًا إنتاجياً. الشعارات الأصلية لم تُستورد إلى Figma بعد.
+- ملف ZIP الأصلي لم يُرفع بعد إلى GitHub؛ بوابة رفعه دون تعديل إلى `docs/brand/source/QARAR_Full_Brand_Kit.zip` ما زالت مفتوحة في كلا المستودعين.
+
+### مراجع رسمية محدثة
+- Apple App Icons: https://developer.apple.com/design/human-interface-guidelines/app-icons/
+- Apple Icon Composer: https://developer.apple.com/icon-composer/
+- Android Adaptive Icons: https://developer.android.com/develop/ui/compose/system/icon_design_adaptive
+- WCAG 2.2 Contrast: https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum
+
+
+### تصدير نظام التصميم للمطورين
+- مصدر الرموز القابل للمعالجة آلياً: `docs/brand/TOKENS.json` بصيغة DTCG 2025.10.
+- متغيرات CSS المرجعية: `docs/brand/TOKENS.css`، ولا تعني أنها مدمجة في واجهة اللعبة.
+- التحقق الآلي: `python tools/brand/verify_brand_tokens.py`، ثم اختبار التباين `python tools/brand/check_brand_contrast.py`.
