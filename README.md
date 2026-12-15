@@ -6,8 +6,12 @@
 
 - `src/CostOfStaying.Domain/`: منطق المجال المستقل عن Unity، ويستهدف `netstandard2.1`.
 - `src/CostOfStaying.Core/`: طبقة Core منفصلة حالياً، وتستهدف `netstandard2.1`.
+- `src/CostOfStaying.Server.Runtime/`: بلاطات Server Runtime (`MatchMailbox`، ingress limits، rate limiter، telemetry) وعقد `ITransportAdapter`؛ ليست مزود نقل فعلياً ولا خادماً شبكياً عاملين.
 - `tests/CostOfStaying.Domain.Tests/`: اختبارات NUnit تستهدف `.NET 10`.
 - `tests/CostOfStaying.Core.Tests/`: اختبارات NUnit تستهدف `.NET 10` وتستخدم SDK الجذري نفسه المحدد في `global.json`.
+- `tests/CostOfStaying.Host.Tests/` و`tests/CostOfStaying.Server.Runtime.Tests/`: اختبارات NUnit تستهدف `.NET 10` بخط CI مستقل.
+- `tests/parity/`: مقارن وسجل سيناريوهات مسودة parity بين C# Domain ومحاكي Python؛ الحالة موثقة في `tests/parity/README.md`.
+- `prototypes/`: نماذج تنفيذية (`UnityPrototype` و`Playtest` و`ParityRunner`)؛ وجودها لا يثبت تكامل Unity أو بناء Android.
 - `tools/balance_simulator/`: محاكي Python وملفات presets ومسح المعاملات.
 - `tools/playtest/`: مولد سجلات جلسات محاكاة آلية؛ لا ينتج جلسات لعب بشرية.
 - `test_parity.py` يختبر سلوك محاكي Python فقط؛ لا يشغّل C# ولا يثبت التكافؤ بين اللغتين.

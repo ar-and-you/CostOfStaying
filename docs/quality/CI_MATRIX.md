@@ -9,6 +9,7 @@
 - `server-runtime-ci.yml`: اختبارات Server Runtime على .NET 10.
 - `playtest-prototype.yml`: فحوص نموذج اختبار اللعب.
 - `opencode-review.yml`: مراجعة يدوية مشروطة بفرع مخصص؛ لا تعمل من `main`.
+- `branch-policy.yml`: فحص وجهة PR وتسمية فرع المصدر على Pull Requests؛ لا يعمل من `main`.
 
 ### `ci.yml` — Domain and Python CI
 
