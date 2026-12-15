@@ -1,15 +1,14 @@
 # ملكية الحالة والاستعادة — حدود Domain/Core
 
-**الحالة: INVENTORY / NO PERSISTENCE OR RECOVERY CONTRACT**  
-**الفرع:** security/core-trust-boundaries-phase0  
-**الغرض:** تحديد من يملك الحالة، وأين تعيش، وما الذي يمكن استعادته بعد انتهاء العملية، قبل اختيار قاعدة بيانات أو إضافة طبقة persistence.
+**الحالة: INVENTORY / NO PERSISTENCE OR RECOVERY CONTRACT (محدّث 2026-12-07)**  
+**الغرض:** تحديد ملكية الحالة الحالية والفجوات المتبقية في الاستعادة بعد دمج TrustedMatchRuntime وقرارات ADR-101/105/106، قبل اختيار قاعدة بيانات أو طبقة persistence.
 
 ## 1. النتيجة التنفيذية
 
 - `CostOfStaying.Domain` يملك gameplay aggregate للمباراة واللاعبين، لكنه يعمل داخل الذاكرة ولا يقدم عقداً عاماً لـsnapshot/restore أو repository أو serialization.
 - `CostOfStaying.Core` يملك primitives للجلسات والقبول والتسلسل والحسابات والسجل، لكنها أيضاً in-memory. `CoreComposition` يربط الموارد بنطاق MatchId ولا يحولها إلى durable storage.
-- لا يوجد حالياً adapter موثق يربط Domain بـCore، ولا host/network runtime أو persistence boundary يحدد transaction أو recovery behavior.
-- إسقاط العملية يعني فقدان حالة Domain/Core الموجودة في الذاكرة. لا يوجد في المصدر الحالي ضمان استعادة المباراة أو الجلسة أو replay state بعد restart.
+- يوجد الآن `IdentityMappingRegistry` مملوك لـHost و`TrustedMatchRuntime` أولي يملك Domain.Match ويستخدم bounded single-consumer mailbox لبعض مسارات التشغيل. هذا ليس persistence boundary أو transaction/recovery contract؛ ولا يوجد مزود نقل أو session authentication production.
+- إسقاط العملية يعني فقدان حالة Domain/Core/Host الموجودة في الذاكرة. لا يوجد ضمان استعادة المباراة أو الجلسة أو replay state بعد restart.
 - لا نوصي بإضافة EF Core/SQLite/Redis أو مزود backend في هذه المرحلة؛ اختيار التقنية قبل تعريف recovery, consistency, retention, privacy, and ownership requirements سيخلق عقداً غير معتمد.
 
 ## 2. خريطة ملكية الحالة
@@ -17,34 +16,35 @@
 | الحالة | المالك الحالي | نطاقها وعمرها | ما هو مثبت | ما لا يضمنه التنفيذ |
 |---|---|---|---|---|
 | Match lifecycle, Outcome, WinnerId, StartedAt, vote state | Domain `Match` | كائن Match داخل العملية | methods المجال تنفذ انتقالات الحالة | لا snapshot/restore ولا استعادة بعد restart |
-| Player vitality, lifecycle, debuffs, Spirit counters | Domain `Player` المملوك من Match المقصود | عمر كائن اللاعب/المباراة | scalar setters داخلية؛ مجموعات Debuffs/Echo للقراءة أو الاستعلام بعد D-03 (2026-12-07) | لا persistence ولا concurrency isolation؛ D-04 (سقوف الاحتفاظ) ما زال مفتوحاً |
+| Player vitality, lifecycle, debuffs, Spirit counters | Domain `Player` المملوك من Match المقصود | عمر كائن اللاعب/المباراة | scalar setters داخلية؛ مجموعات Debuffs read-only wrappers وEcho membership query-only بعد D-03/ADR-105 | لا persistence ولا concurrency isolation؛ D-04/F-003 للاحتفاظ ما زال مفتوحاً |
 | Domain Events | `Match.Events` | عمر Match في الذاكرة | ترتيب الإضافة داخل القائمة | ليست durable audit log؛ لا replay بعد restart ولا retention policy |
 | Transfer dedupe | `Match.ProcessedRequestIds` | عمر Match في الذاكرة | منع تكرار الطلبات الناجحة داخل المجموعة الحالية | لا idempotency عبر restart أو reconnect؛ لا نافذة احتفاظ معتمدة |
-| Echo dedupe | `Player.CollectedEchoIds` | عمر Player في الذاكرة | منع التكرار داخل المجموعة الحالية | لا استعادة أو retention policy |
+| Echo dedupe | مجموعة داخلية يملكها `Player`؛ الواجهة العامة `HasCollectedEcho`/`CollectedEchoCount` | عمر Player في الذاكرة | منع التكرار داخل المجموعة الحالية دون كشف المجموعة القابلة للتعديل بعد D-03 | لا استعادة أو retention policy |
 | Session registry and connection mappings | Core registries | عمر registry instance | capacities وعمليات detach/cleanup محلية | لا durable session store ولا reconnect recovery |
 | Command queue and sequence tracker | Core queue/tracker | عمر queue/session tracking | bounded queue and per-session sequence checks | لا durable queue أو sequence continuity بعد restart |
-| Match player registry / VitalityAccount / lifecycle | Core composition-scoped | composition واحدة لكل MatchId | MatchId isolation ورفض خلط الموارد بين المباريات | لا durable player state أو mapping إلى Domain PlayerId |
+| Match player registry / legacy VitalityAccount | Core composition-scoped | composition واحدة لكل MatchId | technical membership وMatchId isolation؛ IdentityMappingRegistry في Host يربط ActorId بـDomain PlayerId process-locally | لا durable player state أو mapping recovery بعد restart؛ PR #121 يزيل legacy account API/storage من membership/composition |
 | Betrayal ledger events/scores | Core `BetrayalLedger` | عمر ledger/composition | local event sequence and exact replay checks | لا persistence أو history retention؛ F-002 writer handler غير مكتمل |
 
 ## 3. حدود التنفيذ الفعلية
 
 ### Domain
-- `Match` يحتفظ بقوائم/مجموعات الحالة مباشرة، ويضيف DomainEvent إلى `Events` من خلال `Emit`.
-- `Player` يحتفظ بـDebuffs وCollectedEchoIds داخل الذاكرة.
+- `Match` يملك القوائم/المجموعات داخلياً ويضيف DomainEvent إلى `Events` من خلال `Emit`؛ الأسطح العامة read-only wrappers بعد PR #106/ADR-105.
+- `Player` يحتفظ بـDebuffs داخل الذاكرة؛ Echo membership exposed عبر query/count وليس مجموعة قابلة للتعديل.
 - `MatchConfig` يأخذ snapshot validated عند إنشاء Match، لكن ذلك لا يمثل snapshot لحالة المباراة.
 - لا توجد في مشروع Domain واجهة persistence أو serialization/restore ضمن الملفات التي تمت مراجعتها.
-- لا توجد آلية lock أو actor scheduler داخل Match؛ لا نستنتج thread-safety من وجود aggregate. يجب أن يحدد host single-writer/serialization قبل تعريضه للتزامن.
+- لا توجد آلية lock أو actor scheduler داخل Domain.Match؛ لا نستنتج thread-safety من وجود aggregate. `TrustedMatchRuntime` يوفر single-consumer mailbox لمسارات AddPlayer/Start/Tick/Actor المحددة، لكنه لا يثبت أن كل mutations تمر بالـowner ولا يقدم atomic rollback.
 
 ### Core
 - `CoreComposition.Create(MatchId)` ينشئ composition scoped؛ هذا يعزل النطاق ولا يحفظه.
-- `SessionRegistry`, `ConnectionSessionRegistry`, `MatchPlayerRegistry`, `CommandAdmissionQueue`, `CommandSequenceTracker` و`BetrayalLedger` موارد in-memory.
-- توثيق CoreComposition يحدد mutation على أنها single-writer/server-serialized؛ host مسؤول عن فرض ذلك.
+- `SessionRegistry`, `ConnectionSessionRegistry`, `MatchPlayerRegistry`, `CommandAdmissionQueue`, `CommandSequenceTracker` و`BetrayalLedger` موارد in-memory. `MatchPlayerRegistry` و`CoreComposition` ما زالا يحتفظان بـlegacy `IVitalityAccount` API/storage على main؛ PR #121 يزيلهما من membership/composition بعد نجاحه ودمجه.
+- Core ingress/authorization يستخدم identity-only `IMatchMembershipRegistry` ولا يقرأ Vitality/Lifecycle لأهلية Gameplay.
 - لا يوجد repository/provider interface أو durable transaction boundary في Core الحالي.
 
 ### التكامل
 - `CostOfStaying.Domain.csproj` و`CostOfStaying.Core.csproj` يستهدفان netstandard2.1؛ لا توجد ProjectReference تربط المشروعين.
-- لا يوجد adapter يربط Domain `Guid` identities مع Core `MatchId`/`ActorId`، ولا adapter للساعة أو Vitality أو event sequencing.
-- لا يوجد host أو transport أو Unity/FishNet integration منشور يحدد نقطة كتابة durable أو ترتيب commit بين state وevents.
+- يوجد `IdentityMappingRegistry` في Host يربط Core `MatchId`/`ActorId` بهويات Domain `Guid` على مستوى المباراة؛ وهو process-local ولا يحفظ mapping بعد restart.
+- `TrustedMatchRuntime` يملك Domain.Match ويدمج mailbox لمسارات محددة، لكن لا يوجد بعد adapter كامل للساعة/الأحداث إلى النقل، ولا snapshot/revision أو commit protocol.
+- لا يوجد مزود transport أو Unity/FishNet integration إنتاجي يحدد نقطة كتابة durable أو ترتيب commit بين state وevents.
 
 ## 4. مخاطر الاستعادة التي يجب حسمها
 
@@ -62,8 +62,8 @@
 ## 5. تصميم مرحلي مقترح بعد اعتماد المتطلبات
 
 ### المرحلة A — تعريف العقد
-- اعتماد canonical MatchId/ActorId mapping وDomain identity strategy.
-- تحديد match lifecycle عند process crash، reconnect, restart, and completion.
+- **حُسم:** Option A لـMatchId/ActorId ↔ Domain Guid mapping وDomain canonical ownership عبر ADR-101؛ mapping الحالي process-local.
+- **ما زال مفتوحاً:** match lifecycle عند process crash، reconnect, restart, and completion.
 - اختيار consistency model وRPO/RTO، وتحديد ما إذا كانت النتيجة النهائية وحدها كافية.
 - تعريف atomic boundary بين state transition وevent/dedupe/acknowledgement.
 
@@ -83,12 +83,12 @@
 
 | القرار | الحالة | سبب الحجب |
 |---|---|---|
-| Canonical identity + mapping | D-07 / OPEN_OWNER_DECISION | Domain Guid وCore typed ulong منفصلان ولا يوجد resolver معتمد |
-| Match restart/resume lifecycle | OPEN_OWNER_DECISION | لا توجد دلالات reconnect/restart معتمدة |
+| Canonical identity + mapping | ADR-101 ACCEPTED / IMPLEMENTED PARTIALLY | Host-owned Option A mapping موجود؛ process-local ولا persistence بعد restart |
+| Match restart/resume lifecycle | D-R3 / OPEN_OWNER_DECISION | لا توجد دلالات reconnect/restart معتمدة |
 | RPO/RTO and durability | OPEN_OWNER_DECISION | لا يوجد هدف استعادة أو ضمان commit محدد |
-| Event replay and retention | D-04 / OPEN_OWNER_DECISION | حذف/تقليص الأحداث قد يغير replay/idempotency |
-| Privacy and deletion lifecycle | D-7 / OPEN_OWNER_DECISION | لا توجد سياسة احتفاظ/وصول/حذف معتمدة |
-| Single-writer host contract | HOST RESPONSIBILITY / NOT IMPLEMENTED | Core docs تفترض server-serialized mutation، لكن host runtime غير موجود |
+| Event replay and retention | D-04/F-003 / OPEN_OWNER_DECISION | حذف/تقليص الأحداث قد يغير replay/idempotency |
+| Privacy and deletion lifecycle | D7 APPROVED LIMITED SCOPE | معرفات جلسات مستعارة ومهلة حذف قصوى 14 يوماً مع التحقق؛ تنفيذ consent/withdrawal/deletion والمراجعات ما زال مطلوباً قبل playtests |
+| Single-writer host contract | PARTIAL IMPLEMENTATION / #66 OPEN | TrustedMatchRuntime يملك bounded single-consumer mailbox لمسارات محددة؛ لا كل commands/ticks/disconnects أو atomic commit |
 
 ## 7. مصادر الكود
 
@@ -102,4 +102,4 @@
 - `docs/security/STATE_RETENTION_INVENTORY.md`
 - `docs/governance/OPEN_DECISION_REGISTER.md`
 
-**الخلاصة:** فصل Domain/Core الحالي مفيد كحدود مسؤولية، لكنه ليس نظام استعادة. Core match scoping يمنع خلط الموارد داخل العملية؛ ولا يساوي persistence. يجب تثبيت الهوية ودورة الحياة والـconsistency/retention أولاً، ثم اختيار adapter ونمط التخزين واختباره.
+**الخلاصة:** فصل Domain/Core وmapping وTrustedMatchRuntime الأولي يوفران ownership وسلسلة تنفيذ متسلسلة لبعض عمليات المباراة، لكنهما لا يشكلان نظام استعادة. Core match scoping وHost mailbox لا يساويان persistence أو atomicity أو crash recovery. حُسمت الهوية وملكية الحالة في ADR-101؛ ما زال يلزم حسم lifecycle/reconnect وD-04/F-003 retention وRPO/RTO وcommit/replay، ثم اختيار adapter ونمط التخزين واختباره.
