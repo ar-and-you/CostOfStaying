@@ -15,7 +15,7 @@ body:
     attributes:
       label: Scope
       description: Commit SHA, branch, and paths or areas covered.
-      placeholder: "e.g. main @ f76f27c — src/, .github/workflows/, tools/"
+      placeholder: "e.g. main @ <SHA> — src/, .github/workflows/, tools/"
     validations:
       required: true
   - type: textarea
