@@ -1,4 +1,4 @@
-# ADR-105 — إطار الشبكة في Unity وحدود جسر Domain
+# ADR-107 — إطار الشبكة في Unity وحدود جسر Domain
 
 **الحالة:** PROPOSED — لا يختار مزوداً ولا يغلق D5a/D5b.  
 **التاريخ:** 2026-12-07  
@@ -20,7 +20,7 @@
 ## القيود المعمارية
 
 - Domain وCore لا يعتمدان على Unity أو مزود نقل.
-- كل mutation وTick وdisconnect يمر عبر Match Host واحد وMailbox واحد؛ هذا التكامل لم يكتمل بعد.
+- الهدف أن تمر كل mutation وTick وdisconnect عبر Match Host واحد وMailbox واحد. على `main` يوجد `TrustedMatchRuntime` أولي يمرر AddPlayer/Start/Tick/Actor operations عبر bounded mailbox؛ لا يوجد بعد transport ingress أو session binding أو disconnect/teardown integration كامل.
 - العميل يرسل intent فقط؛ الخادم يحسب المسافة ويتحقق من العضوية والصلاحيات.
 - لا credentials أو MatchId/ActorId/DomainPlayerId موثوقة من payload.
 - لا ادعاء Android/IL2CPP حتى وجود مشروع Unity محدد وبناء فعلي واختبارات على الجهاز.
