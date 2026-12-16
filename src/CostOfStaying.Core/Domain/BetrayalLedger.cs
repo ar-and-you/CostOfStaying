@@ -4,6 +4,12 @@ namespace CostOfStaying.Core.Domain
     using System.Collections.Generic;
     using CostOfStaying.Core.Contracts;
 
+    /// <summary>
+    /// A server-authored betrayal record with separately typed actor and victim IDs.
+    /// Numeric equality across these wrappers does not establish that they identify the
+    /// same Domain player; the trusted Host must resolve both IDs before enforcing
+    /// roster membership and self-targeting policy.
+    /// </summary>
     public readonly struct BetrayalEvent : IEquatable<BetrayalEvent>
     {
         public BetrayalEvent(EventSequenceId sequenceId, ActorId actorId, VictimId victimId, ulong serverTick)
@@ -14,9 +20,6 @@ namespace CostOfStaying.Core.Domain
                 throw new ArgumentException("Actor identity must be non-zero.", nameof(actorId));
             if (!victimId.IsValid)
                 throw new ArgumentException("Victim identity must be non-zero.", nameof(victimId));
-            if (actorId.Value == victimId.Value)
-                throw new ArgumentException("Actor and victim must differ.", nameof(victimId));
-
             SequenceId = sequenceId;
             ActorId = actorId;
             VictimId = victimId;
@@ -30,11 +33,13 @@ namespace CostOfStaying.Core.Domain
 
         // Default(struct) bypasses the constructor; callers must validate this value.
         // ServerTick is metadata, not the ledger ordering key.
+        // ActorId and VictimId are distinct identity domains. Numeric equality alone
+        // cannot prove that they refer to the same player; the trusted Host must resolve
+        // both identities to the same Domain Player before enforcing self-target policy.
         public bool IsValid =>
             SequenceId.IsValid &&
             ActorId.IsValid &&
-            VictimId.IsValid &&
-            ActorId.Value != VictimId.Value;
+            VictimId.IsValid;
 
         public bool Equals(BetrayalEvent other) =>
             SequenceId == other.SequenceId &&
