@@ -1,9 +1,7 @@
 <Project>
 
   <!--
-    Central package versions for projects that inherit this file.
-    Core.Tests has a nearer Directory.Packages.props that explicitly disables
-    central package management and keeps its own test-package versions.
+    Central package versions for all projects inheriting this file.
     These pins describe the current test dependency baseline, not runtime packages.
   -->
   <PropertyGroup>
