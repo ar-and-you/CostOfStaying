@@ -81,6 +81,6 @@
 
 - [PR #62 — security: isolate dependency update publishing](https://github.com/ar-and-you/CostOfStaying/pull/62)
 - [PR #86 — docs: verified branch cleanup report](https://github.com/ar-and-you/CostOfStaying/pull/86)
-- [سياسة Git والدمج](docs/governance/GIT_AND_MERGE_POLICY.md)
-- [سياسة دورة حياة الفروع](docs/governance/BRANCH_LIFECYCLE_POLICY.md)
+- [سياسة Git والدمج](../../docs/governance/GIT_AND_MERGE_POLICY.md)
+- [سياسة دورة حياة الفروع](../../docs/governance/BRANCH_LIFECYCLE_POLICY.md)
 - [جرد الفروع التاريخي](BRANCH_AUDIT.md)

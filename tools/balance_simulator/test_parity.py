@@ -156,6 +156,23 @@ def test_unanimous_vote_ends_immediately():
     assert ms.outcome == "CollectiveSurrender"
 
 
+def test_vote_does_not_open_at_match_start_with_three_alive():
+    ms = MatchSim(make_config(player_count=3))
+    ms.tick(1.0)
+    assert ms.vote_open is False
+    assert ms.vote_has_opened is False
+    assert ms.outcome is None
+
+
+def test_vote_opens_when_death_brings_alive_count_to_three():
+    ms = MatchSim(make_config(player_count=4))
+    ms.players["P0"].vitality = 0.0
+    ms.tick(1.0)
+    assert ms.vote_open is True
+    assert len(ms.votes) == 3
+    assert "P0" not in ms.votes
+
+
 def test_last_survivor_precedes_time_limit():
     cfg = make_config(player_count=4)
     ms = MatchSim(cfg)
@@ -228,6 +245,8 @@ if __name__ == "__main__":
         test_initial_collapse_interval_uses_roster_size,
         test_transfer_moves_debuff_and_rejects_invalid_distances,
         test_unanimous_vote_ends_immediately,
+        test_vote_does_not_open_at_match_start_with_three_alive,
+        test_vote_opens_when_death_brings_alive_count_to_three,
         test_last_survivor_precedes_time_limit,
         test_single_player_match_ends_at_time_limit,
         test_gameplay_transfer_is_rejected_after_completion,

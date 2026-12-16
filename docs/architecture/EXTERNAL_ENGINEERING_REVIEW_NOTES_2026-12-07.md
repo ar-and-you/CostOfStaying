@@ -77,22 +77,20 @@ Source:
 The following items cannot be decided by framework documentation or automated tests:
 
 - **Product/gameplay:** command catalog and eligibility rules (F-001-B), vote/disconnect effects (D-R3/D-R4), Spirit/Echo rules, balance and playtest criteria (D-R5..D-R7).
-- **Domain API/consistency:** public mutable collections and safe projections (D-03); exception-safety and mutation atomicity across state/events/idempotency.
+- **Domain API/consistency:** D-03 collection encapsulation is accepted and implemented (ADR-105); remaining work is immutable Host projections, safe operation contracts, and mutation atomicity across state/events/idempotency.
 - **Operations/security:** persistence, recovery, retention, privacy and replay window (D-04/F-003); credential provider, reconnect policy and deployment threat model.
-- **Time/simulation:** tick frequency, monotonic clock adapter and catch-up semantics (D-06/D-07).
+- **Time/simulation:** ADR-101/D-07 defines Host monotonic clock ownership and `ServerTick = floor(elapsed / tickInterval)`; ADR-106/D-06 accepts skip semantics. Final `tickInterval`, overflow/epoch/restart handling and product timing values remain open.
 - **Quality:** finding-level Codacy triage, security review of dependency publisher permissions, and branch/ruleset administration.
 
 No external human specialist was contacted through this workflow. These are primary-source engineering references and a review checklist, not a claim of independent human sign-off.
 
 ## Current implementation boundary
 
-The identity-only membership contract and technical-only Core ingress authorization are implemented as unmerged slices in Draft PR #91. Core authorization no longer reads IVitalityAccount.State or IMatchLifecycle.Phase, and its context contains only authenticated identity, match scope, receive tick, and payload. MatchRosterSnapshotBuilder has also been migrated: it builds snapshots from identity-only membership plus the Host-supplied Domain gameplay projection instead of projecting legacy Core vitality/lifecycle state.
+At `main` SHA `f76f27c5d31434e0d83a9f6b99b3d1e8c390e71b` (2026-12-07), the identity-only technical ingress path and `MatchRosterSnapshotBuilder` using `IMatchGameplayProjection` are merged. Core authorization context contains only SessionId, ActorId, MatchId, ReceivedAt, and command; it does not expose gameplay phase/lifecycle/vitality. The legacy `IMatchPlayerRegistry`/`IVitalityAccount` compatibility API and `CoreComposition.CreateVitalityAccount` remain, so Core's account abstraction has not been fully retired.
 
-Draft PR #91 also adds a first per-match TrustedMatchRuntime: it privately owns one Domain.Match, one bounded MatchMailbox, one consumer, and match-scoped identity/membership; player registration, start, tick, and actor-scoped operations are serialized. MatchMailbox now reports accepted messages abandoned after consumer termination. This is not yet a multi-match Host manager, transport/session adapter, reconnect policy, durable persistence, immutable Domain projection, or atomic mutation strategy. An unhandled operation fault stops that runtime; no rollback is claimed.
+`TrustedMatchRuntime` is also merged: it privately owns one Domain.Match and a bounded single-consumer mailbox; AddPlayer, Start, Tick, and actor-scoped delegate operations are serialized, and actor membership/mapping is rechecked after dequeue. This is not a multi-match manager or complete production host. It still lacks typed gameplay handlers, credential-verified session→actor binding, reconnect, durable persistence/idempotency, immutable projection/revision contract, and atomic mutation/rollback. An unhandled operation fault stops that runtime and abandons queued work; no rollback is claimed.
 
-The roster snapshot path no longer reads Core gameplay mirrors: `MatchRosterSnapshotBuilder` consumes identity-only membership plus an `IMatchGameplayProjection` that the Host derives from the Domain match aggregate, so phase/vitality/lifecycle values are Domain-owned and Core keeps no parallel gameplay-state mirror for snapshots.
-
-These changes remain in a Draft PR and are not on main. This note does not claim external human sign-off or production readiness.
+The roster snapshot path consumes identity-only membership plus an `IMatchGameplayProjection` derived from Domain, so Core does not own a parallel gameplay-state mirror for snapshots. This note does not claim external human sign-off or production readiness.
 
 ## Community and specialist-forum cross-check
 
