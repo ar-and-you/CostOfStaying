@@ -22,6 +22,7 @@ EXPECTED_WORKFLOWS = {
     "playtest-prototype.yml",
     "opencode-review.yml",
     "server-runtime-ci.yml",
+    "brand-asset-verification.yml",
 }
 SHA_PIN = re.compile(r"^[^@\s]+@([0-9a-f]{40})$")
 ACTION_FREE_WORKFLOWS = {"branch-policy.yml"}
@@ -334,6 +335,7 @@ class WorkflowHygieneTests(unittest.TestCase):
         suite = unittest.defaultTestLoader.discover(
             str(ROOT / "tools" / "tests"),
             pattern="test_validate_dependency_patch.py",
+            top_level_dir=str(ROOT),
         )
         output = io.StringIO()
         result = unittest.TextTestRunner(stream=output).run(suite)
