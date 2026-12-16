@@ -44,13 +44,7 @@ def walk(
     return found
 
 
-def main() -> int:
-    if not TOKEN_FILE.is_file():
-        fail(f"missing {TOKEN_FILE}")
-    try:
-        data = json.loads(TOKEN_FILE.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        fail(f"cannot parse JSON: {error}")
+def validate_metadata(data: dict[str, Any]) -> None:
     if data.get("$schema") != SCHEMA:
         fail(f"expected DTCG schema {SCHEMA}")
     extension = data.get("$extensions", {}).get("org.qarar.brand", {})
@@ -61,42 +55,73 @@ def main() -> int:
     if not re.fullmatch(r"[0-9a-f]{64}", str(extension.get("sourceArchiveSha256", ""))):
         fail("source archive SHA-256 metadata is invalid")
 
+
+def validate_color(path: str, value: Any) -> None:
+    if not isinstance(value, dict) or value.get("colorSpace") != "srgb":
+        fail(f"{path}: color must use srgb components")
+    components = value.get("components")
+    if not isinstance(components, list) or len(components) != 3:
+        fail(f"{path}: expected three sRGB components")
+    if any(
+        not isinstance(component, (int, float)) or not 0 <= component <= 1
+        for component in components
+    ):
+        fail(f"{path}: sRGB components must be between 0 and 1")
+    hex_value = value.get("hex")
+    if not isinstance(hex_value, str) or not re.fullmatch(
+        r"#[0-9A-Fa-f]{6}", hex_value
+    ):
+        fail(f"{path}: expected #RRGGBB hex")
+    derived = "#" + "".join(f"{round(component * 255):02X}" for component in components)
+    if derived.lower() != hex_value.lower():
+        fail(f"{path}: hex and sRGB components disagree")
+
+
+def validate_font_family(path: str, value: Any) -> None:
+    if not isinstance(value, str) or not value.strip():
+        fail(f"{path}: fontFamily must be a non-empty string")
+
+
+def validate_dimension(path: str, value: Any) -> None:
+    if (
+        not isinstance(value, dict)
+        or not isinstance(value.get("value"), (int, float))
+        or value.get("value") <= 0
+        or value.get("unit") != "px"
+    ):
+        fail(f"{path}: dimension must be a positive px value")
+
+
+def validate_tokens(tokens: list[tuple[str, str, Any]]) -> None:
+    # DTCG type labels are schema enum values, not credentials.
+    for path, token_type, value in tokens:
+        if token_type == "color":  # nosec B105
+            validate_color(path, value)
+        elif token_type == "fontFamily":  # nosec B105
+            validate_font_family(path, value)
+        elif token_type == "dimension":  # nosec B105
+            validate_dimension(path, value)
+
+
+def load_tokens() -> list[tuple[str, str, Any]]:
+    if not TOKEN_FILE.is_file():
+        fail(f"missing {TOKEN_FILE}")
+    try:
+        data = json.loads(TOKEN_FILE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        fail(f"cannot parse JSON: {error}")
+    validate_metadata(data)
     tokens = walk(
         {key: value for key, value in data.items() if not key.startswith("$")}
     )
     if len(tokens) != 27:
         fail(f"expected 27 tokens, found {len(tokens)}")
-    # DTCG type labels are schema enum values, not credentials.
-    for path, token_type, value in tokens:
-        if token_type == "color":  # nosec B105
-            if not isinstance(value, dict) or value.get("colorSpace") != "srgb":
-                fail(f"{path}: color must use srgb components")
-            components = value.get("components")
-            if not isinstance(components, list) or len(components) != 3:
-                fail(f"{path}: expected three sRGB components")
-            if any(
-                not isinstance(c, (int, float)) or not 0 <= c <= 1 for c in components
-            ):
-                fail(f"{path}: sRGB components must be between 0 and 1")
-            hex_value = value.get("hex")
-            if not isinstance(hex_value, str) or not re.fullmatch(
-                r"#[0-9A-Fa-f]{6}", hex_value
-            ):
-                fail(f"{path}: expected #RRGGBB hex")
-            derived = "#" + "".join(f"{round(c * 255):02X}" for c in components)
-            if derived.lower() != hex_value.lower():
-                fail(f"{path}: hex and sRGB components disagree")
-        elif token_type == "fontFamily":  # nosec B105
-            if not isinstance(value, str) or not value.strip():
-                fail(f"{path}: fontFamily must be a non-empty string")
-        elif token_type == "dimension" and (  # nosec B105
-            not isinstance(value, dict)
-            or not isinstance(value.get("value"), (int, float))
-            or value.get("value") <= 0
-            or value.get("unit") != "px"
-        ):
-            fail(f"{path}: dimension must be a positive px value")
+    validate_tokens(tokens)
+    return tokens
 
+
+def main() -> int:
+    tokens = load_tokens()
     print(f"BRAND TOKEN VERIFICATION PASSED: {len(tokens)} DTCG 2025.10 tokens")
     return 0
 
