@@ -38,10 +38,10 @@ Produce an evidence-backed inventory of state and behavioral invariants for the 
 ## CostOfStaying-specific cautions
 
 - Domain currently models gameplay in `CostOfStaying.Domain`; Core currently models identity, command/session, lifecycle, and account primitives separately.
-- Domain `Player.Vitality` is `double`; Core `VitalityAccount` uses `uint`. Do not assume equivalence, rounding, or conversion.
-- Domain player collections such as `Debuffs` and `CollectedEchoIds` are publicly exposed mutable collections; assess mutation escape paths and existing D-03 scope.
+- Domain `Player.Vitality` is `double`; legacy Core `VitalityAccount` uses `uint`. ADR-101 assigns Domain as the sole gameplay source; do not assume equivalence, rounding, or conversion. The legacy account registry/factory removal is tracked in PR #121.
+- D-03 is accepted and implemented through ADR-105/PR #106: `Match.Players`, `Events`, `Votes`, and `Player.Debuffs` expose read-only wrappers; Echo membership is query-only. Verify every public surface against the current SHA, but do not report these collections as publicly mutable. Host immutable projections/revision and owner-only access are still separate requirements.
 - Domain transfer request idempotency is per match/source behavior as implemented; inspect retention/eviction before describing its guarantee.
-- Core single-writer comments do not establish thread safety for the whole application or for Domain.
+- Core single-writer comments do not establish thread safety for the whole application or for Domain. `TrustedMatchRuntime` is a partial merged Host boundary for selected operations only; typed handlers, complete ingress/session binding, atomicity, multi-match lifecycle, and persistence/recovery remain gaps.
 - The rules specification is `PROPOSED FOR PLAYTEST`; proposed values are not approved balance.
 
 ## Output format

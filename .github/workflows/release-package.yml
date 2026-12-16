@@ -63,7 +63,7 @@ jobs:
           git archive --format=tar.gz --prefix="CostOfStaying-${RELEASE_LABEL}/" HEAD > "$archive"
           sha256sum "$archive" > "$archive.sha256"
       - name: Attest release archive provenance
-        uses: actions/attest@badbb428b0055a04f53d6ce00bda98cf1c04e56e # v4
+        uses: actions/attest@883316c9a633211613c50ae9d2fc9d0aadbc7fb6 # v4
         with:
           subject-path: artifacts/CostOfStaying-*.tar.gz
       - name: Upload release package
