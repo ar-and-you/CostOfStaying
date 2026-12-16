@@ -64,3 +64,9 @@
 - [ADR-101 — حد Domain/Core](ADR-101_DOMAIN_CORE_BOUNDARY.md)
 - [ADR-106 — سياسة Collapse عند تأخر Tick](ADR-106_COLLAPSE_CATCHUP_POLICY.md)
 - PR #125 و#142 كنموذج حي لتعارضات التعديل على الملف ذاته.
+
+## المصادر المراجعة (بحث ويب — 2026-12-16)
+
+- Martin Fowler, "This class is too large" — منهجية الاستخراج التدريجي لفئات من فئة كبيرة عبر commits منفصلة، مع استخراج استراتيجيات (strategy) حيث تتنوع السلوكيات: <https://martinfowler.com/articles/class-too-large.html>. يدعم بديل "التفكيك الداخلي التدريجي" ويؤكد التنفيذ على خطوات صغيرة قابلة للتحقق — وهو ما يفرضه معيار القبول أعلاه (جناح parity أخضر على كل خطوة).
+- Fowler, *Refactoring* — "Extract Class" (الفئة الكبيرة Large Class كـ code smell قياسي): <https://www.informit.com/articles/article.aspx?p=2952392&seqNum=20> — اختيار المتغيرات/السلوكيات المترابطة معاً لكل مكوّن مستخرج، وهو أساس تجميع المسؤوليات الثماني في المكوّنات الخمسة المقترحة.
+- مناقشة Stack Overflow حول تفكيك God Class: <https://stackoverflow.com/questions/14870377/how-do-you-refactor-a-god-class> — تحذير عملي من التفكيك المتزامن مع استمرار التعديلات على الفئة ذاتها؛ يدعم شرط "دمج PR #125/#142 أولاً" (الملف تحت تعديل) قبل بدء التنفيذ.

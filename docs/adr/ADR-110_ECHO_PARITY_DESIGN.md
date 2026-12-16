@@ -52,3 +52,9 @@
 - [ADR-104 — مخرجات المحاكي ليست دليل توازن](ADR-104_SIMULATOR_OUTPUT_NOT_BALANCE_EVIDENCE.md)
 - [ADR-101 — حد Domain/Core](ADR-101_DOMAIN_CORE_BOUNDARY.md)
 - PR #150 (جناح parity السيناريائي) — سيناريوهاته السبعة الحالية.
+
+## المصادر المراجعة (بحث ويب — 2026-12-16)
+
+- Characterization/Golden Master Testing (Wikipedia): <https://en.wikipedia.org/wiki/Characterization_test> — تعريف النمط: توصيف السلوك الفعلي القائم لحمايته من التغيير غير المقصود. ينطبق حرفياً على غرض جناح parity: حماية سلوك Domain الحي، لا ابتكار سلوك.
+- Golden Master Testing pattern (StackPractices): <https://stackpractices.com/patterns/golden-master-testing-pattern/> — شرطان أساسيان قبل تثبيت golden: مخرجات حتمية (تطبيع العشوائية/الوقت/الشبكة) ومدخلات مثبتة. جناح #150 يستوفيهما بصريح (seed صريح ثابت + runner حتمي + ManualClock) — ما يبرر النمذجة اللاحقة لEcho داخل الإطار نفسه بدل آلية موازية.
+- "Your Characterization Test Captured the Clock" (DEV): <https://dev.to/hackrs_6393/your-characterization-test-captured-the-clock-prove-stability-before-you-pin-a-golden-master-3a4k> — خطر "تثبيت الصدفة": تثبيت golden قبل إثبات استقرار السلوك يجمّد مصادفة. يرجّح ترتيب ADR-110 المقترح: جرد دلالات Domain (المنجز في docs/architecture/ECHO_SEMANTICS.md عبر PR #157) → نمذجة → تثبيت golden يدوي بعد جولات تشغيل متكررة متطابقة.
