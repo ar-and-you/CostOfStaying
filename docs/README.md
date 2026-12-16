@@ -23,6 +23,7 @@
 - [تسلسل التنفيذ — 2026-12-07](plans/EXECUTION_SEQUENCE_2026-12-07.md) — ما نُفذ في D-03، ما بقي مغلقاً، وأين رُفع الفرع.
 - [خطة التنفيذ الاستشارية — 2026-11-26 (PROPOSED)](plans/ADVISORY_PLAN_2026-11-26.md)
 - [سجل مصالحة الإصلاح — 2026-11-26](operations/RECONCILIATION_2026-11-26.md)
+- [دليل تشغيل توحيد المستودع — 2026-12-16 (Runbook): خطة دمج الـ 28 PR](operations/CONSOLIDATION_RUNBOOK_2026-12-16.md)
 - [تتبع المتطلبات وحدود التحقق](traceability/REQUIREMENTS_TRACEABILITY.md)
 
 تسري السياسات الإجرائية التي يسجلها `POLICY_REGISTER.md` ضمن نطاقها اعتباراً من إدخالها إلى `main`. لا تعتمد هذه السياسات قرارات اللعب أو المعمارية المفتوحة.
