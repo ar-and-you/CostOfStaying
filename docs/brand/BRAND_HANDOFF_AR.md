@@ -1,8 +1,8 @@
 # CostOfStaying — QARAR Brand & Design Handoff
 
-الحالة: **DESIGN BRIEF / NOT APPROVED FOR RELEASE**  
-العلامة الأم المقترحة: QARAR  
-المصدر البصري المقدم: QARAR Full Brand Kit (13 PNG + ملف Brand Profile PDF).  
+الحالة: **DESIGN BRIEF / NOT APPROVED FOR RELEASE**
+العلامة الأم المقترحة: QARAR
+المصدر البصري المقدم: QARAR Full Brand Kit (13 PNG + ملف Brand Profile PDF).
 هذا المستند يحدد متطلبات المصمم ولا يثبت ترخيص الأصول أو اعتمادها قانونياً.
 
 ## 1. سياق المنتج

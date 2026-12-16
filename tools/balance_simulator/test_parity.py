@@ -245,6 +245,8 @@ if __name__ == "__main__":
         test_initial_collapse_interval_uses_roster_size,
         test_transfer_moves_debuff_and_rejects_invalid_distances,
         test_unanimous_vote_ends_immediately,
+        test_vote_does_not_open_at_match_start_with_three_alive,
+        test_vote_opens_when_death_brings_alive_count_to_three,
         test_last_survivor_precedes_time_limit,
         test_single_player_match_ends_at_time_limit,
         test_gameplay_transfer_is_rejected_after_completion,

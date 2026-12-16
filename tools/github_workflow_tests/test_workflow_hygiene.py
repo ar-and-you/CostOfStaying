@@ -335,6 +335,7 @@ class WorkflowHygieneTests(unittest.TestCase):
         suite = unittest.defaultTestLoader.discover(
             str(ROOT / "tools" / "tests"),
             pattern="test_validate_dependency_patch.py",
+            top_level_dir=str(ROOT),
         )
         output = io.StringIO()
         result = unittest.TextTestRunner(stream=output).run(suite)

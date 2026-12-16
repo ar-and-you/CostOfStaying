@@ -66,8 +66,9 @@ def main() -> int:
     )
     if len(tokens) != 27:
         fail(f"expected 27 tokens, found {len(tokens)}")
+    # DTCG type labels are schema enum values, not credentials.
     for path, token_type, value in tokens:
-        if token_type == "color":
+        if token_type == "color":  # nosec B105
             if not isinstance(value, dict) or value.get("colorSpace") != "srgb":
                 fail(f"{path}: color must use srgb components")
             components = value.get("components")
@@ -85,10 +86,10 @@ def main() -> int:
             derived = "#" + "".join(f"{round(c * 255):02X}" for c in components)
             if derived.lower() != hex_value.lower():
                 fail(f"{path}: hex and sRGB components disagree")
-        elif token_type == "fontFamily":
+        elif token_type == "fontFamily":  # nosec B105
             if not isinstance(value, str) or not value.strip():
                 fail(f"{path}: fontFamily must be a non-empty string")
-        elif token_type == "dimension" and (
+        elif token_type == "dimension" and (  # nosec B105
             not isinstance(value, dict)
             or not isinstance(value.get("value"), (int, float))
             or value.get("value") <= 0
