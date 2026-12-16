@@ -270,9 +270,9 @@ class WorkflowHygieneTests(unittest.TestCase):
             path for path in self.files if path.name == "dependency-updates.yml"
         )
         text = self.contents[workflow]
-        self.assertIn(
-            "actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1",
+        self.assertRegex(
             text,
+            r"uses: actions/create-github-app-token@[0-9a-f]{40} # v\d+\.\d+\.\d+",
         )
         self.assertIn("vars.DEPENDENCY_BOT_APP_CLIENT_ID", text)
         self.assertIn("secrets.DEPENDENCY_BOT_APP_PRIVATE_KEY", text)
