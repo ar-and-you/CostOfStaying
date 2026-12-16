@@ -57,6 +57,7 @@
 - [معمارية البيانات](architecture/DATA_ARCHITECTURE.md)
 - [معمارية الشبكة المقترحة](architecture/NETWORK_ARCHITECTURE.md)
 - [عقد حد تشغيل الخادم — خط أساس حي وتصميم تكامل مقترح](architecture/HOST_RUNTIME_BOUNDARY.md)
+- [دلالات Echo في Domain — جرد مرجعي حي (مدخل قرار ADR-110)](architecture/ECHO_SEMANTICS.md)
 - [التصميم الهندسي الشامل لـ Trusted Match Host](architecture/MATCH_HOST_ENGINEERING_BLUEPRINT.md) — يميز Host identity mapping وCore gate وServer.Runtime mailbox المدمجة عن Domain-owning Host والـactor loop والـauth/transport providers غير المنفذة؛ ويغطي ingress-to-commit، ownership، tick، failure/atomicity، snapshots، idempotency، security، tests، وخطة H0–H7. التصميم مقترح وليس ADR أو تنفيذًا.
 - [الخلفية والاستضافة](architecture/BACKEND_AND_HOSTING.md)
 - [معمارية النشر](architecture/DEPLOYMENT_ARCHITECTURE.md)
