@@ -51,3 +51,10 @@ PR واحد؛ التراجع = إزالة الواجهة والتركيب الا
 - [ADR-101 — حد Domain/Core (القرار 2: Host)](ADR-101_DOMAIN_CORE_BOUNDARY.md)
 - [OWASP ASVS v4.0.3 — V2 Authentication, V3 Session Management](https://owasp.org/www-project-application-security-verification-standard/)
 - فجوة SEC-7.1 الموثقة في تقارير الفحص؛ مسار الهوية المفروض (`ConnectionId → SessionId → ActorId → PlayerId`).
+
+## المصادر المراجعة (بحث ويب — 2026-12-16)
+
+- OWASP ASVS v4.0.3 — V2 Authentication (المصدر الرسمي على GitHub): <https://github.com/OWASP/ASVS/blob/v4.0.3/4.0/en/0x11-V2-Authentication.md> — يؤكد أن V2 (Authentication) وV3 (Session Management) وV4 (Access Control) مبنيون كـ subset متوافق من ضوابط **NIST 800-63b**؛ أي أن اختيار provider الحقيقي لاحقاً يجب أن يحدد المستوى المستهدف (ASVS Level 1–3 + Authentication Assurance Level AAL وفق NIST 800-63b) قبل المقارنة بين الخيارات (JWT/OAuth/App token).
+- ASVS 4.0.3 (PDF الرسمي): <https://raw.githubusercontent.com/OWASP/ASVS/v4.0.3/4.0/OWASP%20Application%20Security%20Verification%20Standard%204.0.3-en.pdf> — اختيار المستوى قرار مالك (حسب حساسية التطبيق ومتطلباته التنظيمية)، لا قراراً هندسياً افتراضياً؛ يدعم فصل هذا السجل (seam فقط) عن قرار provider والمستوى (ADR لاحق).
+
+**أثر المراجعة على هذا القرار المقترح:** لا تغيير في التوصية (seam + deny-by-default)؛ أُضيف شرط صريح لمسار ما بعد الاعتماد: مسودة provider الحقيقية يجب أن تنص على ASVS Level وAAL المستهدفين وفق NIST 800-63b قبل تقييم البدائل التقنية.
