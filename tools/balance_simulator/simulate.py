@@ -16,6 +16,16 @@ import random
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PRESETS_PATH = pathlib.Path(__file__).with_name("presets.json")
 
+# Canonical outcome labels emitted by MatchSim. Sweeps report zero-count
+# categories too, so small samples do not hide plausible outcomes.
+MATCH_OUTCOMES = (
+    "CollectiveSurrender",
+    "MutualCollapse",
+    "LastSurvivor",
+    "Draw",
+    "TimeLimit",
+)
+
 # Keep this contract aligned with MatchConfig.CreateValidatedSnapshot().
 # tickHz is simulator-specific; hintCooldownSeconds defaults to the Domain value.
 _PRESET_FIELDS = {
@@ -157,6 +167,10 @@ class MatchSim:
         self.vote_deadline = None
         self.votes = {}
         self.vote_has_opened = False
+        # RULE-03 guard: the vote opens when the alive count reaches three,
+        # which requires at least one death. A match that starts with three
+        # alive players never "reaches" three and must not open the vote at t=0.
+        self.death_count = 0
         self.outcome = None
         self.winner = None
         self.events = []
@@ -196,6 +210,7 @@ class MatchSim:
             if p.state == "Alive" and p.vitality <= 0:
                 p.state = "Spirit"
                 p.vitality = 0
+                self.death_count += 1
                 self.events.append((self.now, "died", p.id))
 
         # 3) collapse
@@ -233,7 +248,12 @@ class MatchSim:
             self._close_vote()
 
         # 6) maybe open vote
-        if not self.vote_open and not self.vote_has_opened and self.alive_count() == 3:
+        if (
+            not self.vote_open
+            and not self.vote_has_opened
+            and self.death_count > 0
+            and self.alive_count() == 3
+        ):
             self._open_vote()
 
         # 7) end conditions
