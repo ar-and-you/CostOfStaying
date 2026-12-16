@@ -15,13 +15,13 @@
 - لا يوجد transport provider أو listener إنتاجي موصول بالـadapter.
 - لا يوجد credential/authentication provider.
 - لا يوجد binding مكتمل وموثوق من Connection → Session → Actor → Domain Player داخل Host.
-- لا يوجد Domain-owning Trusted Match Host موصول بالـMailbox؛ `HOST_RUNTIME_BOUNDARY.md` و`MATCH_HOST_ENGINEERING_BLUEPRINT.md` يحددان H0–H7 كعمل لاحق.
+- يوجد Domain-owning `TrustedMatchRuntime` أولي مدمج على `main` عبر PR #91؛ يملك Domain.Match ويستخدم bounded single-consumer mailbox لمسارات AddPlayer/Start/Tick/Actor مع إعادة التحقق من membership/mapping. هذا لا يمثل Host إنتاجياً ولا end-to-end ingress/network integration؛ ما زالت typed handlers، session→actor binding، atomicity، reconnect، persistence/recovery وmulti-match lifecycle غير مكتملة.
 - لا توجد سياسة reconnect/persistence/recovery معتمدة.
 - لا توجد Unity RPCs إنتاجية أو Android build.
 
 ## ملاحظات على ملفات الأرشيف غير المرفوعة
 
-- نسخة `TrustedMatchRuntime.cs` المرفقة تشير إلى `IMatchMembershipRegistry` غير الموجود في Core الحالي؛ العقد الحي هو `IMatchPlayerRegistry` ويشترط `IVitalityAccount`. كما تحاول النسخة استدعاء `MatchConfig.CreateValidatedSnapshot` الداخلي من مشروع Host، وهو غير متاح له. لذلك لا يمكن اعتبارها كوداً قابلاً للبناء أو دليلاً على تنفيذ Host.
+- النسخة المؤرشفة من `TrustedMatchRuntime.cs` التي روجعت وقت إعداد الأرشيف كانت تشير إلى `IMatchMembershipRegistry` غير الموجود حينها وتستدعي `MatchConfig.CreateValidatedSnapshot` الداخلي من مشروع Domain؛ لذلك لم تُرفع تلك النسخة ولم تكن قابلة للبناء. **تحديث 2026-12-07:** أُعيد تنفيذ حد Host بصورة مستقلة ومراجعة ثم دُمج في PR #91؛ هذا لا يجعل النسخة الأرشيفية نفسها صالحة ولا يثبت اكتمال Host الإنتاجي.
 - نسخة `DomainBridge.cs` تقبل `distanceMeters` من العميل وتستدعي `Domain.Match` مباشرة خارج Mailbox؛ لا تُستخدم في مسار شبكة موثوق.
 
 ## الضوابط المطلوبة قبل تشغيل شبكة حقيقية

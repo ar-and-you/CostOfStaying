@@ -69,6 +69,7 @@ namespace CostOfStaying.Host
             IMatchMembershipRegistry membership,
             IdentityMappingRegistry identityMappings,
             int mailboxCapacity,
+            double maximumFrameDeltaSignalSeconds,
             ServerResourceBudget? resourceBudget = null)
         {
             if (!coreMatchId.IsValid)
@@ -81,8 +82,11 @@ namespace CostOfStaying.Host
                 throw new ArgumentException("Membership registry must belong to the Core match.", nameof(membership));
             if (membership.Count != 0)
                 throw new ArgumentException("A trusted runtime requires an empty, exclusively owned membership registry.", nameof(membership));
+            if (!double.IsFinite(maximumFrameDeltaSignalSeconds) || maximumFrameDeltaSignalSeconds <= 0)
+                throw new ArgumentOutOfRangeException(nameof(maximumFrameDeltaSignalSeconds), "Maximum tick delta must be finite and positive.");
 
             _domainMatch = new DomainMatch(domainMatchId, config, clock);
+            MaximumFrameDeltaSignalSeconds = maximumFrameDeltaSignalSeconds;
             _maxPlayers = _domainMatch.Config.PlayerCount;
             _mailbox = new MatchMailbox<WorkItem>(mailboxCapacity, resourceBudget);
             if (resourceBudget is not null && !resourceBudget.TryAcquireMatch(out _matchLease))
@@ -109,6 +113,9 @@ namespace CostOfStaying.Host
 
         /// <summary>The Domain aggregate identity of this runtime.</summary>
         public Guid DomainMatchId => _domainMatchId;
+
+        /// <summary>Maximum caller-supplied frame-delta signal accepted by this runtime; it does not cap elapsed monotonic clock time.</summary>
+        public double MaximumFrameDeltaSignalSeconds { get; }
 
         /// <summary>Current lifecycle state. Faulted runtimes never accept more work.</summary>
         public TrustedMatchRuntimeState State
@@ -177,12 +184,15 @@ namespace CostOfStaying.Host
 
         /// <summary>
         /// Advances Domain simulation through the same queue used by gameplay operations.
-        /// The supplied delta is a host frame-validity signal; Domain uses its injected clock.
+        /// The host must provide a finite frame-delta signal derived from its monotonic clock;
+        /// this input bound does not clamp the elapsed time read by Domain from that clock.
         /// </summary>
         public MailboxPostResult TryTick(double deltaSeconds, out Task<Result>? completion)
         {
-            if (double.IsNaN(deltaSeconds) || double.IsInfinity(deltaSeconds) || deltaSeconds <= 0)
-                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), "Tick delta must be finite and positive.");
+            if (!double.IsFinite(deltaSeconds) || deltaSeconds <= 0 || deltaSeconds > MaximumFrameDeltaSignalSeconds)
+                throw new ArgumentOutOfRangeException(
+                    nameof(deltaSeconds),
+                    $"Frame delta signal must be finite, positive, and no greater than {MaximumFrameDeltaSignalSeconds} seconds.");
 
             return TryPost(
                 match =>
