@@ -160,6 +160,23 @@ class WorkflowHygieneTests(unittest.TestCase):
                     "Privileged triggers require a separate security review.",
                 )
 
+    def test_reconcile_workflow_is_restricted_to_trusted_main_ref(self):
+        workflow = next(
+            path for path in self.files if path.name == "reconcile-branches.yml"
+        )
+        jobs = dict(job_sections(self.contents[workflow]))
+        self.assertRegex(
+            jobs["reconcile"],
+            r"(?m)^    if: \$\{\{ github\.ref == 'refs/heads/main' \}\}$",
+        )
+        checkout = re.search(
+            r"(?ms)^      - name: Check out repository\n"
+            r"(?P<block>.*?)(?=^      - name:|\Z)",
+            jobs["reconcile"],
+        )
+        self.assertIsNotNone(checkout)
+        self.assertRegex(checkout.group("block"), r"(?m)^          ref: main$")
+
     def test_python_quality_runs_when_its_workflow_changes(self):
         workflow = next(
             path for path in self.files if path.name == "python-quality.yml"
@@ -334,6 +351,7 @@ class WorkflowHygieneTests(unittest.TestCase):
         suite = unittest.defaultTestLoader.discover(
             str(ROOT / "tools" / "tests"),
             pattern="test_validate_dependency_patch.py",
+            top_level_dir=str(ROOT),
         )
         output = io.StringIO()
         result = unittest.TextTestRunner(stream=output).run(suite)
