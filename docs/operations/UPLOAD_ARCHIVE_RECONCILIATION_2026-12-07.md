@@ -26,18 +26,16 @@
 - عشرة اختبارات comparator، ومخطط output schema أكثر تحديداً؛ ويقارن الآن عدد الخطوات المنفذة والزمن الفعليين.
 - تشغيل C# وPython والمقارن ضمن Domain/Python CI على commit واحد.
 - Unity local prototype فقط، مع تحذير صريح بأنه ليس Unity project كاملاً ولا networking authority.
-- ADR-105 مسودة تؤجل اختيار مزود الشبكة حتى تثبيت إصدار Unity وقياس الخيارات.
+- ADR-107 مسودة تؤجل اختيار مزود الشبكة حتى تثبيت إصدار Unity وقياس الخيارات؛ ADR-105 مخصص لتغليف مجموعات Domain العامة.
 - ملاحظات RIP وقوائم threat/supply-chain/privacy/staging بعد تصحيح حالة التنفيذ والبوابات.
 
 ## 3. ملفات لم تُرفع بسبب عيوب أو تعارضات
 
 ### Trusted Match Host / Multi-Match
 
-- `TrustedMatchRuntime.cs` يعتمد على `IMatchMembershipRegistry` غير الموجود في Core الحالي.
-- العقد الموجود هو `IMatchPlayerRegistry` ويشترط `IVitalityAccount`؛ لا يجوز إنشاء مرآة Vitality منفصلة عن Domain دون قرار معماري.
-- يستدعي الكود `MatchConfig.CreateValidatedSnapshot` الداخلي من مشروع Host، وهو غير متاح خارج Domain assembly.
-- تبقى فجوة مصدر الحقيقة Domain/Core مفتوحة كما هو موثق في `HOST_RUNTIME_BOUNDARY.md`.
-- لذلك لم تُرفع `TrustedMatchRuntime.cs` أو `MultiMatchRuntimeManager.cs` أو اختبارات المدير. يلزم إعادة تصميم contract العضوية/الملكية ثم البناء والاختبار على main.
+**قرار الأرشيف وقت الفحص:** نسخة `TrustedMatchRuntime.cs` المؤرشفة اعتمدت `IMatchMembershipRegistry` غير المتاح حينها، واستدعت `MatchConfig.CreateValidatedSnapshot` الداخلي من Domain؛ لذلك لم تُرفع تلك النسخة ولا `MultiMatchRuntimeManager.cs` أو اختبارات المدير. كان رفض النسخة الأرشيفية صحيحاً، ولا يعني رفض تنفيذ Host لاحق.
+
+**تحديث الحالة الحية — 2026-12-07:** حسم ADR-101 ملكية Domain/Core، ثم أُعيد تنفيذ `TrustedMatchRuntime` بصورة مستقلة ودُمج في PR #91. على `main` يوجد Host أولي يملك Domain.Match ويمرر AddPlayer/Start/Tick/Actor operations عبر bounded single-consumer mailbox. ما زال غير مكتمل: multi-match manager، session→actor authentication binding، typed gameplay handlers، immutable projection/revision، atomic mutation، reconnect، persistence/recovery، وproduction transport. لا تُستورد النسخة المؤرشفة أو تُعامل كدليل build.
 
 ### Unity network bridge
 
@@ -75,6 +73,6 @@
 ## 5. ما بعد الرفع
 
 1. توسيع fixture إلى سيناريوهات مشتركة متعددة وأحجام Tick مختلفة مع event timeline قبل قبول التكافؤ العام.
-2. مراجعة بشرية مستقلة لمسودة ADR-105 قبل اعتماد مزود Unity.
+2. مراجعة بشرية مستقلة لمسودة ADR-107 قبل اعتماد مزود Unity.
 3. إعادة تصميم Host ownership وفق عقد Domain/Core الحالي، لا نقل ملفات PR/ZIP بالجملة.
 4. بناء benchmark concurrent حقيقي قبل اختيار transport أو إعلان أداء.
