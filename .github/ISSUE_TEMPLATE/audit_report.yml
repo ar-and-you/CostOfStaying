@@ -1,0 +1,34 @@
+name: Audit or review report
+description: >
+  Record a completed audit or review (security, dependency, CI, documentation)
+  and its findings. Public safe summary only; follow SECURITY.md for anything
+  exploitable.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include secrets, credentials, exploit payloads, or coordinated-disclosure
+        technical detail. Inaccessible alert data (Dependabot, Code Scanning, secret
+        scanning without the required permissions) must be reported as UNKNOWN, not clean.
+  - type: input
+    id: scope
+    attributes:
+      label: Scope
+      description: Commit SHA, branch, and paths or areas covered.
+      placeholder: "e.g. main @ <SHA> — src/, .github/workflows/, tools/"
+    validations:
+      required: true
+  - type: textarea
+    id: findings
+    attributes:
+      label: Findings
+      description: One finding per line or bullet, each with severity, evidence, and status (CONFIRMED / UNKNOWN / CLEAN).
+    validations:
+      required: true
+  - type: textarea
+    id: recommendations
+    attributes:
+      label: Recommendations
+      description: Proposed next steps requiring owner review; do not treat them as approved decisions.
+    validations:
+      required: false

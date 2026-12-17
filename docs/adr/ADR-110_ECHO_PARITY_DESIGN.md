@@ -17,7 +17,7 @@
 
 تمديد `simulate.py` بنمذجة Echo مطابقة لدلالات Domain، على مرحلتين:
 
-1. **جرد دلالات Domain أولاً**: توثيق سلوك `CollectEcho` في `Match.cs:663` (شروط القبول، رفض التكرار، الأحداث المنبعثة بنوعها وترتيبها) في مستند تحت `docs/` قبل كتابة أي سطر في المحاكي.
+1. **جرد دلالات Domain أولاً**: توثيق سلوك `CollectEcho` في `Match.cs` (شروط القبول، رفض التكرار، والأحداث المنبعثة وترتيبها) في مستند تحت `docs/` قبل كتابة أي سطر في المحاكي. يعاد التحقق من المصدر عند التنفيذ بدلاً من الاعتماد على أرقام أسطر ثابتة.
 2. **نمذجة مطابقة في MatchSim** بنفس قواعد القبول/الرفض، ثم إضافة سيناريو parity مخصص `echo-collection.json` (seed صريح ثابت + actions تمسّك Echo) مع golden snapshot مولّد يدوياً بأمر التوليد الموثق في `tests/parity/README.md`.
 
 قيد صارم: الأحداث المنبعثة من المحاكي يجب أن تطابق أحداث Domain حرفياً في النوع والترتيب والطابع الزمني (داخل نفس قاعدة تقريب 6 منازل المعتمدة في جناح parity) — وإلا يفشل السيناريو ويُوقف الدمج.
@@ -40,7 +40,7 @@
 ## التنفيذ والتحقق
 
 - الملفات المتوقعة: `tools/balance_simulator/simulate.py`، سيناريو جديد تحت `tests/parity/contracts/scenarios/`، golden جديد، تحديث `tests/parity/README.md`.
-- شروط مسبقة: دمج PR #150 (لا بناء على فرعه المجمد)؛ اعتماد المالك لجرد الدلالات (المرحلة 1) قبل أي نمذجة.
+- شروط مسبقة: معالجة ومراجعة PR #150 ودمجه قبل بناء السيناريو على جناح parity؛ مراجعة جرد Echo المقترح في PR #157 على `main`؛ اعتماد المالك لدلالات الجرد قبل أي نمذجة.
 - التحقق: `python3 tests/parity/run_scenarios.py` أخضر شاملاً السيناريو الجديد؛ `ruff check tools/` ناجح.
 
 ## الترحيل والتراجع
@@ -55,6 +55,6 @@
 
 ## المصادر المراجعة (بحث ويب — 2026-12-16)
 
-- Characterization/Golden Master Testing (Wikipedia): <https://en.wikipedia.org/wiki/Characterization_test> — تعريف النمط: توصيف السلوك الفعلي القائم لحمايته من التغيير غير المقصود. ينطبق حرفياً على غرض جناح parity: حماية سلوك Domain الحي، لا ابتكار سلوك.
+- Characterization/Golden Master Testing (Wikipedia): <https://en.wikipedia.org/wiki/Characterization_test> — توصيف السلوك الفعلي القائم لحمايته من التغيير غير المقصود. ينطبق على غرض جناح parity: حماية سلوك Domain الحي، لا ابتكار سلوك.
 - Golden Master Testing pattern (StackPractices): <https://stackpractices.com/patterns/golden-master-testing-pattern/> — شرطان أساسيان قبل تثبيت golden: مخرجات حتمية (تطبيع العشوائية/الوقت/الشبكة) ومدخلات مثبتة. جناح #150 يستوفيهما بصريح (seed صريح ثابت + runner حتمي + ManualClock) — ما يبرر النمذجة اللاحقة لEcho داخل الإطار نفسه بدل آلية موازية.
-- "Your Characterization Test Captured the Clock" (DEV): <https://dev.to/hackrs_6393/your-characterization-test-captured-the-clock-prove-stability-before-you-pin-a-golden-master-3a4k> — خطر "تثبيت الصدفة": تثبيت golden قبل إثبات استقرار السلوك يجمّد مصادفة. يرجّح ترتيب ADR-110 المقترح: جرد دلالات Domain (المنجز في docs/architecture/ECHO_SEMANTICS.md عبر PR #157) → نمذجة → تثبيت golden يدوي بعد جولات تشغيل متكررة متطابقة.
+- "Your Characterization Test Captured the Clock" (DEV): <https://dev.to/hackrs_6393/your-characterization-test-captured-the-clock-prove-stability-before-you-pin-a-golden-master-3a4k> — خطر تثبيت golden قبل إثبات استقرار السلوك. يظل ترتيب ADR-110 المقترح: مراجعة جرد Domain على `main` → نمذجة → تثبيت golden بعد جولات تشغيل متكررة متطابقة.

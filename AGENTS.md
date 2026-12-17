@@ -75,7 +75,7 @@ ruff check tools/
 
 ## 5. CI وGitHub Actions
 
-- تحتوي شجرة فرع التكامل على أربعة عشر Workflow متتبعاً: `ci.yml` (Domain/Python)، و`core-ci.yml` (Core/.NET 10)، و`docs-governance.yml` (تدقيق الوثائق)، و`security-hardening.yml` (Gitleaks/actionlint/zizmor)، و`python-quality.yml` (Ruff)، و`security-research.yml` (بحث أمني ومراجعة تبعيات)، و`dependency-inventory.yml` (جرد التبعيات)، و`dependency-updates.yml` (تحديثات NuGet معزولة)، و`reconcile-branches.yml` (تجميع فروع محددة عبر PR)، و`release-package.yml` (تحقق وحزمة إصدار)، و`branch-policy.yml` (فحص وجهة PR وتسمية فرع المصدر)، و`server-runtime-ci.yml` (اختبارات Server Runtime)، و`playtest-prototype.yml` (فحوص نموذج اختبار اللعب)، و`opencode-review.yml` (مراجعة قراءة فقط مشروطة بفرع مخصص). الجرد الكامل مثبت أيضاً في `EXPECTED_WORKFLOWS` داخل `tools/github_workflow_tests/test_workflow_hygiene.py`. افحص الشجرة الحية وسجل التشغيلات على SHA المحدد قبل وصف الحالة؛ لا تفترض أن ملفات فرع التكامل مدمجة على `main`.
+- تحتوي شجرة فرع التكامل على خمسة عشر Workflow متتبعاً: `ci.yml` (Domain/Python)، و`core-ci.yml` (Core/.NET 10)، و`docs-governance.yml` (تدقيق الوثائق)، و`security-hardening.yml` (Gitleaks/actionlint/zizmor)، و`python-quality.yml` (Ruff)، و`security-research.yml` (بحث أمني ومراجعة تبعيات)، و`dependency-inventory.yml` (جرد التبعيات)، و`dependency-updates.yml` (تحديثات NuGet معزولة)، و`reconcile-branches.yml` (تجميع فروع محددة عبر PR)، و`release-package.yml` (تحقق وحزمة إصدار)، و`branch-policy.yml` (فحص وجهة PR وتسمية فرع المصدر)، و`server-runtime-ci.yml` (اختبارات Server Runtime)، و`playtest-prototype.yml` (فحوص نموذج اختبار اللعب)، و`brand-asset-verification.yml` (التحقق من أصول العلامة)، و`opencode-review.yml` (مراجعة قراءة فقط مشروطة بفرع مخصص). الجرد الكامل مثبت أيضاً في `EXPECTED_WORKFLOWS` داخل `tools/github_workflow_tests/test_workflow_hygiene.py`. افحص الشجرة الحية وسجل التشغيلات على SHA المحدد قبل وصف الحالة؛ لا تفترض أن ملفات فرع التكامل مدمجة على `main`.
 - وجود ملف Workflow لا يثبت أن GitHub Actions اشتغل أو نجح. تحقق من سجل التشغيل واربط النتيجة بالـ commit SHA قبل وصف الفحوص بأنها `VERIFIED`.
 - عند تعديل Workflow، حافظ على أقل صلاحيات لازمة، وثبّت إصدارات Actions وفق سياسة المستودع، ولا تضف أسراراً أو صلاحيات كتابة دون حاجة موثقة.
 
@@ -96,7 +96,7 @@ ruff check tools/
 - في Python، حافظ على قابلية القراءة، ووضح في التعليقات حدود المحاكاة والافتراضات.
 - أضف أو حدّث الاختبارات مع أي تغيير سلوكي.
 - اجعل التغييرات محددة وقابلة للمراجعة، ولا تجمع إعادة هيكلة واسعة مع تغيير سلوك غير مرتبط.
-- `main` هو الفرع الدائم المحمي. استخدم فرع عمل لكل تغيير وافتح Pull Request إلى `main`؛ لا تدفع مباشرة إلى `main`. يجب أن تنجح الفحوص المطلوبة وتُحل الملاحظات قبل الدمج. لا تتجاوز حماية الفرع أو required checks، ولا تدمج PR نيابة عن المالك دون تفويض منفصل.
+- `main` هو الفرع الدائم والمرجع الرسمي. استخدم فرع عمل لكل تغيير وافتح Pull Request إلى `main`؛ لا تدفع مباشرة إلى `main` وفق سياسة المالك. لقطة GitHub المتاحة بتاريخ 2026-12-07 أظهرت `protected=false` وrulesets فارغة، لذا لا تفترض وجود حماية أو required checks مفروضة إدارياً. لا تتجاوز أي حماية أو checks عند تفعيلها، ولا تدمج PR نيابة عن المالك دون تفويض منفصل.
 - لا تستخدم `force push` ولا تستبدل تاريخ Git.
 - أي تغيير في التوازن أو اعتماد قاعدة لعب يحتاج مراجعة بشرية صريحة.
 
