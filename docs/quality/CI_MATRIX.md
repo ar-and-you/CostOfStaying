@@ -10,6 +10,7 @@
 - `playtest-prototype.yml`: فحوص نموذج اختبار اللعب.
 - `opencode-review.yml`: مراجعة يدوية مشروطة بفرع مخصص؛ لا تعمل من `main`.
 - `branch-policy.yml`: فحص وجهة PR وتسمية فرع المصدر على Pull Requests؛ لا يعمل من `main`.
+- `brand-asset-verification.yml`: يفحص design tokens والتباين وأصول العلامة عند تغيّر `docs/brand/` أو `tools/brand/`، أو عند التشغيل اليدوي.
 
 ### `ci.yml` — Domain, Server Runtime, Host, Python and parity CI
 
