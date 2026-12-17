@@ -126,12 +126,16 @@ def _check_cross_field_invariants(
     if not isinstance(config, dict) or not isinstance(players, list) or not players:
         return
     player_count = config.get("playerCount")
-    if isinstance(player_count, int) and not isinstance(player_count, bool) and player_count > 0:
-        if len(players) != player_count:
-            errors.append(
-                f"{label}: config.playerCount={player_count} does not match "
-                f"players length={len(players)}"
-            )
+    if (
+        isinstance(player_count, int)
+        and not isinstance(player_count, bool)
+        and player_count > 0
+        and len(players) != player_count
+    ):
+        errors.append(
+            f"{label}: config.playerCount={player_count} does not match "
+            f"players length={len(players)}"
+        )
 
     max_steps = config.get("maxSteps")
     if (
