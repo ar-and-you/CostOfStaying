@@ -1,0 +1,44 @@
+name: Feature request or proposal
+description: Propose a change, gameplay value, or architectural direction for review.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gameplay balance values and architectural decisions require an explicit owner
+        decision recorded in the policy register or an accepted ADR. Marking a proposal
+        here does not make it `APPROVED`.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Gameplay value (PROPOSED / PROPOSED FOR PLAYTEST)
+        - Architecture or integration change
+        - Tooling or simulation
+        - Documentation or governance
+        - CI / security hardening
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Motivation
+      description: What problem does this solve? Link the relevant specification, ADR, or audit report.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: Concrete change, its scope, and the projects it touches.
+    validations:
+      required: true
+  - type: checkboxes
+    id: ack
+    attributes:
+      label: Acknowledgements
+      options:
+        - label: I read AGENTS.md and the relevant policies, and this proposal does not conflict with an accepted ADR.
+          required: true
+        - label: Any balance numbers included are labeled PROPOSED or PROPOSED FOR PLAYTEST.
+          required: true

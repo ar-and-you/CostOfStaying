@@ -1,6 +1,6 @@
 # Trusted Match Host Contract
 
-**Status: REQUIRED DESIGN CONTRACT / PARTIALLY IMPLEMENTED.** Core now provides a match-scoped single-writer gate and an admission-to-handler handoff primitive (PR #69). A complete trusted match host, concrete transport, authentication provider, or production deployment does not yet exist.
+**Status: REQUIRED DESIGN CONTRACT / PARTIALLY IMPLEMENTED on main (2026-12-07).** `TrustedMatchRuntime` now owns one Domain.Match and routes AddPlayer/Start/Tick/Actor-scoped operations through a bounded single-consumer `MatchMailbox`. This is an initial Host execution boundary, not a complete production host. Typed gameplay handlers, session authentication/transport integration, atomic mutation, reconnect, persistence/recovery, and production deployment remain unimplemented.
 
 ## 1. Authority model
 
@@ -26,35 +26,36 @@ Do not concurrently call `Tick`, `TryTransfer`, `CastVote`, `CollectEcho`, or `T
 
 ### Current implementation boundary
 
-The Core `MatchExecutionGate` is a non-blocking exclusive-entry primitive owned once by each `CoreComposition`. Its `TryTakeNextAndExecute` overloads accept either match-membership admission or the explicit gameplay-authorization pipeline. They perform dequeue/revalidation and invoke the handler while holding the same gate used by host-owned operations such as Tick. The handler's `Result` is propagated; a cross-match admission service is rejected before dequeue.
+The Core `MatchExecutionGate` remains a non-blocking exclusive-entry primitive within each `CoreComposition`; it is not itself the FIFO owner or a transaction. The Host `TrustedMatchRuntime` now creates and owns one Domain.Match, a bounded `MatchMailbox<WorkItem>` and one consumer. AddPlayer, Start, Tick, and actor-scoped delegates are routed through that mailbox. Actor operations revalidate Core membership, match-scoped identity mapping, and Domain player existence after dequeue.
 
-This is a building block, not a running host:
+The integrated runtime is deliberately limited:
 
-- The application must route every Tick and every aggregate mutation through the same gate instance. Calls that bypass it remain unprotected.
-- There is no dedicated actor loop, background worker, scheduling policy, retry mechanism, or host lifecycle yet.
-- The gate rejects overlapping entry; it does not wait in a FIFO of its own. FIFO ordering remains the responsibility of the existing bounded admission queue and the host's invocation discipline.
-- The gate is not a transaction and cannot roll back Domain mutations if a handler throws or returns failure after mutating state. Handlers must validate before mutation and make their mutation section exception-safe.
-- No concrete gameplay command handlers are supplied by this primitive, and no product policy is inferred.
+- It is process-local and single-match; there is no multi-match lifecycle manager.
+- `TryExecuteForActor<T>` still accepts a general trusted delegate, not a typed command catalog or registered handler set.
+- The delegate must be trusted, synchronous, bounded, and free of I/O. Never construct it from client input.
+- Expected gameplay rejection must return a failed Result before mutation. An unexpected exception faults the runtime and abandons queued work; this is fail-stop, not rollback or atomic mutation.
+- The mailbox serializes the operations routed through it only. Any caller that mutates the aggregate outside the runtime would violate ownership.
+- No session→actor binding from a credential-verified transport session is integrated; the API currently receives an ActorId from its trusted caller.
 
-PR #69 adds tests for shared gate identity, concurrent/reentrant rejection, queue-to-handler serialization, authorization revalidation, cross-match rejection, handler result propagation, and guard release after exceptions. These tests do not establish aggregate rollback or complete no-half-applied-state.
+PR #69 still verifies the Core gate. Host/Server.Runtime tests verify the integrated mailbox and resource lifecycle, but neither establishes rollback or complete no-half-applied-state.
 
-### Cross-assembly integration status (updated after D2 approval)
+### Cross-assembly integration status (ADR-101 accepted; implementation partial)
 
-D2 is now **APPROVED — Option A**. PR #70 implements the first approved slice: a Host-owned, process-local, bidirectional registry mapping Core `MatchId`/`ActorId` values to Domain match/player `Guid` values. It enforces match-scoped uniqueness, rejects missing and duplicate bindings, and supports player unbind/rejoin and match teardown. Core and Domain remain independent; Domain must not reference Core.
+ADR-101 is **ACCEPTED**. It confirms the Domain/Core separation, Host-owned process-local mapping between Core `MatchId`/`ActorId` and Domain match/player `Guid`, Domain as the sole gameplay state authority, Host ownership of monotonic time, separate Domain `RequestId` and Core `CommandSequenceId`, and canonical event ordering inside Domain. PR #70/#76 implemented identity mapping; the initial `TrustedMatchRuntime` subsequently integrated a live Domain.Match with a bounded mailbox and actor membership/mapping revalidation. Core and Domain remain independent; Domain must not reference Core.
 
-This resolves the identity-mapping decision, but it does **not** yet bind a live Domain `Match` instance to the Core execution gate. `MatchExecutionGate` still protects only operations explicitly routed through its shared instance. No claim is made that it currently locks Domain `Match.Tick` or gameplay mutations. The generic Server.Runtime `MatchMailbox<TMessage>` remains a separate bounded single-consumer primitive and is not yet wired to the Domain aggregate.
+The current runtime is not a complete host: it is single-match and process-local; it has no credential-verified session→actor binding, typed gameplay command catalog, atomic mutation/revision contract, durable idempotency, persistence/recovery, or production transport. The mailbox serializes only the operations routed through it. `MatchExecutionGate` remains a separate Core primitive and does not provide rollback.
 
-The next host integration must create and own the Domain aggregate, resolve its approved identity mapping, and route host-owned Tick and every future mutation through one shared serialized execution path. Do not add typed gameplay handlers until the command catalog and authorization contracts are approved. Do not claim atomicity or no-half-applied-state: the Core gate cannot roll back mutations after an exception. As of the 2026-12-07 D-03 decision, `Players`, `Events`, `Votes`, and `Debuffs` are read-only wrappers and echo ids are query-only; that does not make the aggregate thread-safe or a durable snapshot.
-
-The remaining implementation boundary for #66 is therefore the concrete Domain-owning host, trusted session-to-actor binding, serialized execution integration, atomic mutation/revision strategy, idempotency and retention policy, and deterministic integration tests. D2 approval does not approve gameplay policy changes or D-06 catch-up semantics.
+D-03 collection encapsulation and D-06 skip semantics are accepted/implemented (ADR-105/106). D2/D-07 are closed through ADR-101. D-04/F-003 retention/idempotency, F-001 gameplay command catalog, and product decisions such as reconnect remain separate gates. No new gameplay policy is inferred from the Host integration.
 
 ## 3. Time contract
 
 `Match.Tick(deltaSeconds)` uses both the caller-provided delta and `Clock.NowSeconds`. The host must advance the injected clock consistently before calling Tick, using a monotonic source rather than wall-clock time. Reject non-finite, negative, implausibly large, or stale time advances at the host boundary; record clock anomalies.
 
-Tick cadence matters. The current Collapse implementation applies at most one overdue Collapse per alive player per Tick and schedules the next event relative to the current clock time. A host that pauses for a long interval and then submits one large Tick can therefore skip intermediate Collapse occurrences. Until catch-up semantics are explicitly designed and tested, the host must tick regularly and enforce a bounded maximum delta; do not assume one large Tick is equivalent to many smaller Ticks.
+Tick cadence matters. The current Collapse implementation applies at most one overdue Collapse per alive player per Tick and schedules the next event relative to the current clock time. A host that pauses for a long interval and then submits one large Tick can therefore skip intermediate Collapse occurrences. D-06 now accepts the existing skip semantics: at most one overdue Collapse per alive player per Tick, with the next occurrence scheduled relative to the current clock time; missed intervals are not replayed. The Host must still enforce a bounded maximum Tick delta and test jitter/pause behavior. One large Tick is not equivalent to many smaller Ticks. PR #122 adds a configurable `maximumFrameDeltaSignalSeconds` guard to `TrustedMatchRuntime`; this validates the caller-supplied frame signal, not the actual elapsed monotonic clock gap. All checks passed on its final head `07c5dd47…`; it remains open and unmerged. PR #125 separately corrects Domain long-Tick Collapse behavior to match ADR-106; all checks passed on final head `63e16b74…`, also open and unmerged.
 
 ## 4. Transfer command contract
+
+For betrayal/ledger writes, the Host must independently resolve both typed identities through the match-scoped identity registry and validate that actor and victim are actual roster members. Do not infer self-targeting by comparing the underlying numeric values of `ActorId` and `VictimId`; those are distinct identity domains. PR #124 corrects that false comparison in Core, while the authoritative self-target check belongs here after Domain identity resolution.
 
 For each transfer intent, the host must:
 
