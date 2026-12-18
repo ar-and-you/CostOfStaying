@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from compare_parity import compare_snapshots  # noqa: E402
+from compare_parity import compare_snapshots
 
 
 def snapshot() -> dict:

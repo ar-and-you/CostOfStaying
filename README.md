@@ -9,10 +9,13 @@
 - `src/CostOfStaying.Host/`: نقطة تركيب Host تحتوي سجل ربط الهوية ونموذج Trusted Match Runtime/serialization أولياً؛ ليست خادماً شبكياً إنتاجياً ولا تثبت اكتمال gameplay handlers أو atomicity أو reconnect/persistence.
 - `tests/CostOfStaying.Domain.Tests/`: اختبارات NUnit تستهدف `.NET 10`.
 - `tests/CostOfStaying.Core.Tests/`: اختبارات NUnit تستهدف `.NET 10` وتستخدم SDK الجذري نفسه المحدد في `global.json`.
+- `tests/CostOfStaying.Host.Tests/` و`tests/CostOfStaying.Server.Runtime.Tests/`: اختبارات NUnit تستهدف `.NET 10` لطبقتي Host وServer Runtime.
+- `tests/parity/`: اختبارات comparator وأدوات مقارنة لقطة C# وPython واحدة؛ لا تثبت تكافؤاً عاماً بين التنفيذين.
+- `prototypes/`: نماذج `ParityRunner` و`Playtest` وUnity محلية؛ وجودها لا يثبت اكتمال تكامل Unity أو بناء Android.
 - `tools/balance_simulator/`: محاكي Python وملفات presets ومسح المعاملات.
 - `tools/playtest/`: مولد سجلات جلسات محاكاة آلية؛ لا ينتج جلسات لعب بشرية.
-- `test_parity.py` يختبر سلوك محاكي Python فقط؛ لا يشغّل C# ولا يثبت التكافؤ بين اللغتين.
-- لا يوجد مشروع Unity أو بناء Android/iOS أو خادم شبكي قابل للتشغيل في هذا المستودع حتى تاريخ هذه المراجعة.
+- `tools/balance_simulator/test_parity.py` يختبر محاكي Python فقط؛ مقارنة اللغتين محصورة في fixture واحد موثق في `docs/quality/CI_MATRIX.md`.
+- `prototypes/CostOfStaying.UnityPrototype/` يحتوي سكربتات محلية فقط، وليس مشروع Unity كاملاً؛ لا يوجد بناء Android/iOS أو خادم شبكي قابل للتشغيل في المستودع.
 
 ## التحقق المحلي
 
