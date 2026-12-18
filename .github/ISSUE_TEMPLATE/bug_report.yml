@@ -1,0 +1,54 @@
+name: Bug report
+description: Report a defect in existing code, tooling, or documentation.
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This project is in pre-production. Before filing, check that the behavior
+        contradicts an approved specification or accepted ADR on `main`, not a
+        proposed value that is not yet a decision.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Concise description of the defect and its impact.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction steps
+      description: Include the exact commands, commit SHA, and observed vs. expected behavior.
+      placeholder: |
+        1. On commit <SHA>:
+        2. `dotnet test ...`
+        3. Observed: ...
+           Expected: ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Domain (src/CostOfStaying.Domain)
+        - Core (src/CostOfStaying.Core)
+        - Server.Runtime (src/CostOfStaying.Server.Runtime)
+        - Host (src/CostOfStaying.Host)
+        - Tests
+        - Python tools (tools/)
+        - CI / GitHub Actions
+        - Documentation / governance
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: |
+        Test output, logs, or links. Do not claim VERIFIED for checks that were not run,
+        and do not attach secrets, credentials, or generated artifacts.
+    validations:
+      required: true

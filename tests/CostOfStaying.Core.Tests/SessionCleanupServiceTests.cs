@@ -117,6 +117,52 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
+        public void TryRemoveClosedSession_ReleasesReplayStateAcrossCompositionRootsSharingTheSameSessionRegistry()
+        {
+            var matchId = new MatchId(14);
+            CoreComposition firstComposition = CoreComposition.Create(matchId);
+            CoreComposition secondComposition = CoreComposition.Create(matchId);
+            var sessions = firstComposition.CreateSessionRegistry(4);
+            var firstQueue = firstComposition.CreateCommandAdmissionQueue<string>(8, 1, 4);
+            var secondQueue = secondComposition.CreateCommandAdmissionQueue<int>(8, 1, 4);
+
+            Assert.That(
+                firstComposition.CreateCommandAdmissionService(sessions, firstQueue),
+                Is.Not.Null);
+            Assert.That(
+                secondComposition.CreateCommandAdmissionService(sessions, secondQueue),
+                Is.Not.Null);
+
+            var firstSession = new SessionLifecycle(new SessionId(21));
+            Assert.That(sessions.Register(firstSession).IsSuccess, Is.True);
+            Assert.That(firstQueue.TryEnqueue(new CommandEnvelope<string>(
+                firstSession.SessionId, new CommandSequenceId(1), new ServerTick(1), "first")).IsSuccess,
+                Is.True);
+            Assert.That(secondQueue.TryEnqueue(new CommandEnvelope<int>(
+                firstSession.SessionId, new CommandSequenceId(1), new ServerTick(1), 1)).IsSuccess,
+                Is.True);
+            Assert.That(firstQueue.TryDequeue(out _), Is.True);
+            Assert.That(secondQueue.TryDequeue(out _), Is.True);
+            Assert.That(firstSession.TryClose().IsSuccess, Is.True);
+
+            IConnectionSessionRegistry connections =
+                firstComposition.CreateConnectionSessionRegistry(sessions, 4);
+            ISessionCleanupService<string> cleanup =
+                firstComposition.CreateSessionCleanupService(sessions, firstQueue, connections);
+
+            Assert.That(cleanup.TryRemoveClosedSession(firstSession.SessionId).IsSuccess, Is.True);
+
+            var nextSession = new SessionLifecycle(new SessionId(22));
+            Assert.That(sessions.Register(nextSession).IsSuccess, Is.True);
+            Assert.That(firstQueue.TryEnqueue(new CommandEnvelope<string>(
+                nextSession.SessionId, new CommandSequenceId(1), new ServerTick(2), "next")).IsSuccess,
+                Is.True);
+            Assert.That(secondQueue.TryEnqueue(new CommandEnvelope<int>(
+                nextSession.SessionId, new CommandSequenceId(1), new ServerTick(2), 2)).IsSuccess,
+                Is.True);
+        }
+
+        [Test]
         public void TryRemoveClosedSession_PreflightsAllQueuesBeforeResettingAnyReplayState()
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(6));
