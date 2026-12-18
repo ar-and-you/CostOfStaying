@@ -39,7 +39,7 @@ Build a source-grounded model of state transitions and time-dependent behavior. 
 - Domain has its own `MatchState` and `PlayerState`; Core has separate `MatchPhase`, `PlayerLifecycleState`, and `SessionState`. Similar labels do not prove semantic equivalence.
 - Domain transitions a player from `Alive` to `Spirit` at zero Vitality. Do not claim `Dead` is an active transition without source evidence.
 - Core `VitalityAccount` exposes `TryResurrect` and `TryEliminate`; these are not Domain gameplay rules.
-- Domain time uses `IMatchClock.NowSeconds` and a supplied `Tick(deltaSeconds)`; Core `ServerTick` is a separate value model. Do not infer a conversion or shared time authority.
+- Domain time uses `IMatchClock.NowSeconds` and `Tick(deltaSeconds)`. ADR-101 assigns the monotonic clock to Host and defines `ServerTick = floor(elapsed / tickInterval)`; Core `ServerTick` remains a distinct value type. Do not infer a finalized tick interval, overflow/restart policy, or exact mapping beyond that accepted formula.
 - The gameplay rules document remains `PROPOSED FOR PLAYTEST`. Preserve unresolved disconnect, outcome-priority, and timing decisions.
 
 ## Output format
