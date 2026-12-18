@@ -25,7 +25,6 @@ public bool CollectEcho(Guid playerId, string echoId)
 4. بث حدث `DomainEventKind.EchoCollected` (`DomainEvent.cs:17`) بحمولة: `playerId` + `detail = echoId` (بلا `targetId`).
 5. إرجاع `true`.
 
-
 ## 2. خصائص بنيوية مهمة للتكافؤ
 
 - **معرّفات Echo قادمة من الخارج**: لا يوجد في Domain أي مولّد أو جدولة لظهور echoes — `echoId` سلسلة يوردها المستدعي (Host). أي نمذجة في المحاكي يجب أن تعامل echoIds كمدخلات سيناريو صريحة (actions)، لا كأحداث ذاتية.
