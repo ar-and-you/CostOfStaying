@@ -1,0 +1,16 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability report
+    url: https://github.com/ar-and-you/CostOfStaying/blob/main/SECURITY.md
+    about: >
+      Do not open a public issue for suspected vulnerabilities. Follow SECURITY.md:
+      use GitHub private vulnerability reporting when enabled, or contact the
+      repository owner through a private channel.
+  - name: Contribution guide
+    url: https://github.com/ar-and-you/CostOfStaying/blob/main/CONTRIBUTING.md
+    about: >
+      Read AGENTS.md, README.md, and ROADMAP.md before filing an issue. The project
+      is in pre-production; proposed values are not approved decisions.
+  - name: Governance and branch policy
+    url: https://github.com/ar-and-you/CostOfStaying/blob/main/docs/governance/PROJECT_GOVERNANCE.md
+    about: Sources of truth, decision statuses, and the branch lifecycle policy.

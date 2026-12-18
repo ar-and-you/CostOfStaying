@@ -44,6 +44,36 @@ namespace CostOfStaying.Domain.Tests
             Assert.That(match.Votes.Count, Is.EqualTo(3));
         }
 
+        [Test]
+        public void Vote_Does_Not_Open_At_Match_Start_With_Three_Alive()
+        {
+            var config = new MatchConfig
+            {
+                StartingVitality = 100,
+                BaseDecayPerSecond = 0.01,
+                CollapseDecayIncreasePerSecond = 0.01,
+                CollapseIntervalSeconds = 1000,
+                CollapseIntervalThreeAliveSeconds = 15,
+                DebuffDurationSeconds = 30,
+                DebuffDecayBonusPerSecond = 0.01,
+                TransferCooldownSeconds = 5,
+                VoteDurationSeconds = 20,
+                MatchTimeLimitSeconds = 1200,
+                PlayerCount = 3
+            };
+            var clock = new ManualClock(0);
+            var match = new Match(Guid.NewGuid(), config, clock);
+            for (int i = 0; i < 3; i++) match.AddPlayer(Guid.NewGuid());
+            match.Start();
+
+            clock.Advance(1);
+            match.Tick(1);
+
+            Assert.That(match.State, Is.EqualTo(MatchState.Running));
+            Assert.That(match.VoteHasBeenOpened, Is.False);
+            Assert.That(match.Votes, Is.Empty);
+        }
+
 
         [Test]
         public void Vote_Rejects_Player_No_Longer_Present_In_Match_Roster()
@@ -288,8 +318,10 @@ namespace CostOfStaying.Domain.Tests
             var ended = match.Events.FirstOrDefault(e => e.Kind == DomainEventKind.MatchEnded);
             Assert.That(ended, Is.Not.Null);
             Assert.That(ended!.AtSeconds, Is.EqualTo(5).Within(1e-9));
+            // The match ends at t=5 before the delayed Tick endpoint (t=10).
+            // ADR-106 skips overdue Collapse intervals; no historical Collapse is replayed.
             var collapses = match.Events.Where(e => e.Kind == DomainEventKind.CollapseApplied).Select(e => e.AtSeconds).ToList();
-            Assert.That(collapses, Is.EqualTo(new[] { 2.0, 4.0 }));
+            Assert.That(collapses, Is.Empty);
         }
     }
 }
