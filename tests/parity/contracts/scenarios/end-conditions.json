@@ -1,0 +1,15 @@
+{
+  "name": "end-conditions",
+  "description": "PROPOSED TEST VECTOR - a shortened matchTimeLimitSeconds (test value only, not balance) ends the match at the time limit; an earlier transfer makes vitality diverge so the limit produces a TimeLimit winner rather than a draw.",
+  "seed": 0,
+  "preset": "default",
+  "steps": 400,
+  "stepSeconds": 0.1,
+  "configOverrides": {
+    "matchTimeLimitSeconds": 30.0,
+    "debuffDecayBonusPerSecond": 0.5
+  },
+  "actions": [
+    {"type": "transfer", "atSeconds": 21.0, "source": "P0", "target": "P1", "distance": 1.0, "requestId": "parity-req-1"}
+  ]
+}

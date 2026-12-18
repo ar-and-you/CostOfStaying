@@ -1,0 +1,12 @@
+{
+  "name": "transfer-rejected",
+  "description": "PROPOSED TEST VECTOR - a transfer attempt beyond transferRangeMeters is rejected with the default preset.",
+  "seed": 0,
+  "preset": "default",
+  "steps": 250,
+  "stepSeconds": 0.1,
+  "configOverrides": {},
+  "actions": [
+    {"type": "transfer", "atSeconds": 21.0, "source": "P0", "target": "P1", "distance": 5.0, "requestId": "parity-req-reject"}
+  ]
+}

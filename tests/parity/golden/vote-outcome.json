@@ -1,0 +1,170 @@
+{
+  "outcome": "CollectiveSurrender",
+  "executedSteps": 80,
+  "elapsedSeconds": 40,
+  "config": {
+    "startingVitality": 100,
+    "baseDecayPerSecond": 1,
+    "collapseDecayIncreasePerSecond": 0,
+    "collapseIntervalSeconds": 20,
+    "collapseIntervalThreeAliveSeconds": 15,
+    "debuffDurationSeconds": 30,
+    "debuffDecayBonusPerSecond": 2,
+    "transferCooldownSeconds": 5,
+    "maxActiveDebuffs": 3,
+    "transferRangeMeters": 2,
+    "voteDurationSeconds": 20,
+    "matchTimeLimitSeconds": 1200,
+    "playerCount": 4,
+    "hintCooldownSeconds": 15,
+    "stepSeconds": 0.5,
+    "maxSteps": 120
+  },
+  "players": [
+    {
+      "id": "P0",
+      "state": "Alive",
+      "betrayal": 1,
+      "vitality": 58
+    },
+    {
+      "id": "P1",
+      "state": "Spirit",
+      "betrayal": 0,
+      "vitality": 0
+    },
+    {
+      "id": "P2",
+      "state": "Alive",
+      "betrayal": 0,
+      "vitality": 18
+    },
+    {
+      "id": "P3",
+      "state": "Alive",
+      "betrayal": 0,
+      "vitality": 18
+    }
+  ],
+  "events": [
+    {
+      "kind": "MatchStarted",
+      "atSeconds": 0,
+      "actor": null,
+      "target": null,
+      "detail": "players=4"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 20,
+      "actor": "P0",
+      "target": null,
+      "detail": "interval=20.0s decay=1.000"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 20,
+      "actor": "P1",
+      "target": null,
+      "detail": "interval=20.0s decay=1.000"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 20,
+      "actor": "P2",
+      "target": null,
+      "detail": "interval=20.0s decay=1.000"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 20,
+      "actor": "P3",
+      "target": null,
+      "detail": "interval=20.0s decay=1.000"
+    },
+    {
+      "kind": "DebuffTransferred",
+      "atSeconds": 20,
+      "actor": "P0",
+      "target": "P1",
+      "detail": "debuff=collapse-10000000000000000000000000000001-000000000001"
+    },
+    {
+      "kind": "BetrayalIncreased",
+      "atSeconds": 20,
+      "actor": "P0",
+      "target": null,
+      "detail": "betrayal=1"
+    },
+    {
+      "kind": "PlayerDied",
+      "atSeconds": 36,
+      "actor": "P1",
+      "target": null,
+      "detail": "Alive-\u003ESpirit"
+    },
+    {
+      "kind": "VoteOpened",
+      "atSeconds": 36,
+      "actor": null,
+      "target": null,
+      "detail": "deadline=56.0s voters=3"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 39,
+      "actor": "P0",
+      "target": null,
+      "detail": "interval=15.0s decay=1.000"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 39,
+      "actor": "P2",
+      "target": null,
+      "detail": "interval=15.0s decay=1.000"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 39,
+      "actor": "P3",
+      "target": null,
+      "detail": "interval=15.0s decay=1.000"
+    },
+    {
+      "kind": "VoteCast",
+      "atSeconds": 40,
+      "actor": "P0",
+      "target": null,
+      "detail": "Yes"
+    },
+    {
+      "kind": "VoteCast",
+      "atSeconds": 40,
+      "actor": "P2",
+      "target": null,
+      "detail": "Yes"
+    },
+    {
+      "kind": "VoteCast",
+      "atSeconds": 40,
+      "actor": "P3",
+      "target": null,
+      "detail": "Yes"
+    },
+    {
+      "kind": "VoteClosed",
+      "atSeconds": 40,
+      "actor": null,
+      "target": null,
+      "detail": "unanimous Yes"
+    },
+    {
+      "kind": "MatchEnded",
+      "atSeconds": 40,
+      "actor": null,
+      "target": null,
+      "detail": "CollectiveSurrender"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "single-transfer",
+  "description": "PROPOSED TEST VECTOR - backward-compatible legacy baseline: one suffering transfer from P0 to P1 at 21 seconds with the default preset.",
+  "seed": 0,
+  "preset": "default",
+  "steps": 250,
+  "stepSeconds": 0.1,
+  "configOverrides": {},
+  "actions": [
+    {"type": "transfer", "atSeconds": 21.0, "source": "P0", "target": "P1", "distance": 1.0, "requestId": "parity-req-1"}
+  ]
+}

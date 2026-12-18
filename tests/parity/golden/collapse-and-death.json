@@ -1,0 +1,149 @@
+{
+  "outcome": "MutualCollapse",
+  "executedSteps": 500,
+  "elapsedSeconds": 50.00000000000044,
+  "config": {
+    "startingVitality": 100,
+    "baseDecayPerSecond": 2,
+    "collapseDecayIncreasePerSecond": 0,
+    "collapseIntervalSeconds": 20,
+    "collapseIntervalThreeAliveSeconds": 15,
+    "debuffDurationSeconds": 30,
+    "debuffDecayBonusPerSecond": 0,
+    "transferCooldownSeconds": 5,
+    "maxActiveDebuffs": 3,
+    "transferRangeMeters": 2,
+    "voteDurationSeconds": 20,
+    "matchTimeLimitSeconds": 1200,
+    "playerCount": 4,
+    "hintCooldownSeconds": 15,
+    "stepSeconds": 0.1,
+    "maxSteps": 600
+  },
+  "players": [
+    {
+      "id": "P0",
+      "state": "Spirit",
+      "betrayal": 0,
+      "vitality": 0
+    },
+    {
+      "id": "P1",
+      "state": "Spirit",
+      "betrayal": 0,
+      "vitality": 0
+    },
+    {
+      "id": "P2",
+      "state": "Spirit",
+      "betrayal": 0,
+      "vitality": 0
+    },
+    {
+      "id": "P3",
+      "state": "Spirit",
+      "betrayal": 0,
+      "vitality": 0
+    }
+  ],
+  "events": [
+    {
+      "kind": "MatchStarted",
+      "atSeconds": 0,
+      "actor": null,
+      "target": null,
+      "detail": "players=4"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 20,
+      "actor": "P0",
+      "target": null,
+      "detail": "interval=20.0s decay=2.000"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 20,
+      "actor": "P1",
+      "target": null,
+      "detail": "interval=20.0s decay=2.000"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 20,
+      "actor": "P2",
+      "target": null,
+      "detail": "interval=20.0s decay=2.000"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 20,
+      "actor": "P3",
+      "target": null,
+      "detail": "interval=20.0s decay=2.000"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 40,
+      "actor": "P0",
+      "target": null,
+      "detail": "interval=20.0s decay=2.000"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 40,
+      "actor": "P1",
+      "target": null,
+      "detail": "interval=20.0s decay=2.000"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 40,
+      "actor": "P2",
+      "target": null,
+      "detail": "interval=20.0s decay=2.000"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 40,
+      "actor": "P3",
+      "target": null,
+      "detail": "interval=20.0s decay=2.000"
+    },
+    {
+      "kind": "PlayerDied",
+      "atSeconds": 50,
+      "actor": "P0",
+      "target": null,
+      "detail": "Alive-\u003ESpirit"
+    },
+    {
+      "kind": "PlayerDied",
+      "atSeconds": 50,
+      "actor": "P1",
+      "target": null,
+      "detail": "Alive-\u003ESpirit"
+    },
+    {
+      "kind": "PlayerDied",
+      "atSeconds": 50,
+      "actor": "P2",
+      "target": null,
+      "detail": "Alive-\u003ESpirit"
+    },
+    {
+      "kind": "PlayerDied",
+      "atSeconds": 50,
+      "actor": "P3",
+      "target": null,
+      "detail": "Alive-\u003ESpirit"
+    },
+    {
+      "kind": "MatchEnded",
+      "atSeconds": 50,
+      "actor": null,
+      "target": null,
+      "detail": "MutualCollapse"
+    }
+  ]
+}

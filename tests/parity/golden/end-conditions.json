@@ -1,0 +1,107 @@
+{
+  "outcome": "TimeLimit",
+  "executedSteps": 300,
+  "elapsedSeconds": 30.000000000000156,
+  "config": {
+    "startingVitality": 100,
+    "baseDecayPerSecond": 0.1,
+    "collapseDecayIncreasePerSecond": 0.02,
+    "collapseIntervalSeconds": 20,
+    "collapseIntervalThreeAliveSeconds": 15,
+    "debuffDurationSeconds": 30,
+    "debuffDecayBonusPerSecond": 0.5,
+    "transferCooldownSeconds": 5,
+    "maxActiveDebuffs": 3,
+    "transferRangeMeters": 2,
+    "voteDurationSeconds": 20,
+    "matchTimeLimitSeconds": 30,
+    "playerCount": 4,
+    "hintCooldownSeconds": 15,
+    "stepSeconds": 0.1,
+    "maxSteps": 400
+  },
+  "players": [
+    {
+      "id": "P0",
+      "state": "Alive",
+      "betrayal": 1,
+      "vitality": 96.3
+    },
+    {
+      "id": "P1",
+      "state": "Alive",
+      "betrayal": 0,
+      "vitality": 87.3
+    },
+    {
+      "id": "P2",
+      "state": "Alive",
+      "betrayal": 0,
+      "vitality": 91.8
+    },
+    {
+      "id": "P3",
+      "state": "Alive",
+      "betrayal": 0,
+      "vitality": 91.8
+    }
+  ],
+  "events": [
+    {
+      "kind": "MatchStarted",
+      "atSeconds": 0,
+      "actor": null,
+      "target": null,
+      "detail": "players=4"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 20,
+      "actor": "P0",
+      "target": null,
+      "detail": "interval=20.0s decay=0.120"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 20,
+      "actor": "P1",
+      "target": null,
+      "detail": "interval=20.0s decay=0.120"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 20,
+      "actor": "P2",
+      "target": null,
+      "detail": "interval=20.0s decay=0.120"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 20,
+      "actor": "P3",
+      "target": null,
+      "detail": "interval=20.0s decay=0.120"
+    },
+    {
+      "kind": "DebuffTransferred",
+      "atSeconds": 21,
+      "actor": "P0",
+      "target": "P1",
+      "detail": "debuff=collapse-10000000000000000000000000000001-000000000001"
+    },
+    {
+      "kind": "BetrayalIncreased",
+      "atSeconds": 21,
+      "actor": "P0",
+      "target": null,
+      "detail": "betrayal=1"
+    },
+    {
+      "kind": "MatchEnded",
+      "atSeconds": 30,
+      "actor": "P0",
+      "target": null,
+      "detail": "TimeLimit winner vitality=96.30"
+    }
+  ]
+}

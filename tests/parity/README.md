@@ -4,25 +4,59 @@
 
 ## Included tooling
 
-- `prototypes/CostOfStaying.ParityRunner/`: deterministic .NET 10 runner over `Match` and `ManualClock`.
-- `tools/balance_simulator/export_parity_snapshot.py`: Python snapshot exporter using the `default` preset.
-- `compare_parity.py`: strict contract validation, configuration parity, actual executed-step/time parity, duplicate-key/player-ID rejection, and state/outcome/vitality comparison.
-- `contracts/output.schema.json`: draft JSON Schema for the exported snapshot.
+- `prototypes/CostOfStaying.ParityRunner/`: deterministic .NET 10 runner over `Match` and `ManualClock`; scenario JSON is supplied on stdin, not through a file-path argument.
+- `tools/balance_simulator/export_parity_snapshot.py`: Python snapshot exporter, also driven by the same scenario files.
+- `compare_parity.py`: strict contract validation, configuration parity, actual executed-step/time parity, duplicate-key/player-ID rejection, state/outcome/vitality comparison, and order-sensitive event comparison. Its CLI reads a JSON object with exactly `python` and `csharp` snapshots from stdin; it does not accept arbitrary file paths.
+- `run_scenarios.py`: runs every scenario end to end (live C# vs live Python vs committed golden) and exits non-zero on ANY mismatch.
+- `contracts/output.schema.json`: draft JSON Schema for the exported snapshot (including the optional `events` array).
+- `contracts/scenarios/*.json`: shared scenario vectors. Each file declares an explicit fixed `seed`, a `preset`, `steps`, `stepSeconds`, optional `configOverrides`, and an ordered `actions` list (`transfer`, `vote`, `voteAll`).
+- `golden/*.json`: committed C# snapshots used as drift baselines.
 
-## CI fixture
+## Scenarios
+
+All scenario values are `PROPOSED TEST VECTOR` inputs for verification only — they are not balance proposals and do not change `MatchConfig` defaults or `presets.json`.
+
+| Scenario | Covers |
+| --- | --- |
+| `single-transfer` | Legacy baseline vector: one transfer at 21 s (backward compatible with the pre-scenario fixture). |
+| `multi-transfer-chain` | A chain of three transfers spaced beyond `transferCooldownSeconds`. |
+| `transfer-rejected` | `TransferRejected` on an out-of-range transfer. |
+| `debuff-stacking` | Transfers onto one target up to `maxActiveDebuffs`; the last is rejected (target full). |
+| `collapse-and-death` | Collapse, death, Spirit transition, and `MutualCollapse` end. |
+| `vote-outcome` | Death opens the unanimous-surrender vote; `voteAll` ends the match in `CollectiveSurrender`. |
+| `end-conditions` | Shortened time limit producing a `TimeLimit` winner (not a draw). |
+
+Event comparison is strictly order-sensitive over `kind`, `atSeconds` (tolerance `1e-6`), `actor`, and `target`. The `detail` field is informational: C# and Python format details differently (for example debuff IDs), so it is validated for type only, never compared.
+
+Several scenarios are tuned so vitality reaches zero exactly on a tick boundary: the C# Domain reports sub-tick death times (interpolated inside `Tick`), while the Python simulator detects death only at tick boundaries. Boundary-exact crossings keep death times identical; mid-tick crossings legitimately differ by up to one step and would fail event comparison.
+
+## Running the suite
 
 ```bash
-dotnet run --project prototypes/CostOfStaying.ParityRunner/CostOfStaying.ParityRunner.csproj --configuration Release -- --steps 250 --step-seconds 0.1 > /tmp/csharp-parity.json
-python3 tools/balance_simulator/export_parity_snapshot.py --steps 250 --step-seconds 0.1 > /tmp/python-parity.json
-python3 tests/parity/compare_parity.py --python-json /tmp/python-parity.json --csharp-json /tmp/csharp-parity.json
+python3 tests/parity/run_scenarios.py
+# optional overrides and subsets:
+python3 tests/parity/run_scenarios.py --steps 250 --step-seconds 0.1
+python3 tests/parity/run_scenarios.py --scenario single-transfer
 ```
 
-`--steps` is a maximum, not a guaranteed number of ticks. The output therefore records both `executedSteps` and `elapsedSeconds`; the comparator checks them instead of assuming the requested maximum was reached. Both simulations attempt the same single transfer at the first simulation boundary at or after 21 seconds.
+The suite exits non-zero on any live-parity or golden mismatch.
+
+## Regenerating golden snapshots (manual only)
+
+Golden files are never regenerated automatically, and never updated on mismatch. To regenerate them by hand after an intentional Domain change:
+
+```bash
+for s in tests/parity/contracts/scenarios/*.json; do
+  name=$(basename "$s" .json)
+  cat "$s" | dotnet run --project prototypes/CostOfStaying.ParityRunner/CostOfStaying.ParityRunner.csproj --configuration Release -- --scenario-stdin > "tests/parity/golden/${name}.json"
+done
+```
+
+Review the diff of every regenerated golden file before committing it.
 
 ## Limitations
 
 - CI is the execution authority for the C# runner; do not claim parity unless the exact-head workflow succeeds.
-- The current fixture does not cover all Tick sizes, event ordering, reconnect, or every Domain transition.
-- The scenario is still hard-coded; no shared action-input schema exists yet.
-- A single matching final snapshot is not proof of general behavioral equivalence, balance correctness, Unity readiness, or human playtest completion.
+- The suite does not cover reconnect, echo/hint interaction, or every Domain transition; the Python simulator does not implement echo/hint yet.
+- A matching snapshot set is not proof of general behavioral equivalence, balance correctness, Unity readiness, or human playtest completion.
 - Never update golden data automatically on mismatch.
