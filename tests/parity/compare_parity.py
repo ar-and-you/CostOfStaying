@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Strict comparator for the draft C# Domain ↔ Python simulator snapshot."""
+
 from __future__ import annotations
 
 import argparse
@@ -13,22 +14,39 @@ _TOP_LEVEL_FIELDS = {"outcome", "config", "players", "executedSteps", "elapsedSe
 _OPTIONAL_TOP_LEVEL_FIELDS = {"events"}
 _EVENT_FIELDS = {"kind", "atSeconds", "actor", "target", "detail"}
 _CONFIG_NUMERIC_FIELDS = {
-    "startingVitality", "baseDecayPerSecond", "collapseDecayIncreasePerSecond",
-    "collapseIntervalSeconds", "collapseIntervalThreeAliveSeconds",
-    "debuffDurationSeconds", "debuffDecayBonusPerSecond", "transferCooldownSeconds",
-    "transferRangeMeters", "voteDurationSeconds", "matchTimeLimitSeconds",
-    "hintCooldownSeconds", "stepSeconds",
+    "startingVitality",
+    "baseDecayPerSecond",
+    "collapseDecayIncreasePerSecond",
+    "collapseIntervalSeconds",
+    "collapseIntervalThreeAliveSeconds",
+    "debuffDurationSeconds",
+    "debuffDecayBonusPerSecond",
+    "transferCooldownSeconds",
+    "transferRangeMeters",
+    "voteDurationSeconds",
+    "matchTimeLimitSeconds",
+    "hintCooldownSeconds",
+    "stepSeconds",
 }
 _CONFIG_INTEGER_FIELDS = {"maxActiveDebuffs", "playerCount", "maxSteps"}
 _REQUIRED_CONFIG_FIELDS = _CONFIG_NUMERIC_FIELDS | _CONFIG_INTEGER_FIELDS
 _POSITIVE_CONFIG_FIELDS = {
-    "startingVitality", "collapseIntervalSeconds", "collapseIntervalThreeAliveSeconds",
-    "debuffDurationSeconds", "voteDurationSeconds", "matchTimeLimitSeconds", "stepSeconds",
+    "startingVitality",
+    "collapseIntervalSeconds",
+    "collapseIntervalThreeAliveSeconds",
+    "debuffDurationSeconds",
+    "voteDurationSeconds",
+    "matchTimeLimitSeconds",
+    "stepSeconds",
 }
 
 
 def _is_finite_number(value: Any) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+    )
 
 
 def _validate_top_level(
@@ -37,9 +55,13 @@ def _validate_top_level(
     missing_top = _TOP_LEVEL_FIELDS - set(data)
     extra_top = set(data) - _TOP_LEVEL_FIELDS - _OPTIONAL_TOP_LEVEL_FIELDS
     if missing_top:
-        errors.append(f"{label}: missing top-level fields: {', '.join(sorted(missing_top))}")
+        errors.append(
+            f"{label}: missing top-level fields: {', '.join(sorted(missing_top))}"
+        )
     if extra_top:
-        errors.append(f"{label}: unexpected top-level fields: {', '.join(sorted(extra_top))}")
+        errors.append(
+            f"{label}: unexpected top-level fields: {', '.join(sorted(extra_top))}"
+        )
     if not isinstance(data.get("outcome"), str) or not data["outcome"].strip():
         errors.append(f"{label}: outcome must be a non-empty string")
     executed = data.get("executedSteps")
@@ -60,7 +82,9 @@ def _validate_config(config: Any, label: str, errors: list[str]) -> None:
     if missing:
         errors.append(f"{label}: config missing fields: {', '.join(sorted(missing))}")
     if extra:
-        errors.append(f"{label}: config has unexpected fields: {', '.join(sorted(extra))}")
+        errors.append(
+            f"{label}: config has unexpected fields: {', '.join(sorted(extra))}"
+        )
     for field in sorted(_CONFIG_NUMERIC_FIELDS & set(config)):
         value = config[field]
         if not _is_finite_number(value):
@@ -214,7 +238,9 @@ def _validate_snapshot(
     _validate_config(config, label, errors)
     players = data.get("players")
     players_by_id = _validate_players(players, label, errors)
-    _check_cross_field_invariants(config, players, executed, elapsed, label, errors, tol)
+    _check_cross_field_invariants(
+        config, players, executed, elapsed, label, errors, tol
+    )
     if data.get("events") is not None:
         _validate_events(data["events"], label, errors)
     return errors, players_by_id
@@ -229,29 +255,51 @@ def compare_snapshots(py_data: Any, cs_data: Any, tol: float = 1e-6) -> list[str
     if errors:
         return errors
     if py_data["outcome"] != cs_data["outcome"]:
-        errors.append(f"Outcome mismatch: python={py_data['outcome']!r} vs csharp={cs_data['outcome']!r}")
+        errors.append(
+            f"Outcome mismatch: python={py_data['outcome']!r} vs csharp={cs_data['outcome']!r}"
+        )
     if py_data["executedSteps"] != cs_data["executedSteps"]:
-        errors.append(f"Executed steps mismatch: python={py_data['executedSteps']} vs csharp={cs_data['executedSteps']}")
-    if not math.isclose(py_data["elapsedSeconds"], cs_data["elapsedSeconds"], abs_tol=tol, rel_tol=0.0):
-        errors.append(f"Elapsed time mismatch: python={py_data['elapsedSeconds']} vs csharp={cs_data['elapsedSeconds']} (tol={tol})")
+        errors.append(
+            f"Executed steps mismatch: python={py_data['executedSteps']} vs csharp={cs_data['executedSteps']}"
+        )
+    if not math.isclose(
+        py_data["elapsedSeconds"], cs_data["elapsedSeconds"], abs_tol=tol, rel_tol=0.0
+    ):
+        errors.append(
+            f"Elapsed time mismatch: python={py_data['elapsedSeconds']} vs csharp={cs_data['elapsedSeconds']} (tol={tol})"
+        )
     for field in sorted(_REQUIRED_CONFIG_FIELDS):
         pv, cv = py_data["config"][field], cs_data["config"][field]
         if field in _CONFIG_INTEGER_FIELDS:
             if pv != cv:
-                errors.append(f"Config {field} mismatch: python={pv!r} vs csharp={cv!r}")
+                errors.append(
+                    f"Config {field} mismatch: python={pv!r} vs csharp={cv!r}"
+                )
         elif not math.isclose(float(pv), float(cv), abs_tol=tol, rel_tol=0.0):
-            errors.append(f"Config {field} mismatch: python={pv!r} vs csharp={cv!r} (tol={tol})")
+            errors.append(
+                f"Config {field} mismatch: python={pv!r} vs csharp={cv!r} (tol={tol})"
+            )
     if set(py_players) != set(cs_players):
-        errors.append(f"Player ID set mismatch: python={sorted(py_players)} vs csharp={sorted(cs_players)}")
+        errors.append(
+            f"Player ID set mismatch: python={sorted(py_players)} vs csharp={sorted(cs_players)}"
+        )
         return errors
     for pid in sorted(py_players):
         pp, cp = py_players[pid], cs_players[pid]
         if pp.get("state") != cp.get("state"):
-            errors.append(f"{pid} state mismatch: {pp.get('state')!r} vs {cp.get('state')!r}")
+            errors.append(
+                f"{pid} state mismatch: {pp.get('state')!r} vs {cp.get('state')!r}"
+            )
         if pp.get("betrayal") != cp.get("betrayal"):
-            errors.append(f"{pid} betrayal mismatch: {pp.get('betrayal')!r} vs {cp.get('betrayal')!r}")
-        if not math.isclose(float(pp["vitality"]), float(cp["vitality"]), abs_tol=tol, rel_tol=0.0):
-            errors.append(f"{pid} vitality mismatch: {pp['vitality']} vs {cp['vitality']} (tol={tol})")
+            errors.append(
+                f"{pid} betrayal mismatch: {pp.get('betrayal')!r} vs {cp.get('betrayal')!r}"
+            )
+        if not math.isclose(
+            float(pp["vitality"]), float(cp["vitality"]), abs_tol=tol, rel_tol=0.0
+        ):
+            errors.append(
+                f"{pid} vitality mismatch: {pp['vitality']} vs {cp['vitality']} (tol={tol})"
+            )
     _compare_events(py_data.get("events"), cs_data.get("events"), tol, errors)
     return errors
 
@@ -262,7 +310,9 @@ def _compare_events(
     if py_events is None and cs_events is None:
         return
     if py_events is None or cs_events is None:
-        errors.append("Events presence mismatch: one snapshot has 'events', the other does not")
+        errors.append(
+            "Events presence mismatch: one snapshot has 'events', the other does not"
+        )
         return
     if len(py_events) != len(cs_events):
         errors.append(
@@ -276,7 +326,10 @@ def _compare_events(
             )
             return
         if not math.isclose(
-            float(py_event["atSeconds"]), float(cs_event["atSeconds"]), abs_tol=tol, rel_tol=0.0
+            float(py_event["atSeconds"]),
+            float(cs_event["atSeconds"]),
+            abs_tol=tol,
+            rel_tol=0.0,
         ):
             errors.append(
                 f"Event[{index}] atSeconds mismatch: python={py_event['atSeconds']} vs "
@@ -311,32 +364,44 @@ def _reject_nonfinite(token: str) -> None:
     raise ValueError(f"non-standard non-finite JSON number: {token}")
 
 
-def _read_json(path: Path) -> Any:
+def _parse_json(text: str) -> Any:
     return json.loads(
-        path.read_text(encoding="utf-8"),
+        text,
         object_pairs_hook=_reject_duplicate_keys,
         parse_constant=_reject_nonfinite,
     )
 
 
+def _read_json(path: Path) -> Any:
+    """Read a repository-controlled fixture path selected from a trusted catalog."""
+    return _parse_json(path.read_text(encoding="utf-8"))
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Compare draft Python and C# Domain snapshots.")
-    parser.add_argument("--python-json", type=Path, required=True)
-    parser.add_argument("--csharp-json", type=Path, required=True)
+    parser = argparse.ArgumentParser(
+        description="Compare draft Python and C# Domain snapshots."
+    )
     parser.add_argument("--tol", type=float, default=1e-6)
     args = parser.parse_args()
     try:
-        py_data = _read_json(args.python_json)
-        cs_data = _read_json(args.csharp_json)
+        payload = _parse_json(sys.stdin.read())
+        if not isinstance(payload, dict) or set(payload) != {"python", "csharp"}:
+            raise ValueError(
+                "stdin must contain exactly 'python' and 'csharp' snapshots"
+            )
+        py_data = payload["python"]
+        cs_data = payload["csharp"]
         errors = compare_snapshots(py_data, cs_data, tol=args.tol)
-    except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+    except (UnicodeError, json.JSONDecodeError, ValueError) as exc:
         print(f"PARITY INPUT ERROR: {exc}", file=sys.stderr)
         return 2
     if errors:
         for error in errors:
             print("PARITY MISMATCH:", error, file=sys.stderr)
         return 1
-    print("SNAPSHOTS MATCH: draft comparison passed; this is not approval of the gameplay contract.")
+    print(
+        "SNAPSHOTS MATCH: draft comparison passed; this is not approval of the gameplay contract."
+    )
     return 0
 
 

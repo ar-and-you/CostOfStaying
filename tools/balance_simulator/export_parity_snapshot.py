@@ -6,11 +6,15 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import sys
 from pathlib import Path
 from typing import Any
 
 SIM_DIR = Path(__file__).resolve().parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
+PARITY_SCENARIOS_DIR = REPO_ROOT / "tests" / "parity" / "contracts" / "scenarios"
+_SCENARIO_ID_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 if str(SIM_DIR) not in sys.path:
     sys.path.insert(0, str(SIM_DIR))
 
@@ -18,6 +22,8 @@ from simulate import _PRESET_FIELDS as PRESET_FIELDS
 from simulate import MatchSim, validate_presets
 
 TRANSFER_AT_SECONDS = 21.0
+MAX_STEPS = 100_000
+MAX_STEP_SECONDS = 3_600.0
 
 _RAW_EVENT_KINDS = {
     "died": "PlayerDied",
@@ -230,6 +236,24 @@ def _run_scenario(
     }
 
 
+def _validate_simulation_options(max_steps: int, step_seconds: float) -> None:
+    if (
+        isinstance(max_steps, bool)
+        or not isinstance(max_steps, int)
+        or not 1 <= max_steps <= MAX_STEPS
+    ):
+        raise ValueError(f"max_steps must be between 1 and {MAX_STEPS}")
+    if (
+        isinstance(step_seconds, bool)
+        or not isinstance(step_seconds, (int, float))
+        or not math.isfinite(step_seconds)
+        or not 0 < step_seconds <= MAX_STEP_SECONDS
+    ):
+        raise ValueError(
+            f"step_seconds must be finite and between 0 and {MAX_STEP_SECONDS}"
+        )
+
+
 def _legacy_actions() -> list[dict]:
     return [
         {
@@ -244,19 +268,11 @@ def _legacy_actions() -> list[dict]:
 
 
 def build_snapshot(max_steps: int = 250, step_seconds: float | None = None) -> dict:
-    if isinstance(max_steps, bool) or not isinstance(max_steps, int) or max_steps <= 0:
-        raise ValueError("max_steps must be a positive integer")
     raw = json.loads((SIM_DIR / "presets.json").read_text(encoding="utf-8"))
     cfg = validate_presets(raw)["default"]
     if step_seconds is None:
         step_seconds = 1.0 / cfg["tickHz"]
-    if (
-        isinstance(step_seconds, bool)
-        or not isinstance(step_seconds, (int, float))
-        or not math.isfinite(step_seconds)
-        or step_seconds <= 0
-    ):
-        raise ValueError("step_seconds must be finite and positive")
+    _validate_simulation_options(max_steps, step_seconds)
 
     return _run_scenario(
         _legacy_actions(), cfg, seed=0, max_steps=max_steps, step_seconds=step_seconds
@@ -285,59 +301,45 @@ def _load_config(preset_name: str, overrides: dict) -> dict:
     return validate_presets({"scenario": merged})["scenario"]
 
 
-def load_scenario(path: str | Path) -> dict:
-    raw = json.loads(Path(path).read_text(encoding="utf-8"))
-    if not isinstance(raw, dict):
-        raise TypeError("scenario file must contain a JSON object")
-    if not isinstance(raw.get("name"), str) or not raw["name"].strip():
-        raise ValueError("scenario 'name' must be a non-empty string")
-    seed = raw.get("seed")
-    if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
-        raise ValueError("scenario must declare an explicit fixed integer 'seed' >= 0")
-    steps = raw.get("steps")
-    if steps is not None and (
-        isinstance(steps, bool) or not isinstance(steps, int) or steps <= 0
-    ):
-        raise ValueError("scenario 'steps' must be a positive integer")
-    step_seconds = raw.get("stepSeconds")
-    if step_seconds is not None and (
-        isinstance(step_seconds, bool)
-        or not isinstance(step_seconds, (int, float))
-        or not math.isfinite(step_seconds)
-        or step_seconds <= 0
-    ):
-        raise ValueError("scenario 'stepSeconds' must be finite and positive")
-    preset_name = raw.get("preset", "default")
-    if not isinstance(preset_name, str):
-        raise TypeError("scenario 'preset' must be a string")
+def scenario_catalog() -> dict[str, Path]:
+    root = PARITY_SCENARIOS_DIR.resolve(strict=True)
+    catalog: dict[str, Path] = {}
+    for candidate in sorted(root.glob("*.json")):
+        if candidate.is_symlink() or not _SCENARIO_ID_RE.fullmatch(candidate.stem):
+            continue
+        resolved = candidate.resolve(strict=True)
+        if resolved.parent == root and resolved.is_file():
+            catalog[resolved.stem] = resolved
+    return catalog
 
-    overrides_raw = raw.get("configOverrides", {})
-    if not isinstance(overrides_raw, dict):
+
+def _parse_overrides(raw: Any) -> dict[str, Any]:
+    if not isinstance(raw, dict):
         raise TypeError("scenario 'configOverrides' must be an object")
     overrides: dict[str, Any] = {}
-    for field, value in overrides_raw.items():
+    for field, value in raw.items():
         if field not in _OVERRIDE_FIELDS:
             raise ValueError(f"unknown configOverrides field: {field}")
         if (
             isinstance(value, bool)
             or not isinstance(value, (int, float))
             or not math.isfinite(value)
+            or value < 0
         ):
-            raise ValueError(f"configOverrides.{field} must be a finite number")
-        if field in _INTEGER_OVERRIDE_FIELDS:
-            if not isinstance(value, int) or value < 0:
-                raise ValueError(
-                    f"configOverrides.{field} must be a non-negative integer"
-                )
-        elif value < 0:
-            raise ValueError(f"configOverrides.{field} must be non-negative")
+            raise ValueError(
+                f"configOverrides.{field} must be a finite non-negative number"
+            )
+        if field in _INTEGER_OVERRIDE_FIELDS and not isinstance(value, int):
+            raise ValueError(f"configOverrides.{field} must be a non-negative integer")
         overrides[field] = value
+    return overrides
 
-    actions_raw = raw.get("actions", [])
-    if not isinstance(actions_raw, list):
+
+def _parse_actions(raw: Any) -> list[dict]:
+    if not isinstance(raw, list):
         raise TypeError("scenario 'actions' must be an array")
     actions: list[dict] = []
-    for index, element in enumerate(actions_raw):
+    for index, element in enumerate(raw):
         if not isinstance(element, dict):
             raise TypeError(f"actions[{index}] must be an object")
         kind = element.get("type")
@@ -352,16 +354,6 @@ def load_scenario(path: str | Path) -> dict:
                 f"actions[{index}].atSeconds must be a finite non-negative number"
             )
         if kind == "transfer":
-            actions.append(
-                {
-                    "type": kind,
-                    "atSeconds": at_seconds,
-                    "source": _require_action_string(element, "source", index),
-                    "target": _require_action_string(element, "target", index),
-                    "distance": element.get("distance"),
-                    "requestId": _require_action_string(element, "requestId", index),
-                }
-            )
             distance = element.get("distance")
             if (
                 isinstance(distance, bool)
@@ -372,6 +364,16 @@ def load_scenario(path: str | Path) -> dict:
                 raise ValueError(
                     f"actions[{index}].distance must be a finite non-negative number"
                 )
+            actions.append(
+                {
+                    "type": kind,
+                    "atSeconds": at_seconds,
+                    "source": _require_action_string(element, "source", index),
+                    "target": _require_action_string(element, "target", index),
+                    "distance": distance,
+                    "requestId": _require_action_string(element, "requestId", index),
+                }
+            )
         elif kind == "vote":
             actions.append(
                 {
@@ -391,15 +393,50 @@ def load_scenario(path: str | Path) -> dict:
             )
         else:
             raise ValueError(f"unknown action type at actions[{index}]: {kind!r}")
+    return actions
 
+
+def load_scenario(scenario_id: str) -> dict:
+    catalog = scenario_catalog()
+    if not isinstance(scenario_id, str) or scenario_id not in catalog:
+        raise ValueError(f"unknown checked-in scenario ID: {scenario_id!r}")
+    raw = json.loads(catalog[scenario_id].read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise TypeError("scenario file must contain a JSON object")
+    name = raw.get("name")
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError("scenario 'name' must be a non-empty string")
+    seed = raw.get("seed")
+    if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+        raise ValueError("scenario must declare an explicit fixed integer 'seed' >= 0")
+    steps = raw.get("steps")
+    if steps is not None and (
+        isinstance(steps, bool)
+        or not isinstance(steps, int)
+        or not 1 <= steps <= MAX_STEPS
+    ):
+        raise ValueError(f"scenario 'steps' must be between 1 and {MAX_STEPS}")
+    step_seconds = raw.get("stepSeconds")
+    if step_seconds is not None and (
+        isinstance(step_seconds, bool)
+        or not isinstance(step_seconds, (int, float))
+        or not math.isfinite(step_seconds)
+        or not 0 < step_seconds <= MAX_STEP_SECONDS
+    ):
+        raise ValueError(
+            f"scenario 'stepSeconds' must be finite and between 0 and {MAX_STEP_SECONDS}"
+        )
+    preset_name = raw.get("preset", "default")
+    if not isinstance(preset_name, str):
+        raise TypeError("scenario 'preset' must be a string")
     return {
-        "name": raw["name"],
+        "name": name,
         "seed": seed,
         "steps": steps,
         "stepSeconds": step_seconds,
         "preset": preset_name,
-        "configOverrides": overrides,
-        "actions": actions,
+        "configOverrides": _parse_overrides(raw.get("configOverrides", {})),
+        "actions": _parse_actions(raw.get("actions", [])),
     }
 
 
@@ -408,12 +445,17 @@ def build_scenario_snapshot(
     max_steps: int | None = None,
     step_seconds: float | None = None,
 ) -> dict:
-    effective_steps = scenario["steps"] or max_steps or 250
+    effective_steps = (
+        scenario["steps"]
+        if scenario["steps"] is not None
+        else (max_steps if max_steps is not None else 250)
+    )
     effective_step_seconds = (
         scenario["stepSeconds"]
         if scenario["stepSeconds"] is not None
         else (step_seconds if step_seconds is not None else 0.1)
     )
+    _validate_simulation_options(effective_steps, effective_step_seconds)
     cfg = _load_config(scenario["preset"], scenario["configOverrides"])
     return _run_scenario(
         scenario["actions"],
@@ -425,6 +467,7 @@ def build_scenario_snapshot(
 
 
 def main() -> int:
+    scenarios = scenario_catalog()
     parser = argparse.ArgumentParser(
         description="Export deterministic Python parity JSON."
     )
@@ -433,7 +476,10 @@ def main() -> int:
     )
     parser.add_argument("--step-seconds", type=float, default=None)
     parser.add_argument(
-        "--scenario", type=str, default=None, help="path to a scenario JSON file"
+        "--scenario",
+        choices=sorted(scenarios),
+        default=None,
+        help="ID of a checked-in scenario JSON file",
     )
     args = parser.parse_args()
     try:

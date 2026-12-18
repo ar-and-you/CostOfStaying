@@ -2,11 +2,11 @@ using System.Text.Json;
 using CostOfStaying.Domain;
 using CostOfStaying.ParityRunner;
 
-(int? cliMaxSteps, double? cliStepSeconds, string? scenarioPath) = ParityHarness.ParseArguments(args);
+(int? cliMaxSteps, double? cliStepSeconds, bool scenarioFromStdin) = ParityHarness.ParseArguments(args);
 
-ParityScenario scenario = scenarioPath is null
-    ? ParityHarness.LegacyScenario(cliMaxSteps ?? 250, cliStepSeconds ?? 0.1)
-    : ParityHarness.LoadScenario(scenarioPath);
+ParityScenario scenario = scenarioFromStdin
+    ? ParityHarness.LoadScenario(Console.In.ReadToEnd())
+    : ParityHarness.LegacyScenario(cliMaxSteps ?? 250, cliStepSeconds ?? 0.1);
 scenario = scenario with
 {
     Steps = scenario.Steps ?? cliMaxSteps ?? 250,

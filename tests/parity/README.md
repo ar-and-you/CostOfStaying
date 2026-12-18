@@ -4,9 +4,9 @@
 
 ## Included tooling
 
-- `prototypes/CostOfStaying.ParityRunner/`: deterministic .NET 10 runner over `Match` and `ManualClock`, driven by scenario files.
+- `prototypes/CostOfStaying.ParityRunner/`: deterministic .NET 10 runner over `Match` and `ManualClock`; scenario JSON is supplied on stdin, not through a file-path argument.
 - `tools/balance_simulator/export_parity_snapshot.py`: Python snapshot exporter, also driven by the same scenario files.
-- `compare_parity.py`: strict contract validation, configuration parity, actual executed-step/time parity, duplicate-key/player-ID rejection, state/outcome/vitality comparison, and order-sensitive event comparison.
+- `compare_parity.py`: strict contract validation, configuration parity, actual executed-step/time parity, duplicate-key/player-ID rejection, state/outcome/vitality comparison, and order-sensitive event comparison. Its CLI reads a JSON object with exactly `python` and `csharp` snapshots from stdin; it does not accept arbitrary file paths.
 - `run_scenarios.py`: runs every scenario end to end (live C# vs live Python vs committed golden) and exits non-zero on ANY mismatch.
 - `contracts/output.schema.json`: draft JSON Schema for the exported snapshot (including the optional `events` array).
 - `contracts/scenarios/*.json`: shared scenario vectors. Each file declares an explicit fixed `seed`, a `preset`, `steps`, `stepSeconds`, optional `configOverrides`, and an ordered `actions` list (`transfer`, `vote`, `voteAll`).
@@ -48,7 +48,7 @@ Golden files are never regenerated automatically, and never updated on mismatch.
 ```bash
 for s in tests/parity/contracts/scenarios/*.json; do
   name=$(basename "$s" .json)
-  dotnet run --project prototypes/CostOfStaying.ParityRunner/CostOfStaying.ParityRunner.csproj --configuration Release -- --scenario "$s" > "tests/parity/golden/${name}.json"
+  cat "$s" | dotnet run --project prototypes/CostOfStaying.ParityRunner/CostOfStaying.ParityRunner.csproj --configuration Release -- --scenario-stdin > "tests/parity/golden/${name}.json"
 done
 ```
 

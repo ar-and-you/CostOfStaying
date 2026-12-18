@@ -33,61 +33,82 @@ internal static class ParityHarness
         "playerCount", "hintCooldownSeconds",
     };
 
-    public static ParityScenario LoadScenario(string path)
+    public static ParityScenario LoadScenario(string json)
     {
-        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path));
-        JsonElement root = document.RootElement;
+        using JsonDocument document = JsonDocument.Parse(json);
+        return ParseScenario(document.RootElement);
+    }
+
+    private static ParityScenario ParseScenario(JsonElement root)
+    {
         if (root.ValueKind != JsonValueKind.Object)
-            throw new ArgumentException("Scenario file must contain a JSON object.");
+            throw new ArgumentException("Scenario must contain a JSON object.");
+        if (!root.TryGetProperty("seed", out JsonElement seedElement)
+            || !seedElement.TryGetInt32(out int seed) || seed < 0)
+            throw new ArgumentException("Scenario must declare a non-negative integer 'seed'.");
 
-        string name = RequireString(root, "name");
-        if (!root.TryGetProperty("seed", out JsonElement seedElement) || seedElement.ValueKind != JsonValueKind.Number)
-            throw new ArgumentException("Scenario must declare an explicit fixed integer 'seed'.");
-        if (!seedElement.TryGetInt32(out int seed) || seed < 0)
-            throw new ArgumentException("Scenario 'seed' must be a non-negative integer.");
+        return new ParityScenario(
+            RequireString(root, "name"),
+            seed,
+            ReadSteps(root),
+            ReadStepSeconds(root),
+            ParseOverrides(root),
+            ParseActions(root));
+    }
 
-        int? steps = null;
-        if (root.TryGetProperty("steps", out JsonElement stepsElement))
-        {
-            if (!stepsElement.TryGetInt32(out int parsedSteps) || parsedSteps <= 0)
-                throw new ArgumentException("Scenario 'steps' must be a positive integer.");
-            steps = parsedSteps;
-        }
-        double? stepSeconds = null;
-        if (root.TryGetProperty("stepSeconds", out JsonElement stepElement))
-        {
-            if (stepElement.ValueKind != JsonValueKind.Number
-                || !stepElement.TryGetDouble(out double parsedStepSeconds)
-                || double.IsNaN(parsedStepSeconds) || double.IsInfinity(parsedStepSeconds) || parsedStepSeconds <= 0)
-                throw new ArgumentException("Scenario 'stepSeconds' must be finite and positive.");
-            stepSeconds = parsedStepSeconds;
-        }
+    private static int? ReadSteps(JsonElement root)
+    {
+        if (!root.TryGetProperty("steps", out JsonElement value) || value.ValueKind == JsonValueKind.Null)
+            return null;
+        if (!value.TryGetInt32(out int steps) || steps <= 0 || steps > 100_000)
+            throw new ArgumentException("Scenario 'steps' must be between 1 and 100000.");
+        return steps;
+    }
 
+    private static double? ReadStepSeconds(JsonElement root)
+    {
+        if (!root.TryGetProperty("stepSeconds", out JsonElement value) || value.ValueKind == JsonValueKind.Null)
+            return null;
+        if (!value.TryGetDouble(out double seconds) || !double.IsFinite(seconds)
+            || seconds <= 0 || seconds > 3600)
+            throw new ArgumentException("Scenario 'stepSeconds' must be finite and between 0 and 3600.");
+        return seconds;
+    }
+
+    private static Dictionary<string, JsonElement> ParseOverrides(JsonElement root)
+    {
         var overrides = new Dictionary<string, JsonElement>();
-        if (root.TryGetProperty("configOverrides", out JsonElement overridesElement))
-        {
-            if (overridesElement.ValueKind != JsonValueKind.Object)
-                throw new ArgumentException("Scenario 'configOverrides' must be an object.");
-            foreach (JsonProperty property in overridesElement.EnumerateObject())
-            {
-                if (!AllowedOverrideFields.Contains(property.Name))
-                    throw new ArgumentException($"Unknown configOverrides field: {property.Name}");
-                if (property.Value.ValueKind != JsonValueKind.Number)
-                    throw new ArgumentException($"configOverrides.{property.Name} must be a number.");
-                overrides[property.Name] = property.Value.Clone();
-            }
-        }
+        if (!root.TryGetProperty("configOverrides", out JsonElement value))
+            return overrides;
+        if (value.ValueKind != JsonValueKind.Object)
+            throw new ArgumentException("Scenario 'configOverrides' must be an object.");
 
+        foreach (JsonProperty property in value.EnumerateObject())
+        {
+            if (!AllowedOverrideFields.Contains(property.Name))
+                throw new ArgumentException($"Unknown configOverrides field: {property.Name}");
+            if (property.Value.ValueKind != JsonValueKind.Number
+                || !property.Value.TryGetDouble(out double number) || !double.IsFinite(number)
+                || number < 0)
+                throw new ArgumentException($"configOverrides.{property.Name} must be a finite non-negative number.");
+            if (property.Name is "maxActiveDebuffs" or "playerCount"
+                && !property.Value.TryGetInt32(out _))
+                throw new ArgumentException($"configOverrides.{property.Name} must be an integer.");
+            overrides[property.Name] = property.Value.Clone();
+        }
+        return overrides;
+    }
+
+    private static List<ParityAction> ParseActions(JsonElement root)
+    {
         var actions = new List<ParityAction>();
-        if (root.TryGetProperty("actions", out JsonElement actionsElement))
-        {
-            if (actionsElement.ValueKind != JsonValueKind.Array)
-                throw new ArgumentException("Scenario 'actions' must be an array.");
-            foreach (JsonElement element in actionsElement.EnumerateArray())
-                actions.Add(ParseAction(element));
-        }
-
-        return new ParityScenario(name, seed, steps, stepSeconds, overrides, actions);
+        if (!root.TryGetProperty("actions", out JsonElement value))
+            return actions;
+        if (value.ValueKind != JsonValueKind.Array)
+            throw new ArgumentException("Scenario 'actions' must be an array.");
+        foreach (JsonElement element in value.EnumerateArray())
+            actions.Add(ParseAction(element));
+        return actions;
     }
 
     private static ParityAction ParseAction(JsonElement element)
@@ -135,8 +156,9 @@ internal static class ParityHarness
 
     private static string RequireString(JsonElement element, string field)
     {
-        if (!element.TryGetProperty(field, out JsonElement value) || value.ValueKind != JsonValueKind.String)
-            throw new ArgumentException($"Scenario action field '{field}' must be a string.");
+        if (!element.TryGetProperty(field, out JsonElement value)
+            || value.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(value.GetString()))
+            throw new ArgumentException($"Scenario field '{field}' must be a non-empty string.");
         return value.GetString()!;
     }
 
@@ -244,41 +266,50 @@ internal static class ParityHarness
         return Guid.Parse($"20000000-0000-0000-0000-{index + 1:000000000000}");
     }
 
-    public static (int? maxSteps, double? stepSeconds, string? scenarioPath) ParseArguments(string[] args)
+    public static (int? maxSteps, double? stepSeconds, bool scenarioFromStdin) ParseArguments(string[] args)
     {
         int? maxSteps = null;
         double? stepSeconds = null;
-        string? scenarioPath = null;
+        bool scenarioFromStdin = false;
         int argIndex = 0;
         while (argIndex < args.Length)
         {
             string name = args[argIndex];
-            if (argIndex + 1 >= args.Length)
-                throw new ArgumentException($"Missing value for {name}.");
-            string value = args[argIndex + 1];
             switch (name)
             {
                 case "--steps":
-                    if (!int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int parsedSteps) || parsedSteps <= 0)
-                        throw new ArgumentException("--steps must be a positive integer.");
+                    string stepsValue = RequireArgumentValue(args, argIndex, name);
+                    if (!int.TryParse(stepsValue, NumberStyles.None, CultureInfo.InvariantCulture, out int parsedSteps)
+                        || parsedSteps <= 0 || parsedSteps > 100_000)
+                        throw new ArgumentException("--steps must be between 1 and 100000.");
                     maxSteps = parsedSteps;
+                    argIndex += 2;
                     break;
                 case "--step-seconds":
-                    if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsedStepSeconds) ||
-                        double.IsNaN(parsedStepSeconds) || double.IsInfinity(parsedStepSeconds) || parsedStepSeconds <= 0)
-                        throw new ArgumentException("--step-seconds must be finite and positive.");
+                    string secondsValue = RequireArgumentValue(args, argIndex, name);
+                    if (!double.TryParse(secondsValue, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsedStepSeconds)
+                        || !double.IsFinite(parsedStepSeconds) || parsedStepSeconds <= 0 || parsedStepSeconds > 3600)
+                        throw new ArgumentException("--step-seconds must be finite and between 0 and 3600.");
                     stepSeconds = parsedStepSeconds;
+                    argIndex += 2;
                     break;
-                case "--scenario":
-                    if (string.IsNullOrWhiteSpace(value))
-                        throw new ArgumentException("--scenario must be a file path.");
-                    scenarioPath = value;
+                case "--scenario-stdin":
+                    if (scenarioFromStdin)
+                        throw new ArgumentException("--scenario-stdin may only be specified once.");
+                    scenarioFromStdin = true;
+                    argIndex++;
                     break;
                 default:
                     throw new ArgumentException($"Unknown argument: {name}");
             }
-            argIndex += 2;
         }
-        return (maxSteps, stepSeconds, scenarioPath);
+        return (maxSteps, stepSeconds, scenarioFromStdin);
+    }
+
+    private static string RequireArgumentValue(string[] args, int index, string name)
+    {
+        if (index + 1 >= args.Length)
+            throw new ArgumentException($"Missing value for {name}.");
+        return args[index + 1];
     }
 }
