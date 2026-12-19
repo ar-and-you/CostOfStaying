@@ -11,6 +11,17 @@
 - `GET /branches/main/protection` ما زال يعيد 403 للتكامل المتاح؛ لا نستنتج منه أن branch protection التقليدي مفعّل أو معطل. قراءة organization-level rulesets لم تتوفر.
 - **القرار التشغيلي:** الحماية repository-level ليست فارغة كما في اللقطات الأقدم؛ يوجد ruleset نشط لكنه لا يفرض checks المطلوبة. تبقى D3 مفتوحة جزئياً حتى يراجع مسؤول إداري القواعد الفعالة ويضبط أسماء الفحوص الثلاثة كـRequired Status Checks.
 
+## قراءة حية لاحقة — 2026-12-19
+
+تغلب هذه القراءة على وصف إعداد الحماية الوارد في الأقسام الأقدم، ولا تغير نتائجها التاريخية:
+
+- `main` عند `b2400bb825582ba9d60df1e5c78d453a21392618`. قبل فتح PR التوثيق الحالي كان `main` الفرع الوحيد ولا توجد PRs مفتوحة.
+- قرأت GitHub API حماية `main` مباشرةً: PR إلزامي، `strict=true`، إنفاذ المسؤولين مفعّل، الدفع القسري والحذف ممنوعان، و`required_approving_review_count=0`. سياقات الحماية الثمانية هي: `Build and test standalone Core`، `Build and test Server Runtime`، `Domain (.NET 10) and simulator regressions (Python)`، `Ruff Lint & Format Check`، `Validate pull request branch policy`، `CodeQL`، `Gitleaks Pull Request / Push Scan`، و`Codacy Static Code Analysis`. Codacy Production (`app_id=56611`) ثُبّت بعد ثبات السياق على PRs المدمجة #151 و#154 و#156 و#157 و#158 و#167.
+- check-runs على SHA الأساس تثبت نجاح Core وServer Runtime وDomain/Python وRuff وتحليلات CodeQL وGitleaks PR/push ومسح التاريخ الكامل وactionlint وzizmor وتدقيق الوثائق. `Dependency Review` كان `skipped` على حدث push؛ لا يُعامل كنجاح لحدث PR.
+- `vulnerability-alerts` أعاد HTTP 204، و`automated-security-fixes` أعاد `enabled=true`. قوائم Dependabot alerts وCode Scanning alerts وSecret Scanning alerts أعادت 403؛ العدد والمحتوى غير معلومين، ولا تصفها بأنها خالية.
+- تحقق محلي نظيف على SHA نفسه: build .NET نجح؛ NUnit 466/466؛ اختبارات workflow 30/30؛ boundary 6/6؛ Ruff format/lint وparity 7/7 وdocs audit (263 وثيقة) نجحت. التفاصيل والحدود في [سجل الحالة التشغيلية](REPOSITORY_STATE_2026-12-19.md).
+- سياسة `delete_branch_on_merge=true` مؤكدة. لا يتغير حظر الدفع المباشر إلى `main` أو منع إعادة كتابة التاريخ.
+
 ## تحقق PR #3 بعد تحديث أدلة الحماية
 
 - PR #3 head: `a7bf65dcb32fa8122c7c7011a56ec18f5800d99d`.
