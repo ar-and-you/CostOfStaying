@@ -46,7 +46,7 @@ namespace CostOfStaying.Core.Tests
 
             Assert.That(Array.Exists(parameters, parameter => parameter.ParameterType == typeof(IMatchLifecycle)), Is.False);
             Assert.That(Array.Exists(parameters, parameter => parameter.ParameterType == typeof(IMatchPlayerRegistry)), Is.False);
-            Assert.That(Array.Exists(parameters, parameter => parameter.ParameterType == typeof(IVitalityAccount)), Is.False);
+            Assert.That(Array.Exists(parameters, parameter => parameter.ParameterType.Name.Contains("Vitality")), Is.False);
         }
 
         [Test]

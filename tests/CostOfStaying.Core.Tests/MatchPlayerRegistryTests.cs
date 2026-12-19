@@ -107,11 +107,11 @@ namespace CostOfStaying.Core.Tests
 
             foreach (System.Reflection.MethodInfo method in contract.GetMethods())
             {
-                Assert.That(method.ReturnType, Is.Not.EqualTo(typeof(IVitalityAccount)));
+                Assert.That(method.Name, Does.Not.Contain("Vitality"));
                 Assert.That(
                     System.Array.Exists(
                         method.GetParameters(),
-                        parameter => parameter.ParameterType == typeof(IVitalityAccount)),
+                        parameter => parameter.ParameterType.Name.Contains("Vitality")),
                     Is.False);
             }
         }

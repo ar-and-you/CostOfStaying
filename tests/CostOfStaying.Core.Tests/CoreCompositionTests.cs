@@ -27,7 +27,6 @@ namespace CostOfStaying.Core.Tests
         {
             System.Type[] serviceTypes =
             {
-                typeof(VitalityAccount),
                 typeof(BetrayalLedger),
                 typeof(MatchLifecycle),
                 typeof(SessionLifecycle),

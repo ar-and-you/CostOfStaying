@@ -8,7 +8,7 @@ namespace CostOfStaying.Core.Services
     /// <summary>
     /// Applies a technical ingress policy using only authenticated session identity,
     /// match-scoped ActorId membership, and the command payload. It never reads Domain
-    /// gameplay state or Core VitalityAccount state. Final gameplay authorization and
+    /// gameplay state or Core legacy vitality state. Final gameplay authorization and
     /// mutation must occur together inside the Host's serialized Domain.Match boundary.
     /// All operations are single-writer/server-serialized; this type is not thread-safe.
     /// </summary>
