@@ -148,7 +148,7 @@ def test_transfer_moves_debuff_and_rejects_invalid_distances():
 
 def test_unanimous_vote_ends_immediately():
     ms = MatchSim(make_config(player_count=3))
-    ms._open_vote()
+    ms._open_vote(0.0)
     voters = list(ms.votes)
     for voter in voters[:-1]:
         assert ms.cast_vote(voter, "Yes") is True
@@ -180,7 +180,7 @@ def test_last_survivor_precedes_time_limit():
     for player in list(ms.players.values())[:3]:
         player.state = "Spirit"
     ms.now = cfg["matchTimeLimitSeconds"]
-    ms._evaluate_end()
+    ms._evaluate_end(cfg["matchTimeLimitSeconds"])
     assert ms.outcome == "LastSurvivor"
     assert ms.winner == "P3"
 
@@ -190,7 +190,7 @@ def test_single_player_match_ends_at_time_limit():
     cfg["matchTimeLimitSeconds"] = 1.0
     ms = MatchSim(cfg)
     ms.now = 1.0
-    ms._evaluate_end()
+    ms._evaluate_end(1.0)
     assert ms.outcome == "TimeLimit"
     assert ms.winner == "P0"
 
