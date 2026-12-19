@@ -54,7 +54,9 @@ def test_disabled_bot_votes_leave_all_abstain_and_never_surrender():
 
 
 def test_collective_surrender_requires_unanimous_yes_close():
-    match = run_match(make_config(), 4)
+    # Exact-boundary vote timing (mirroring Domain Tick) shifts bot decision
+    # sequences per seed; seed 7 deterministically exercises the unanimous path.
+    match = run_match(make_config(), 7)
     assert match.outcome == "CollectiveSurrender"
     closes = [e for e in match.events if e[1] == "vote_close"]
     assert closes and closes[0][2] == "unanimous"
