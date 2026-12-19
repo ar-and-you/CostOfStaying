@@ -131,6 +131,7 @@ class Player:
         self.debuffs = []  # list of dict {id, bonus, remaining, transferable}
         self.betrayal = 0
         self.last_transfer_at = float("-inf")
+        self.collected_echoes = set()
         self.next_collapse_at = now + current_interval(cfg, initial_alive)
         self.last_interval = current_interval(cfg, initial_alive)
 
@@ -173,6 +174,7 @@ class MatchSim:
         self.death_count = 0
         self.outcome = None
         self.winner = None
+        self.ended_at = None
         self.events = []
         self.rng = random.Random(seed)
         self.processed_req = set()
@@ -181,116 +183,148 @@ class MatchSim:
         return sum(1 for p in self.players.values() if p.state == "Alive")
 
     def tick(self, dt):
+        """Mirror Domain Match.Tick: advance in exact chronological segments
+        bounded by debuff expiries, zero-vitality crossings, vote deadlines and
+        the match deadline; Collapse (ADR-106) is evaluated once at the Tick
+        endpoint, and deaths/votes/end-conditions fire at their exact boundary."""
         if self.outcome:
             return
         if not math.isfinite(dt) or dt <= 0:
             return
-        alive_before_tick = self.alive_count()
         self.now += dt
+        tick_end = self.now
+        cursor = tick_end - dt
+        epsilon = 1e-9
+        iterations = 0
+        while True:
+            iterations += 1
+            if iterations > 100_000:
+                break
+            self._process_events_at(cursor, allow_collapse=cursor >= tick_end - epsilon)
+            if self.outcome:
+                break
+            if cursor >= tick_end - epsilon:
+                break
+            next_boundary = tick_end
+            for p in self.players.values():
+                if p.state != "Alive":
+                    continue
+                for d in p.debuffs:
+                    if d["remaining"] > epsilon:
+                        next_boundary = min(next_boundary, cursor + d["remaining"])
+                decay = p.total_decay()
+                if decay > 0 and p.vitality > epsilon:
+                    next_boundary = min(next_boundary, cursor + p.vitality / decay)
+            if (
+                self.vote_open
+                and self.vote_deadline is not None
+                and self.vote_deadline > cursor + epsilon
+            ):
+                next_boundary = min(next_boundary, self.vote_deadline)
+            match_deadline = self.started_at + self.cfg["matchTimeLimitSeconds"]
+            if match_deadline > cursor + epsilon:
+                next_boundary = min(next_boundary, match_deadline)
+            if next_boundary <= cursor + epsilon:
+                next_boundary = tick_end
+            segment = max(0.0, next_boundary - cursor)
+            if segment > 0:
+                for p in self.players.values():
+                    if p.state != "Alive":
+                        continue
+                    p.debuffs = [d for d in p.debuffs if d["remaining"] > 0]
+                    p.vitality = max(0.0, p.vitality - p.total_decay() * segment)
+                    for d in p.debuffs:
+                        d["remaining"] -= segment
+            cursor = next_boundary
 
-        # 1) vitality drain + debuff expiry. Split long ticks at each
-        # expiry boundary so an effect contributes only while it is active.
-        for p in self.players.values():
-            if p.state != "Alive":
-                continue
-            remaining = dt
-            while remaining > 0:
-                p.debuffs = [d for d in p.debuffs if d["remaining"] > 0]
-                segment = min([remaining] + [d["remaining"] for d in p.debuffs])
-                if not math.isfinite(segment) or segment <= 0:
-                    break
-                p.vitality = max(0.0, p.vitality - p.total_decay() * segment)
-                for debuff in p.debuffs:
-                    debuff["remaining"] -= segment
-                remaining = max(0.0, remaining - segment)
-            p.debuffs = [d for d in p.debuffs if d["remaining"] > 0]
+    def _process_events_at(self, now, allow_collapse):
+        """Mirror Domain ProcessSimulationEventsAt at one simulation boundary."""
+        newly_dead = [
+            p
+            for p in self.players.values()
+            if p.state == "Alive" and p.vitality <= 1e-9
+        ]
+        for p in newly_dead:
+            p.state = "Spirit"
+            p.vitality = 0
+            self.death_count += 1
+            self.events.append((now, "died", p.id))
 
-        # 2) death -> spirit
-        for p in self.players.values():
-            if p.state == "Alive" and p.vitality <= 0:
-                p.state = "Spirit"
-                p.vitality = 0
-                self.death_count += 1
-                self.events.append((self.now, "died", p.id))
-
-        # 3) collapse
-        if not self.outcome:
+        if allow_collapse and not self.outcome:
             for p in list(self.players.values()):
                 if p.state != "Alive":
                     continue
-                if self.now >= p.next_collapse_at - 1e-9:
+                if now >= p.next_collapse_at - 1e-9:
                     p.base_decay += self.cfg["collapseDecayIncreasePerSecond"]
                     if len(p.debuffs) < self.cfg["maxActiveDebuffs"]:
                         p.debuffs.append(
                             {
-                                "id": f"collapse-{self.now:.1f}-{p.id}",
+                                "id": f"collapse-{now:.1f}-{p.id}",
                                 "bonus": self.cfg["debuffDecayBonusPerSecond"],
                                 "remaining": self.cfg["debuffDurationSeconds"],
                                 "transferable": True,
                             }
                         )
                     iv = current_interval(self.cfg, self.alive_count())
-                    p.next_collapse_at = self.now + iv
+                    p.next_collapse_at = now + iv
                     p.last_interval = iv
-                    self.events.append((self.now, "collapse", p.id))
+                    self.events.append((now, "collapse", p.id))
 
-        # 4) Reschedule remaining collapses immediately after roster changes,
-        # matching the Domain tick order before vote timeout/open and end checks.
-        if self.alive_count() != alive_before_tick:
-            self.reschedule_after_death()
+        if newly_dead:
+            self.reschedule_after_death(now)
 
-        # 5) vote timeout
         if (
             self.vote_open
             and self.vote_deadline is not None
-            and self.now >= self.vote_deadline
+            and now >= self.vote_deadline - 1e-9
         ):
-            self._close_vote()
+            self._close_vote(now)
+            if self.outcome:
+                return
 
-        # 6) maybe open vote
         if (
             not self.vote_open
             and not self.vote_has_opened
             and self.death_count > 0
             and self.alive_count() == 3
         ):
-            self._open_vote()
+            self._open_vote(now)
 
-        # 7) end conditions
-        self._evaluate_end()
+        self._evaluate_end(now)
 
-    def _open_vote(self):
+    def _open_vote(self, now):
         self.vote_open = True
         self.vote_has_opened = True
-        self.vote_opened_at = self.now
-        self.vote_deadline = self.now + self.cfg["voteDurationSeconds"]
+        self.vote_opened_at = now
+        self.vote_deadline = now + self.cfg["voteDurationSeconds"]
         self.votes = {
             pid: "Abstain" for pid, p in self.players.items() if p.state == "Alive"
         }
-        self.events.append((self.now, "vote_open", None))
+        self.events.append((now, "vote_open", None))
 
-    def _close_vote(self):
+    def _close_vote(self, now):
         unanimous = len(self.votes) > 0 and all(v == "Yes" for v in self.votes.values())
         self.events.append(
-            (self.now, "vote_close", "unanimous" if unanimous else "not unanimous")
+            (now, "vote_close", "unanimous" if unanimous else "not unanimous")
         )
         if unanimous:
             self.outcome = "CollectiveSurrender"
             self.winner = None
+            self.ended_at = now
             self.vote_open = False
             return
         self.vote_open = False
         self.votes = {}
         self.vote_opened_at = None
         self.vote_deadline = None
-        # reschedule to 3-alive interval
+        # reschedule to current interval
         new_iv = current_interval(self.cfg, self.alive_count())
         for p in self.players.values():
             if p.state == "Alive":
                 old_iv = p.last_interval
-                remaining = p.next_collapse_at - self.now
+                remaining = p.next_collapse_at - now
                 ratio = max(0.0, min(1.0, remaining / old_iv if old_iv else 1))
-                p.next_collapse_at = self.now + ratio * new_iv
+                p.next_collapse_at = now + ratio * new_iv
                 p.last_interval = new_iv
 
     def cast_vote(self, pid, choice):
@@ -298,15 +332,15 @@ class MatchSim:
             return False
         if choice not in ("Yes", "No", "Abstain"):
             return False
-        if self.vote_deadline is not None and self.now >= self.vote_deadline:
-            self._close_vote()
+        if self.vote_deadline is not None and self.now >= self.vote_deadline - 1e-9:
+            self._close_vote(self.now)
             return False
         self.votes[pid] = choice
         if self.votes and all(v == "Yes" for v in self.votes.values()):
-            self._close_vote()
+            self._close_vote(self.now)
         return True
 
-    def _evaluate_end(self):
+    def _evaluate_end(self, now):
         if self.outcome:
             return
         alive = [p for p in self.players.values() if p.state == "Alive"]
@@ -314,15 +348,14 @@ class MatchSim:
         if len(alive) == 0 and has_death:
             self.outcome = "MutualCollapse"
             self.winner = None
+            self.ended_at = now
             return
         if len(alive) == 1 and has_death:
             self.outcome = "LastSurvivor"
             self.winner = alive[0].id
+            self.ended_at = now
             return
-        if (
-            alive
-            and self.now - self.started_at >= self.cfg["matchTimeLimitSeconds"] - 1e-9
-        ):
+        if alive and now - self.started_at >= self.cfg["matchTimeLimitSeconds"] - 1e-9:
             max_v = max(p.vitality for p in alive)
             top = [p for p in alive if abs(p.vitality - max_v) < 1e-9]
             if len(top) > 1:
@@ -331,6 +364,7 @@ class MatchSim:
             else:
                 self.outcome = "TimeLimit"
                 self.winner = top[0].id
+            self.ended_at = now
             return
 
     def try_transfer(self, src_id, tgt_id, distance, req_id):
@@ -375,20 +409,36 @@ class MatchSim:
         self.events.append((self.now, "transfer", f"{src_id}->{tgt_id} {cand['id']}"))
         return "Success"
 
+    def collect_echo(self, pid, echo_id):
+        """Mirror Domain Match.CollectEcho: only Spirits collect, per-player
+        duplicate IDs are silently rejected, success emits EchoCollected."""
+        if self.outcome:
+            return False
+        if not isinstance(echo_id, str) or not echo_id.strip():
+            return False
+        p = self.players.get(pid)
+        if p is None or p.state != "Spirit":
+            return False
+        if echo_id in p.collected_echoes:
+            return False
+        p.collected_echoes.add(echo_id)
+        self.events.append((self.now, "echo", (pid, echo_id)))
+        return True
+
     # Reschedule helper mirroring C# after alive change
-    def reschedule_after_death(self):
+    def reschedule_after_death(self, now):
         new_iv = current_interval(self.cfg, self.alive_count())
         for p in self.players.values():
             if p.state != "Alive":
                 continue
             old_iv = p.last_interval
             if old_iv <= 0:
-                p.next_collapse_at = self.now + new_iv
+                p.next_collapse_at = now + new_iv
                 p.last_interval = new_iv
                 continue
-            remaining = p.next_collapse_at - self.now
+            remaining = p.next_collapse_at - now
             ratio = max(0.0, min(1.0, remaining / old_iv))
-            p.next_collapse_at = self.now + ratio * new_iv
+            p.next_collapse_at = now + ratio * new_iv
             p.last_interval = new_iv
 
 

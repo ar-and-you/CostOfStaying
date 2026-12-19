@@ -1,0 +1,21 @@
+{
+  "name": "echo-collection",
+  "description": "PROPOSED TEST VECTOR - test-value decay acceleration plus one suffering transfer staggers deaths so P1 dies first; as Spirit, P1 collects two echoes while a pre-death attempt, a duplicate, an alive-player attempt, and a post-match attempt are silently rejected (ADR-110).",
+  "seed": 0,
+  "preset": "default",
+  "steps": 700,
+  "stepSeconds": 0.1,
+  "configOverrides": {
+    "baseDecayPerSecond": 1.0,
+    "debuffDecayBonusPerSecond": 1.0
+  },
+  "actions": [
+    {"type": "transfer", "atSeconds": 21.0, "source": "P0", "target": "P1", "distance": 1.0, "requestId": "parity-req-1"},
+    {"type": "echo", "atSeconds": 44.0, "source": "P1", "echoId": "echo-1"},
+    {"type": "echo", "atSeconds": 46.0, "source": "P1", "echoId": "echo-1"},
+    {"type": "echo", "atSeconds": 46.5, "source": "P1", "echoId": "echo-1"},
+    {"type": "echo", "atSeconds": 46.5, "source": "P0", "echoId": "echo-1"},
+    {"type": "echo", "atSeconds": 50.0, "source": "P1", "echoId": "echo-2"},
+    {"type": "echo", "atSeconds": 60.0, "source": "P1", "echoId": "echo-3"}
+  ]
+}
