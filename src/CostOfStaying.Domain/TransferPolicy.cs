@@ -12,7 +12,7 @@ namespace CostOfStaying.Domain
     internal sealed class TransferPolicy
     {
         /// <summary>Immutable input bundle for a single transfer validation pass.</summary>
-        private readonly struct TransferValidationRequest
+        private readonly struct TransferValidationRequest : IEquatable<TransferValidationRequest>
         {
             internal TransferValidationRequest(
                 Guid sourceId,
@@ -33,10 +33,29 @@ namespace CostOfStaying.Domain
             internal double DistanceMeters { get; }
             internal string RequestId { get; }
             internal double Now { get; }
+
+            public bool Equals(TransferValidationRequest other)
+            {
+                return SourceId == other.SourceId
+                    && TargetId == other.TargetId
+                    && DistanceMeters.Equals(other.DistanceMeters)
+                    && Now.Equals(other.Now)
+                    && string.Equals(RequestId, other.RequestId, StringComparison.Ordinal);
+            }
+
+            public override bool Equals(object? obj)
+            {
+                return obj is TransferValidationRequest other && Equals(other);
+            }
+
+            public override int GetHashCode()
+            {
+                return HashCode.Combine(SourceId, TargetId, DistanceMeters, Now, RequestId);
+            }
         }
 
         /// <summary>Immutable output bundle for a single transfer validation pass.</summary>
-        private struct TransferEvaluation
+        private struct TransferEvaluation : IEquatable<TransferEvaluation>
         {
             internal Match.TransferResult Result { get; set; }
             internal Player? Source { get; set; }
@@ -44,6 +63,26 @@ namespace CostOfStaying.Domain
             internal Debuff? Candidate { get; set; }
             internal string RequestKey { get; set; }
             internal string? RejectionDetail { get; set; }
+
+            public bool Equals(TransferEvaluation other)
+            {
+                return Result == other.Result
+                    && ReferenceEquals(Source, other.Source)
+                    && ReferenceEquals(Target, other.Target)
+                    && ReferenceEquals(Candidate, other.Candidate)
+                    && RequestKey == other.RequestKey
+                    && string.Equals(RejectionDetail, other.RejectionDetail, StringComparison.Ordinal);
+            }
+
+            public override bool Equals(object? obj)
+            {
+                return obj is TransferEvaluation other && Equals(other);
+            }
+
+            public override int GetHashCode()
+            {
+                return HashCode.Combine(Result, Source, Target, Candidate, RequestKey, RejectionDetail);
+            }
         }
 
         private readonly Match _match;
