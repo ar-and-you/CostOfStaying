@@ -8,6 +8,7 @@
 
 - `server-runtime-ci.yml`: اختبارات Server Runtime على .NET 10.
 - `playtest-prototype.yml`: فحوص نموذج اختبار اللعب.
+- `transport-benchmark.yml`: benchmark نقل حتمي bounded على pushes لـmain (paths محددة) وworkflow_dispatch؛ يرفع evidence artifact بمدة احتفاظ 90 يومًا.
 - `opencode-review.yml`: مراجعة يدوية مشروطة بفرع مخصص؛ لا تعمل من `main`.
 - `branch-policy.yml`: فحص وجهة PR وتسمية فرع المصدر على Pull Requests؛ لا يعمل من `main`.
 - `brand-asset-verification.yml`: يفحص design tokens والتباين وأصول العلامة عند تغيّر `docs/brand/` أو `tools/brand/`، أو عند التشغيل اليدوي.
