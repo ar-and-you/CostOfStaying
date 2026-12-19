@@ -2,7 +2,7 @@
 
 > تنبيه حوكمي: هذا سجل مقترح. لا يجيز أي حذف أو تعديل كود بموجبه؛ التنفيذ يتطلب اعتماد المالك ودمج كل مرحلة قبل التي تليها.
 
-**الحالة:** PROPOSED | **التاريخ:** 2026-12-16 | **المالك:** مالك المشروع (جهة الاعتماد) | **النطاق:** إزالة مرحلية لأنواع `VitalityAccount`/`IVitalityAccount` وتسوية مصير `PlayerLifecycleState`/`PlayerGameplayState` في `src/CostOfStaying.Core/`
+**الحالة:** ACCEPTED (بتفويض المالك، 2026-12-16) | **التاريخ:** 2026-12-16 | **المالك:** مالك المشروع (جهة الاعتماد) | **النطاق:** إزالة مرحلية لأنواع `VitalityAccount`/`IVitalityAccount` وتسوية مصير `PlayerLifecycleState`/`PlayerGameplayState` في `src/CostOfStaying.Core/`
 
 ## السياق
 
@@ -12,7 +12,7 @@
 2. `VitalityAccount`/`IVitalityAccount` **بلا مستهلكين إنتاجيين** في `src` (مراجع اختبارية فقط + doc-comment)؛ factory التركيب حُذف سابقاً مع اختبار حراسة.
 3. لا حزم منشورة ولا serialization → حذف أي نوع = compile break داخلي فقط، قابل للعزل في PR مستقل.
 
-## القرار (PROPOSED — بانتظار موافقة المالك)
+## القرار (ACCEPTED)
 
 اعتماد مسار مرحلي من ثلاث مراحل، كل مرحلة PR مستقل ببوابات تحقق كاملة (build + 486+ اختبار + parity 7/7 + docs_audit):
 
