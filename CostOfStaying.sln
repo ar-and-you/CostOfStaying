@@ -21,6 +21,12 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CostOfStaying.Host", "src\C
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CostOfStaying.Host.Tests", "tests\CostOfStaying.Host.Tests\CostOfStaying.Host.Tests.csproj", "{C2B8E3F5-4D6A-4B7C-9E0F-2A3B4C5D6E71}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "prototypes", "prototypes", "{E54166BF-D5A5-D108-1244-AA6816D2859D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CostOfStaying.TransportBenchmark", "prototypes\CostOfStaying.TransportBenchmark\CostOfStaying.TransportBenchmark.csproj", "{F1959982-5A46-462A-889F-8555D0C9FD98}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -123,8 +129,23 @@ Global
 		{C2B8E3F5-4D6A-4B7C-9E0F-2A3B4C5D6E71}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C2B8E3F5-4D6A-4B7C-9E0F-2A3B4C5D6E71}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{C2B8E3F5-4D6A-4B7C-9E0F-2A3B4C5D6E71}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F1959982-5A46-462A-889F-8555D0C9FD98}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F1959982-5A46-462A-889F-8555D0C9FD98}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F1959982-5A46-462A-889F-8555D0C9FD98}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F1959982-5A46-462A-889F-8555D0C9FD98}.Debug|x64.Build.0 = Debug|Any CPU
+		{F1959982-5A46-462A-889F-8555D0C9FD98}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F1959982-5A46-462A-889F-8555D0C9FD98}.Debug|x86.Build.0 = Debug|Any CPU
+		{F1959982-5A46-462A-889F-8555D0C9FD98}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F1959982-5A46-462A-889F-8555D0C9FD98}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F1959982-5A46-462A-889F-8555D0C9FD98}.Release|x64.ActiveCfg = Release|Any CPU
+		{F1959982-5A46-462A-889F-8555D0C9FD98}.Release|x64.Build.0 = Release|Any CPU
+		{F1959982-5A46-462A-889F-8555D0C9FD98}.Release|x86.ActiveCfg = Release|Any CPU
+		{F1959982-5A46-462A-889F-8555D0C9FD98}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{F1959982-5A46-462A-889F-8555D0C9FD98} = {E54166BF-D5A5-D108-1244-AA6816D2859D}
 	EndGlobalSection
 EndGlobal
