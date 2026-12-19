@@ -113,10 +113,11 @@ def test_tick_reschedules_remaining_collapses_when_player_dies():
     ms.tick(1.0)
 
     assert ms.players["P0"].state == "Spirit"
-    # Three survivors use the 15s interval. Preserve the 19/20 remaining
-    # fraction from the original 20s interval at t=1: 1 + 0.95*15.
+    # Exact-boundary semantics (mirroring Domain Tick): 0.05 vitality at 0.1/s
+    # decay crosses zero at t=0.5, so survivors reschedule from that boundary,
+    # preserving 19.5/20 of the original 20s interval: 0.5 + 0.975*15 = 15.125.
     for player in list(ms.players.values())[1:]:
-        assert abs(player.next_collapse_at - 15.25) < 1e-9
+        assert abs(player.next_collapse_at - 15.125) < 1e-9
         assert player.last_interval == 15.0
 
 
