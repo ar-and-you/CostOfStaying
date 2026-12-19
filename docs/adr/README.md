@@ -29,6 +29,7 @@
 | [ADR-109](ADR-109_CORE_LEGACY_VITALITY_TYPES_REMOVAL.md) | تقييم توافق وإهلاك واجهات Vitality القديمة في Core | ACCEPTED (2026-12-16؛ بتفويض المالك) | واجهات Core عامة ما زالت مستخدمة؛ `DOMAIN_CORE.md` §4 | معتمدة كمسار تقييم توافق؛ لا حذف قبل جرد المستهلكين وخطة deprecation وADR منفصل |
 | [ADR-110](ADR-110_ECHO_PARITY_DESIGN.md) | تصميم تكافؤ Echo بين Domain وMatchSim | ACCEPTED (2026-12-16؛ بتفويض المالك) | تغطية parity؛ جرد الدلالات منجز في #157 | معتمدة؛ التنفيذ يشترط نمذجة Echo في MatchSim دون تغيير قيم التوازن |
 | [ADR-111](ADR-111_CREDENTIAL_PROVIDER_SEAM.md) | تجريد credential provider مستقبلي في Host | ACCEPTED (2026-12-16؛ بتفويض المالك) | متطلب لموفر اعتماد عند وجود ingress؛ لا يوجد ناقل إنتاجي حالياً | معتمدة؛ التنفيذ = واجهة + رفض افتراضي فقط؛ اختيار provider الحقيقي ADR منفصل |
+| [ADR-112](ADR-112_CORE_VITALITY_DEPRECATION_PLAN.md) | خطة إهلاك وإزالة مرحلية لأنواع Vitality القديمة في Core | PROPOSED (2026-12-16) | تقييم التوافق منجز في [VITALITY_COMPAT_ASSESSMENT](../architecture/VITALITY_COMPAT_ASSESSMENT_2026-12-16.md) | M1 (فصل الـ enum) ثم M2 (حذف الفئة والعقد) ثم M3 (قرار عقد projection) — لا تنفيذ قبل الاعتماد |
 
 > اعتمد المالك ADR-108 إلى ADR-111 بتفويض صريح في 2026-12-16؛ نطاق التنفيذ لكل سجل محصور بقراره النصي ولا يجيز حذف API عامة أو تغيير قيم توازن.
 
