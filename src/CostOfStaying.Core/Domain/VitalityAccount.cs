@@ -3,14 +3,6 @@ namespace CostOfStaying.Core.Domain
     using System;
     using CostOfStaying.Core.Contracts;
 
-    /// <summary>Canonical player participation lifecycle.</summary>
-    public enum PlayerLifecycleState
-    {
-        Alive = 0,
-        Spirit = 1,
-        Eliminated = 2
-    }
-
     /// <summary>
     /// Deterministic vitality and lifecycle primitive.
     /// Calls are single-writer/server-serialized; authorization belongs to the server application layer.
