@@ -63,7 +63,7 @@ The live `main` branch is authoritative for current files and history. The conso
 - [x] 3.3 Deterministic clock test support exists.
 - [x] 3.4 Regression coverage exists for match lifecycle, timing, voting, input validation, and command admission.
 - [x] 3.5 Obtain successful GitHub Actions runs for both test lines and record the tested commit SHA (`1b209b79261cba617bb68615746f115970422a8f`; follow-ups passed on `9213e4e96e3a3a680fa39d02935208958238b229` and `2e0304bf5151b77b618053f664efaf5ad6efdef5` and `ad22b9ddb21ca48f9e30aa7f3560cf3e56f632c4`; see `docs/operations/GITHUB_TOOLING.md`).
-- [ ] 3.6 Add cross-language tests only if a real C#↔Python parity contract is specified. The current `test_parity.py` does not provide this.
+- [x] 3.6 Cross-language parity contract delivered: `tests/parity/` runs nine deterministic scenarios (seeded, golden-locked) against the live C# `ParityRunner` and the Python `MatchSim` with `tests/parity/compare_parity.py` as the comparator; executed via PRs #169 (echo, ADR-110) and #172 (hint).
 
 Previous local reports record Domain/Core results for their respective source snapshots. They are historical local results, not current GitHub Actions evidence.
 
