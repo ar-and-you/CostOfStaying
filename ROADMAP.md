@@ -103,12 +103,12 @@ Workflow configuration was added in the 2026-11-22 follow-up. Both workflows com
 
 ## Active engineering work — trusted Host and transport prototype
 
-The following implementation work is tracked in open Issues #30, #33, #34, and #66. Its scope is limited to a deterministic Host/transport prototype; it does not authorize a production network provider, deployment, or gameplay-policy changes.
+The following implementation work is tracked in open Issues #30 and #66. Its scope is limited to a deterministic Host/transport prototype; it does not authorize a production network provider, deployment, or gameplay-policy changes.
 
-- #66: implement the serialized trusted Match Host and typed gameplay command execution, respecting the accepted ADR-101 boundary.
-- #33: complete deterministic in-memory transport, reconnect, impairment, and no-half-applied-state tests.
-- #34: produce bounded, reproducible benchmark artifacts only after the Host and concrete adapter path exist.
+- #66: implement the serialized trusted Match Host and typed gameplay command execution, respecting the accepted ADR-101 boundary. Typed gameplay handlers remain blocked behind the F-001-B owner decision.
 - #30: make a measured adapter decision from evidence; do not select a production dependency by assumption.
+
+Completed under this track: #33 closed via PR #175 (deterministic in-memory transport with loss/duplicate/reorder/delay, reconnect mechanics, and no-half-applied-state end-to-end tests) and #34 closed via PR #176 (bounded reproducible benchmark with CI evidence artifact and decision record `docs/research/TRANSPORT_BENCHMARK_DECISION_RECORD_2026-12-19.md`; in-memory numbers do not approve any provider).
 
 Unity networking provider selection remains deferred. PR #114 introduced a duplicate ADR-105 number; this reconciliation PR #123 renumbers the networking proposal to ADR-107 under ADR-102. ADR-107 remains `PROPOSED` and does not select a provider.
 - **Proposed Phase 9 — Backend/hosting readiness:** deployment topology, observability, backup/recovery, cost and operational ownership. Hosting decision D6 blocks deployment, not local server development.
