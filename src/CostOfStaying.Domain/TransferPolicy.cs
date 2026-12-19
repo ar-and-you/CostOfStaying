@@ -11,6 +11,41 @@ namespace CostOfStaying.Domain
     /// </summary>
     internal sealed class TransferPolicy
     {
+        /// <summary>Immutable input bundle for a single transfer validation pass.</summary>
+        private readonly struct TransferValidationRequest
+        {
+            internal TransferValidationRequest(
+                Guid sourceId,
+                Guid targetId,
+                double distanceMeters,
+                string requestId,
+                double now)
+            {
+                SourceId = sourceId;
+                TargetId = targetId;
+                DistanceMeters = distanceMeters;
+                RequestId = requestId;
+                Now = now;
+            }
+
+            internal Guid SourceId { get; }
+            internal Guid TargetId { get; }
+            internal double DistanceMeters { get; }
+            internal string RequestId { get; }
+            internal double Now { get; }
+        }
+
+        /// <summary>Immutable output bundle for a single transfer validation pass.</summary>
+        private struct TransferEvaluation
+        {
+            internal Match.TransferResult Result { get; set; }
+            internal Player? Source { get; set; }
+            internal Player? Target { get; set; }
+            internal Debuff? Candidate { get; set; }
+            internal string RequestKey { get; set; }
+            internal string? RejectionDetail { get; set; }
+        }
+
         private readonly Match _match;
         private readonly HashSet<string> _processedRequestKeys = new HashSet<string>();
         private readonly Queue<string> _processedRequestOrder = new Queue<string>();
@@ -30,17 +65,13 @@ namespace CostOfStaying.Domain
         /// </summary>
         internal Match.TransferResult Validate(Guid sourceId, Guid targetId, double distanceMeters, string requestId)
         {
-            return Evaluate(
+            var request = new TransferValidationRequest(
                 sourceId,
                 targetId,
                 distanceMeters,
                 requestId,
-                _match.Clock.NowSeconds,
-                out _,
-                out _,
-                out _,
-                out _,
-                out _);
+                _match.Clock.NowSeconds);
+            return Evaluate(request).Result;
         }
 
         internal Match.TransferResult Execute(
@@ -51,27 +82,22 @@ namespace CostOfStaying.Domain
             bool recordRejectionEvent)
         {
             double now = _match.Clock.NowSeconds;
-            Match.TransferResult validation = Evaluate(
-                sourceId,
-                targetId,
-                distanceMeters,
-                requestId,
-                now,
-                out Player? source,
-                out Player? target,
-                out Debuff? candidate,
-                out string requestKey,
-                out string? rejectionDetail);
+            var request = new TransferValidationRequest(sourceId, targetId, distanceMeters, requestId, now);
+            TransferEvaluation evaluation = Evaluate(request);
 
-            if (validation != Match.TransferResult.Success)
+            if (evaluation.Result != Match.TransferResult.Success)
             {
-                if (recordRejectionEvent && rejectionDetail != null)
-                    _match.Emit(DomainEventKind.TransferRejected, sourceId, targetId, rejectionDetail);
-                return validation;
+                if (recordRejectionEvent && evaluation.RejectionDetail != null)
+                    _match.Emit(DomainEventKind.TransferRejected, sourceId, targetId, evaluation.RejectionDetail);
+                return evaluation.Result;
             }
 
-            if (source == null || target == null || candidate == null)
+            if (evaluation.Source == null || evaluation.Target == null || evaluation.Candidate == null)
                 throw new InvalidOperationException("Successful transfer validation did not resolve its source, target, and debuff.");
+
+            Player source = evaluation.Source!;
+            Player target = evaluation.Target!;
+            Debuff candidate = evaluation.Candidate!;
 
             // ---- Atomic move ----
             source.RemoveDebuff(candidate);
@@ -82,8 +108,8 @@ namespace CostOfStaying.Domain
             source.BetrayalPoints += 1;
             source.LastTransferAtSeconds = now;
 
-            _processedRequestKeys.Add(requestKey);
-            _processedRequestOrder.Enqueue(requestKey);
+            _processedRequestKeys.Add(evaluation.RequestKey);
+            _processedRequestOrder.Enqueue(evaluation.RequestKey);
             while (_processedRequestOrder.Count > _match.ConfigSnapshot.MaxProcessedTransferRequestIds)
             {
                 string expiredKey = _processedRequestOrder.Dequeue();
@@ -96,86 +122,117 @@ namespace CostOfStaying.Domain
             return Match.TransferResult.Success;
         }
 
-        private Match.TransferResult Evaluate(
-            Guid sourceId,
-            Guid targetId,
-            double distanceMeters,
-            string requestId,
-            double now,
-            out Player? source,
-            out Player? target,
-            out Debuff? candidate,
-            out string requestKey,
-            out string? rejectionDetail)
+        private TransferEvaluation Evaluate(in TransferValidationRequest request)
         {
-            source = null;
-            target = null;
-            candidate = null;
-            requestKey = string.Empty;
-            rejectionDetail = null;
-
             if (!_match.IsGameplayActive)
-                return Match.TransferResult.RejectedMatchNotActive;
+            {
+                return new TransferEvaluation { Result = Match.TransferResult.RejectedMatchNotActive };
+            }
             if (_match.IsSimulationCatchUpPending)
-                return Match.TransferResult.RejectedSimulationCatchUpPending;
-            if (double.IsNaN(distanceMeters) || double.IsInfinity(distanceMeters) || distanceMeters < 0)
-                return Match.TransferResult.RejectedInvalidDistance;
-            if (string.IsNullOrWhiteSpace(requestId) || requestId.Length > 128)
-                return Match.TransferResult.RejectedInvalidRequestId;
+            {
+                return new TransferEvaluation { Result = Match.TransferResult.RejectedSimulationCatchUpPending };
+            }
+            if (double.IsNaN(request.DistanceMeters) || double.IsInfinity(request.DistanceMeters) || request.DistanceMeters < 0)
+            {
+                return new TransferEvaluation { Result = Match.TransferResult.RejectedInvalidDistance };
+            }
+            if (string.IsNullOrWhiteSpace(request.RequestId) || request.RequestId.Length > 128)
+            {
+                return new TransferEvaluation { Result = Match.TransferResult.RejectedInvalidRequestId };
+            }
 
-            requestKey = $"{sourceId:N}:{requestId}";
+            string requestKey = $"{request.SourceId:N}:{request.RequestId}";
 
             if (_processedRequestKeys.Contains(requestKey))
             {
-                rejectionDetail = $"duplicate requestId={requestId}";
-                return Match.TransferResult.RejectedDuplicateRequest;
+                return new TransferEvaluation
+                {
+                    Result = Match.TransferResult.RejectedDuplicateRequest,
+                    RequestKey = requestKey,
+                    RejectionDetail = $"duplicate requestId={request.RequestId}"
+                };
             }
 
-            if (sourceId == targetId)
+            if (request.SourceId == request.TargetId)
             {
-                rejectionDetail = "self-target";
-                return Match.TransferResult.RejectedSelfTarget;
+                return new TransferEvaluation
+                {
+                    Result = Match.TransferResult.RejectedSelfTarget,
+                    RequestKey = requestKey,
+                    RejectionDetail = "self-target"
+                };
             }
 
-            if (!_match.Players.TryGetValue(sourceId, out source) ||
-                !_match.Players.TryGetValue(targetId, out target))
+            if (!_match.Players.TryGetValue(request.SourceId, out Player? source) ||
+                !_match.Players.TryGetValue(request.TargetId, out Player? target))
             {
-                rejectionDetail = "unknown player";
-                return Match.TransferResult.RejectedNotAlive;
+                return new TransferEvaluation
+                {
+                    Result = Match.TransferResult.RejectedNotAlive,
+                    RequestKey = requestKey,
+                    RejectionDetail = "unknown player"
+                };
             }
 
             if (source.State != PlayerState.Alive || target.State != PlayerState.Alive)
             {
-                rejectionDetail = "not alive";
-                return Match.TransferResult.RejectedNotAlive;
+                return new TransferEvaluation
+                {
+                    Result = Match.TransferResult.RejectedNotAlive,
+                    RequestKey = requestKey,
+                    RejectionDetail = "not alive"
+                };
             }
 
-            candidate = source.FindLastTransferableDebuff();
+            Debuff? candidate = source.FindLastTransferableDebuff();
             if (candidate == null)
             {
-                rejectionDetail = "no transferable debuff";
-                return Match.TransferResult.RejectedNoDebuff;
+                return new TransferEvaluation
+                {
+                    Result = Match.TransferResult.RejectedNoDebuff,
+                    RequestKey = requestKey,
+                    RejectionDetail = "no transferable debuff"
+                };
             }
 
-            if (distanceMeters > _match.ConfigSnapshot.TransferRangeMeters + 1e-9)
+            if (request.DistanceMeters > _match.ConfigSnapshot.TransferRangeMeters + 1e-9)
             {
-                rejectionDetail = $"out of range {distanceMeters:F2}m > {_match.ConfigSnapshot.TransferRangeMeters:F2}m";
-                return Match.TransferResult.RejectedOutOfRange;
+                return new TransferEvaluation
+                {
+                    Result = Match.TransferResult.RejectedOutOfRange,
+                    RequestKey = requestKey,
+                    RejectionDetail = $"out of range {request.DistanceMeters:F2}m > {_match.ConfigSnapshot.TransferRangeMeters:F2}m"
+                };
             }
 
-            if (now - source.LastTransferAtSeconds < _match.ConfigSnapshot.TransferCooldownSeconds - 1e-9)
+            if (request.Now - source.LastTransferAtSeconds < _match.ConfigSnapshot.TransferCooldownSeconds - 1e-9)
             {
-                rejectionDetail = "cooldown";
-                return Match.TransferResult.RejectedCooldown;
+                return new TransferEvaluation
+                {
+                    Result = Match.TransferResult.RejectedCooldown,
+                    RequestKey = requestKey,
+                    RejectionDetail = "cooldown"
+                };
             }
 
             if (!target.HasDebuffCapacity(_match.ConfigSnapshot))
             {
-                rejectionDetail = "target full";
-                return Match.TransferResult.RejectedTargetFull;
+                return new TransferEvaluation
+                {
+                    Result = Match.TransferResult.RejectedTargetFull,
+                    RequestKey = requestKey,
+                    RejectionDetail = "target full"
+                };
             }
 
-            return Match.TransferResult.Success;
+            return new TransferEvaluation
+            {
+                Result = Match.TransferResult.Success,
+                Source = source,
+                Target = target,
+                Candidate = candidate,
+                RequestKey = requestKey
+            };
         }
     }
 }
