@@ -126,6 +126,7 @@ class ScenarioInputSecurityTests(unittest.TestCase):
                 "debuff-stacking",
                 "echo-collection",
                 "end-conditions",
+                "hint-cooldown",
                 "multi-transfer-chain",
                 "single-transfer",
                 "transfer-rejected",

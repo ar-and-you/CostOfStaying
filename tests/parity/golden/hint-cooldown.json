@@ -1,0 +1,177 @@
+{
+  "config": {
+    "baseDecayPerSecond": 1,
+    "collapseDecayIncreasePerSecond": 0.02,
+    "collapseIntervalSeconds": 20,
+    "collapseIntervalThreeAliveSeconds": 15,
+    "debuffDecayBonusPerSecond": 1,
+    "debuffDurationSeconds": 30,
+    "hintCooldownSeconds": 5,
+    "matchTimeLimitSeconds": 1200,
+    "maxActiveDebuffs": 3,
+    "maxSteps": 700,
+    "playerCount": 4,
+    "startingVitality": 100,
+    "stepSeconds": 0.1,
+    "transferCooldownSeconds": 5,
+    "transferRangeMeters": 2,
+    "voteDurationSeconds": 20
+  },
+  "elapsedSeconds": 54.600000000000506,
+  "events": [
+    {
+      "actor": null,
+      "atSeconds": 0,
+      "detail": "players=4",
+      "kind": "MatchStarted",
+      "target": null
+    },
+    {
+      "actor": "P0",
+      "atSeconds": 20,
+      "detail": "interval=20.0s decay=1.020",
+      "kind": "CollapseApplied",
+      "target": null
+    },
+    {
+      "actor": "P1",
+      "atSeconds": 20,
+      "detail": "interval=20.0s decay=1.020",
+      "kind": "CollapseApplied",
+      "target": null
+    },
+    {
+      "actor": "P2",
+      "atSeconds": 20,
+      "detail": "interval=20.0s decay=1.020",
+      "kind": "CollapseApplied",
+      "target": null
+    },
+    {
+      "actor": "P3",
+      "atSeconds": 20,
+      "detail": "interval=20.0s decay=1.020",
+      "kind": "CollapseApplied",
+      "target": null
+    },
+    {
+      "actor": "P0",
+      "atSeconds": 21,
+      "detail": "debuff=collapse-10000000000000000000000000000001-000000000001",
+      "kind": "DebuffTransferred",
+      "target": "P1"
+    },
+    {
+      "actor": "P0",
+      "atSeconds": 21,
+      "detail": "betrayal=1",
+      "kind": "BetrayalIncreased",
+      "target": null
+    },
+    {
+      "actor": "P0",
+      "atSeconds": 40,
+      "detail": "interval=20.0s decay=1.040",
+      "kind": "CollapseApplied",
+      "target": null
+    },
+    {
+      "actor": "P1",
+      "atSeconds": 40,
+      "detail": "interval=20.0s decay=1.040",
+      "kind": "CollapseApplied",
+      "target": null
+    },
+    {
+      "actor": "P2",
+      "atSeconds": 40,
+      "detail": "interval=20.0s decay=1.040",
+      "kind": "CollapseApplied",
+      "target": null
+    },
+    {
+      "actor": "P3",
+      "atSeconds": 40,
+      "detail": "interval=20.0s decay=1.040",
+      "kind": "CollapseApplied",
+      "target": null
+    },
+    {
+      "actor": "P1",
+      "atSeconds": 45.09901,
+      "detail": "Alive->Spirit",
+      "kind": "PlayerDied",
+      "target": null
+    },
+    {
+      "actor": null,
+      "atSeconds": 45.09901,
+      "detail": "deadline=65.1s voters=3",
+      "kind": "VoteOpened",
+      "target": null
+    },
+    {
+      "actor": "P1",
+      "atSeconds": 45.2,
+      "detail": "hint-1",
+      "kind": "HintSent",
+      "target": null
+    },
+    {
+      "actor": "P1",
+      "atSeconds": 50.2,
+      "detail": "hint-3",
+      "kind": "HintSent",
+      "target": null
+    },
+    {
+      "actor": "P2",
+      "atSeconds": 54.509804,
+      "detail": "Alive->Spirit",
+      "kind": "PlayerDied",
+      "target": null
+    },
+    {
+      "actor": "P3",
+      "atSeconds": 54.509804,
+      "detail": "Alive->Spirit",
+      "kind": "PlayerDied",
+      "target": null
+    },
+    {
+      "actor": "P0",
+      "atSeconds": 54.509804,
+      "detail": "LastSurvivor",
+      "kind": "MatchEnded",
+      "target": null
+    }
+  ],
+  "executedSteps": 546,
+  "outcome": "LastSurvivor",
+  "players": [
+    {
+      "betrayal": 1,
+      "id": "P0",
+      "state": "Alive",
+      "vitality": 29
+    },
+    {
+      "betrayal": 0,
+      "id": "P1",
+      "state": "Spirit",
+      "vitality": 0
+    },
+    {
+      "betrayal": 0,
+      "id": "P2",
+      "state": "Spirit",
+      "vitality": 0
+    },
+    {
+      "betrayal": 0,
+      "id": "P3",
+      "state": "Spirit",
+      "vitality": 0
+    }
+  ]
+}
