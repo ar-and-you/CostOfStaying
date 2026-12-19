@@ -98,14 +98,17 @@ def _run_csharp_scenario(scenario_json: str) -> dict[str, Any]:
     dotnet_executable = Path(dotnet).resolve(strict=True)
     if not dotnet_executable.is_file():
         raise RuntimeError("resolved dotnet command is not a regular file")
+    if not RUNNER_PROJECT.is_file():
+        raise RuntimeError("ParityRunner project file was not found")
     try:
-        # Fixed argv only; scenario JSON is read from allowlisted repository fixtures.
-        result = subprocess.run(  # nosec B603
+        # B607 is suppressed because executable uses the resolved absolute path.
+        # All argv entries are constants; scenario JSON is read from stdin.
+        result = subprocess.run(  # nosec B603, B607
             [
-                str(dotnet_executable),
+                "dotnet",
                 "run",
                 "--project",
-                str(RUNNER_PROJECT),
+                "prototypes/CostOfStaying.ParityRunner/CostOfStaying.ParityRunner.csproj",
                 "--configuration",
                 "Release",
                 "--",
@@ -118,6 +121,7 @@ def _run_csharp_scenario(scenario_json: str) -> dict[str, Any]:
             text=True,
             shell=False,
             timeout=180,
+            executable=str(dotnet_executable),
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise RuntimeError(f"C# parity runner could not complete: {exc}") from exc
