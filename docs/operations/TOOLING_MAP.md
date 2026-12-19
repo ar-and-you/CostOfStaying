@@ -2,11 +2,17 @@
 
 > تنبيه حوكمي: أرقام ADR المشار إليها في نسخ سابقة هي مواد أرشيفية ما لم توجد في `docs/adr/` بحالة مقبولة على `main`.
 
-**مرجع main عند بدء مراجعة PR #14:** `5949e915626c87cf10259782bdf063527206305e` (2026-11-29). خط Domain/Core الحالي لاختبارات .NET 10 يستخدم SDK `10.0.100` من `global.json` الجذري. التعديلات الجارية محفوظة في PR #14؛ نتائج CI تُقرأ من SHA رأس PR ولا تُنسب إلى main قبل الدمج.
+**لقطة بداية مراجعة PR #14 (2026-11-29):** `5949e915626c87cf10259782bdf063527206305e`. نتائجها تاريخية ولا تصف الحالة الحالية.
+
+## الحالة الحية — 2026-12-19
+
+`main` عند SHA `b2400bb825582ba9d60df1e5c78d453a21392618`. حماية الفرع مفعّلة وتفرض PR و`strict=true` وثمانية checks؛ إنفاذ المسؤولين مفعّل، force push والحذف ممنوعان، وعدد الموافقات المطلوبة صفر. الفروع التلقائية بعد الدمج مفعّلة. راجع [سجل الحالة التشغيلية](REPOSITORY_STATE_2026-12-19.md) للأسماء ونتائج التحقق. تدقيق محلي نظيف على هذا SHA نجح: build، NUnit 466/466، Python workflow tests 30/30، boundary 6/6، Ruff، parity 7/7، وتدقيق 263 وثيقة.
+
+قوائم Dependabot وCode Scanning وSecret Scanning أعادت 403 في القراءة الحالية؛ محتواها مجهول وليس خالياً. vulnerability alerts وautomated security fixes مفعّلان. أدلة PR والتشغيلات في الصفوف والتقارير التالية تبقى مقيدة بتاريخها وSHA الخاص بها.
 
 | المجال | الموجود | ما لا يثبته |
 |---|---|---|
-| Git/GitHub | رفض GitHub تحديثاً مباشراً إلى `main` في 2026-12-01، وأفاد بأن الفرع محمي ويتطلب 3/3 required status checks؛ تفاصيل القاعدة وأسماء الفحوص غير مقروءة بسبب 403 | يؤكد مسار الحماية واشتراط PR؛ لا يكشف إعدادات القاعدة الكاملة أو أي قواعد مؤسسة غير متاحة |
+| Git/GitHub | حماية `main` الحالية تتطلب PR وثمانية status checks بأسماء موثقة في سجل 2026-12-19؛ قواعد الإنفاذ والحذف موضحة في القسم أعلاه | لا يعني ذلك أن الموافقات البشرية مطلوبة من GitHub (العدد المطلوب صفر)، ولا يثبت أي صلاحيات/تنبيهات لم تُقرأ |
 | Domain | C# `netstandard2.1` واختبارات NUnit/.NET 10 | لا يثبت تشغيل خادم أو Unity |
 | Core | C# `netstandard2.1` وخدمات/عقود واختبارات NUnit/.NET 10 | لا يثبت دمج قواعد Domain داخل Core |
 | Domain/Python CI | `ci.yml`؛ run `45283036745` `completed/success` على SHA `589e3be` | يثبت الوظائف المحددة في workflow فقط؛ لا يثبت الأمن أو التوازن أو الشبكة |
@@ -16,7 +22,7 @@
 | Playtest harness | جلسات محاكاة | ليست جلسات بشرية |
 | Security / Python quality | PR #15 head `80f858d` نجح فيه Gitleaks PR scan وactionlint وzizmor وRuff؛ فحص تاريخ مستقل على فرع تحقق فحص 713 commits دون اكتشافات | full-history run `46625311967`؛ يلزم تكراره على main بعد الدمج |
 
-## فجوات مفتوحة
+## ملاحظات وفجوات اللقطات التاريخية حتى 2026-12-01
 
 Gitleaks وactionlint وzizmor وRuff أضيفت في PR #15 ونجحت فحوص PR scan/lint على SHA `80f858db781f016c064a858608438712ceb54174`. فحص تاريخي منفصل على فرع تحقق `be43396316a50bc961b3afec4698fac22cd0718b` شمل 713 commits (~5.24 MB) دون اكتشافات (run `46625311967`); كرره على main بعد الدمج. لا تُسجل الأدوات كفعالة على main قبل الدمج. PR #16 head `115408b916b9b22eff862def19fb2958c49c9fef` نجح في Core/Domain/Python/Docs/security وCodacy؛ أضيف MatchId إلى SessionRegistry واختبارات تمنع مشاركته بين compositions. يظل ذلك دليلاً على فرع PR فقط، لا على main. ما زالت CODEOWNERS وفحوص network integration وUnity Test Framework وبناء/أداء Android وDedicated Server وBackend وhuman playtest غير متاحة/غير منفذة. Secret scanning وPush protection مفعّلان في فحص 2026-11-24. كانت تنبيهات Dependabot ورسم الاعتماديات مسجلتين على أنهما مفعّلان في فحص 2026-11-22، لكن لم يُعد فحص إعداد التنبيهات؛ كما تعذرت قراءة قائمة التنبيهات في 2026-11-24 بسبب `403 Resource not accessible by integration`، ولا يُعرف محتواها أو عددها. Dependabot security updates معطّلة ولا يوجد `dependabot.yml`. تعذرت أيضاً قراءة تنبيهات Code Scanning بسبب 403. رفض GitHub الدفع المباشر إلى `main` في 2026-12-01 وأكد الحماية واشتراط 3/3 status checks؛ endpoint تفاصيل الحماية ما زال يعيد 403، لذلك لا تُخمن أسماء الفحوص أو تفاصيل القاعدة.
 
