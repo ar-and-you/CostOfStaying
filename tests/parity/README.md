@@ -9,7 +9,7 @@
 - `compare_parity.py`: strict contract validation, configuration parity, actual executed-step/time parity, duplicate-key/player-ID rejection, state/outcome/vitality comparison, and order-sensitive event comparison. Its CLI reads a JSON object with exactly `python` and `csharp` snapshots from stdin; it does not accept arbitrary file paths.
 - `run_scenarios.py`: runs every scenario end to end (live C# vs live Python vs committed golden) and exits non-zero on ANY mismatch.
 - `contracts/output.schema.json`: draft JSON Schema for the exported snapshot (including the optional `events` array).
-- `contracts/scenarios/*.json`: shared scenario vectors. Each file declares an explicit fixed `seed`, a `preset`, `steps`, `stepSeconds`, optional `configOverrides`, and an ordered `actions` list (`transfer`, `vote`, `voteAll`, `echo`).
+- `contracts/scenarios/*.json`: shared scenario vectors. Each file declares an explicit fixed `seed`, a `preset`, `steps`, `stepSeconds`, optional `configOverrides`, and an ordered `actions` list (`transfer`, `vote`, `voteAll`, `echo`, `send_hint`).
 - `golden/*.json`: committed C# snapshots used as drift baselines.
 
 ## Scenarios
@@ -26,6 +26,7 @@ All scenario values are `PROPOSED TEST VECTOR` inputs for verification only — 
 | `vote-outcome` | Death opens the unanimous-surrender vote; `voteAll` ends the match in `CollectiveSurrender`. |
 | `end-conditions` | Shortened time limit producing a `TimeLimit` winner (not a draw). |
 | `echo-collection` | A suffering transfer staggers deaths; as Spirit, P1 collects two echoes (`EchoCollected`) while pre-death, duplicate, alive-player, and post-match attempts are silently rejected (ADR-110). |
+| `hint-cooldown` | The same stagger with a shortened `hintCooldownSeconds`; as Spirit, P1 sends hints at the exact cooldown boundary (`HintSent`) while sub-cooldown, alive-player, and post-match attempts are silently rejected. |
 
 Event comparison is strictly order-sensitive over `kind`, `atSeconds` (tolerance `1e-6`), `actor`, and `target`. The `detail` field is informational: C# and Python format details differently (for example debuff IDs), so it is validated for type only, never compared.
 
@@ -58,6 +59,6 @@ Review the diff of every regenerated golden file before committing it.
 ## Limitations
 
 - CI is the execution authority for the C# runner; do not claim parity unless the exact-head workflow succeeds.
-- The suite does not cover reconnect, hint interaction, or every Domain transition; the Python simulator does not implement hint emission yet (echo collection is covered by `echo-collection`).
+- The suite does not cover reconnect, hint content delivery, or every Domain transition (echo collection is covered by `echo-collection`, hint emission by `hint-cooldown`).
 - A matching snapshot set is not proof of general behavioral equivalence, balance correctness, Unity readiness, or human playtest completion.
 - Never update golden data automatically on mismatch.

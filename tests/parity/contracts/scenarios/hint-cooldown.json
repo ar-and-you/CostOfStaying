@@ -1,0 +1,22 @@
+{
+  "name": "hint-cooldown",
+  "description": "PROPOSED TEST VECTOR - the echo-collection stagger (one suffering transfer plus test-value decay) makes P1 die first; with a shortened hintCooldownSeconds the Spirit window covers the full cooldown cycle, so P1 sends hints at the exact 5s cooldown boundary while sub-cooldown, alive-player, and post-match attempts are silently rejected (extends ADR-110 methodology to the hint surface).",
+  "seed": 0,
+  "preset": "default",
+  "steps": 700,
+  "stepSeconds": 0.1,
+  "configOverrides": {
+    "baseDecayPerSecond": 1.0,
+    "debuffDecayBonusPerSecond": 1.0,
+    "hintCooldownSeconds": 5.0
+  },
+  "actions": [
+    {"type": "transfer", "atSeconds": 21.0, "source": "P0", "target": "P1", "distance": 1.0, "requestId": "parity-req-1"},
+    {"type": "send_hint", "atSeconds": 45.2, "source": "P1", "hint": "hint-1"},
+    {"type": "send_hint", "atSeconds": 49.9, "source": "P1", "hint": "hint-2"},
+    {"type": "send_hint", "atSeconds": 50.2, "source": "P1", "hint": "hint-3"},
+    {"type": "send_hint", "atSeconds": 50.5, "source": "P1", "hint": "hint-4"},
+    {"type": "send_hint", "atSeconds": 50.5, "source": "P0", "hint": "hint-5"},
+    {"type": "send_hint", "atSeconds": 55.0, "source": "P1", "hint": "hint-6"}
+  ]
+}

@@ -131,6 +131,7 @@ class Player:
         self.debuffs = []  # list of dict {id, bonus, remaining, transferable}
         self.betrayal = 0
         self.last_transfer_at = float("-inf")
+        self.last_hint_at = float("-inf")
         self.collected_echoes = set()
         self.next_collapse_at = now + current_interval(cfg, initial_alive)
         self.last_interval = current_interval(cfg, initial_alive)
@@ -423,6 +424,23 @@ class MatchSim:
             return False
         p.collected_echoes.add(echo_id)
         self.events.append((self.now, "echo", (pid, echo_id)))
+        return True
+
+    def send_hint(self, pid, hint_text):
+        """Mirror Domain Match.TrySendHint: only Spirits send, the cooldown is
+        checked against the Domain default tolerance, and success emits
+        HintSent while every rejection is silent."""
+        if self.outcome:
+            return False
+        if not isinstance(hint_text, str) or not hint_text.strip():
+            return False
+        p = self.players.get(pid)
+        if p is None or p.state != "Spirit":
+            return False
+        if self.now - p.last_hint_at < self.cfg["hintCooldownSeconds"] - 1e-9:
+            return False
+        p.last_hint_at = self.now
+        self.events.append((self.now, "hint", (pid, hint_text)))
         return True
 
     # Reschedule helper mirroring C# after alive change

@@ -13,7 +13,8 @@ internal sealed record ParityAction(
     string? RequestId,
     string? Voter,
     string? Choice,
-    string? EchoId);
+    string? EchoId,
+    string? Hint);
 
 internal sealed record ParityScenario(
     string Name,
@@ -130,6 +131,7 @@ internal static class ParityHarness
                     RequireString(element, "requestId"),
                     null,
                     null,
+                    null,
                     null);
             case "vote":
                 return new ParityAction(
@@ -141,6 +143,7 @@ internal static class ParityHarness
                     null,
                     RequireString(element, "voter"),
                     RequireString(element, "choice"),
+                    null,
                     null);
             case "voteAll":
                 return new ParityAction(
@@ -152,6 +155,7 @@ internal static class ParityHarness
                     null,
                     null,
                     RequireString(element, "choice"),
+                    null,
                     null);
             case "echo":
                 return new ParityAction(
@@ -163,7 +167,20 @@ internal static class ParityHarness
                     null,
                     null,
                     null,
-                    RequireString(element, "echoId"));
+                    RequireString(element, "echoId"),
+                    null);
+            case "send_hint":
+                return new ParityAction(
+                    type,
+                    atSeconds,
+                    RequireString(element, "source"),
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    RequireString(element, "hint"));
             default:
                 throw new ArgumentException($"Unknown scenario action type: {type}");
         }
@@ -217,7 +234,7 @@ internal static class ParityHarness
     {
         var actions = new List<ParityAction>
         {
-            new("transfer", 21.0, "P0", "P1", 1.0, "parity-req-1", null, null, null),
+            new("transfer", 21.0, "P0", "P1", 1.0, "parity-req-1", null, null, null, null),
         };
         return new ParityScenario("single-transfer", 0, maxSteps, stepSeconds, new Dictionary<string, JsonElement>(), actions);
     }
@@ -271,6 +288,9 @@ internal static class ParityHarness
                 break;
             case "echo":
                 match.CollectEcho(ParsePlayerId(action.Source!), action.EchoId!);
+                break;
+            case "send_hint":
+                match.TrySendHint(ParsePlayerId(action.Source!), action.Hint!);
                 break;
             default:
                 throw new ArgumentException($"Unknown scenario action type: {action.Type}");

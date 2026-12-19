@@ -60,6 +60,15 @@ def _canonical_raw_event(event: tuple) -> dict:
             "target": None,
             "detail": echo_id,
         }
+    if kind == "hint":
+        actor, hint_text = payload
+        return {
+            "kind": "HintSent",
+            "atSeconds": round(now, 6),
+            "actor": actor,
+            "target": None,
+            "detail": hint_text,
+        }
     if kind == "transfer" and isinstance(payload, str) and "->" in payload:
         actor, rest = payload.split("->", 1)
         target = rest.split(" ", 1)[0]
@@ -178,6 +187,11 @@ def _apply_action(
         # C# CollectEcho rejects silently (no event) and emits EchoCollected on
         # success; the raw canonicalizer maps the sim event to the same shape.
         sim.collect_echo(action["source"], action["echoId"])
+        canonicalizer.drain(events)
+    elif kind == "send_hint":
+        # C# TrySendHint rejects silently (no event) and emits HintSent on
+        # success; the raw canonicalizer maps the sim event to the same shape.
+        sim.send_hint(action["source"], action["hint"])
         canonicalizer.drain(events)
     else:
         raise ValueError(f"Unknown scenario action type: {kind}")
@@ -415,6 +429,15 @@ def _parse_actions(raw: Any) -> list[dict]:
                     "atSeconds": at_seconds,
                     "source": _require_action_string(element, "source", index),
                     "echoId": _require_action_string(element, "echoId", index),
+                }
+            )
+        elif kind == "send_hint":
+            actions.append(
+                {
+                    "type": kind,
+                    "atSeconds": at_seconds,
+                    "source": _require_action_string(element, "source", index),
+                    "hint": _require_action_string(element, "hint", index),
                 }
             )
         else:
