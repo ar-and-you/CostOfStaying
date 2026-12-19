@@ -17,17 +17,17 @@
 | size | profile | scheduled | dropped | accepted | latency p50/p95/max (ms) | reconnect p95 (ms) |
 |---:|---|---:|---:|---:|---|---:|
 | 2 | local-baseline | 480 | 0 | 480 | 0/0/0 | n/a |
-| 2 | nominal-mobile | 480 | 4 | 476 | 50/50/150 | 50 |
-| 2 | degraded-mobile | 480 | 22 | 456 | 150/200/250 | 150 |
+| 2 | nominal-mobile | 480 | 10 | 469 | 50/50/150 | 50 |
+| 2 | degraded-mobile | 480 | 22 | 456 | 150/200/250 | 600 |
 | 4 | local-baseline | 960 | 0 | 960 | 0/0/0 | n/a |
-| 4 | nominal-mobile | 960 | 14 | 945 | 50/50/150 | 550 |
-| 4 | degraded-mobile | 960 | 53 | 904 | 150/200/300 | 150 |
+| 4 | nominal-mobile | 960 | 16 | 943 | 50/50/150 | 50 |
+| 4 | degraded-mobile | 960 | 39 | 917 | 150/200/300 | 200 |
 | 8 | local-baseline | 1920 | 0 | 1920 | 0/0/0 | n/a |
-| 8 | nominal-mobile | 1920 | 21 | 1898 | 50/50/150 | 50 |
-| 8 | degraded-mobile | 1920 | 105 | 1811 | 150/200/300 | 150 |
+| 8 | nominal-mobile | 1920 | 29 | 1890 | 50/50/150 | 50 |
+| 8 | degraded-mobile | 1920 | 94 | 1823 | 150/200/300 | 150 |
 
 - الحتمية: PASS (canonical snapshots متطابقة عبر تشغيلين لكل config).
-- الميزانيات: PASS (أقصى p95 latency = 200ms مقابل 250/750؛ أقصى reconnect p95 = 550ms مقابل 2000/5000؛ memory peak ≈ 0.5MB مقابل 256MiB).
+- الميزانيات: PASS (أقصى p95 latency = 200ms مقابل 250/750؛ أقصى reconnect p95 = 600ms مقابل 2000/5000؛ memory peak ≈ 0.5MB مقابل 256MiB).
 - `command_outcomes`: صفر unauthorized وصفر invalid في كل التشغيلات؛ كل أمر مقبول نُفّذ مرة واحدة عبر mailbox owner turn.
 
 ## القرار الموثق

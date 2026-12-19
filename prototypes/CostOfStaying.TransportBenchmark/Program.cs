@@ -310,7 +310,7 @@ internal static class Program
             Guid domainMatchId,
             Guid[] domainPlayerIds)
         {
-            var rng = new Random((int)scenario.Seed);
+            var rng = new DeterministicRandom(scenario.Seed);
             double tickMs = 1000.0 / scenario.TickHz;
             int durationTicks = (int)Math.Round(scenario.DurationSeconds * scenario.TickHz);
             int emissionPeriod = Math.Max(1, (int)Math.Round(scenario.TickHz / scenario.CommandRatePerPlayerPerSecond));
@@ -421,16 +421,14 @@ internal static class Program
                         scheduledFrames.Add(new PendingFrame(tick, tick + latencyTicks + 1 + rng.Next(2), player, sequences[player], true));
                 }
 
-                for (int f = 0; f < scheduledFrames.Count; )
+                List<PendingFrame> dueFrames = scheduledFrames.Where(frame => frame.DeliveryTick <= tick).ToList();
+                if (dueFrames.Count > 0)
                 {
-                    PendingFrame frame = scheduledFrames[f];
-                    if (frame.DeliveryTick > tick)
-                    {
-                        f++;
-                        continue;
-                    }
+                    scheduledFrames.RemoveAll(frame => frame.DeliveryTick <= tick);
+                }
 
-                    scheduledFrames.RemoveAt(f);
+                foreach (PendingFrame frame in dueFrames)
+                {
                     delivered++;
                     if (frame.IsDuplicate)
                         duplicateDelivered++;
@@ -593,6 +591,34 @@ internal static class Program
             int Player,
             uint Sequence,
             bool IsDuplicate);
+
+        private sealed class DeterministicRandom
+        {
+            private ulong _state;
+
+            public DeterministicRandom(uint seed)
+            {
+                _state = (seed * 2685821657736338717UL) ^ 0x9E3779B97F4A7C15UL;
+            }
+
+            private ulong NextUInt64()
+            {
+                _state ^= _state >> 12;
+                _state ^= _state << 25;
+                _state ^= _state >> 27;
+                return _state * 2685821657736338717UL;
+            }
+
+            public double NextDouble()
+            {
+                return (NextUInt64() >> 11) * (1.0 / 9007199254740992.0);
+            }
+
+            public int Next(int maxExclusive)
+            {
+                return (int)(NextUInt64() % (ulong)maxExclusive);
+            }
+        }
 
     private sealed record SnapshotDigest(IReadOnlyList<string> Strings)
     {
