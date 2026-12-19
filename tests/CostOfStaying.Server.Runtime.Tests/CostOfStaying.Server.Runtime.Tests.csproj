@@ -15,5 +15,6 @@
   <ItemGroup>
     <ProjectReference Include="../../src/CostOfStaying.Server.Runtime/CostOfStaying.Server.Runtime.csproj" />
     <ProjectReference Include="../../src/CostOfStaying.Core/CostOfStaying.Core.csproj" />
+    <ProjectReference Include="../../src/CostOfStaying.Host/CostOfStaying.Host.csproj" />
   </ItemGroup>
 </Project>
