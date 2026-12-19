@@ -183,11 +183,21 @@ class WorkflowHygieneTests(unittest.TestCase):
             path for path in self.files if path.name == "python-quality.yml"
         )
         text = self.contents[workflow]
-        self.assertIn('"**.py"', text)
-        self.assertGreaterEqual(
-            text.count(".github/workflows/python-quality.yml"),
-            2,
-            "Both push and pull_request path filters must include the workflow itself.",
+        self.assertIn("push:", text)
+        push_section = text.split("push:", 1)[1].split("pull_request:", 1)[0]
+        self.assertIn("paths:", push_section)
+        self.assertIn(
+            ".github/workflows/python-quality.yml",
+            push_section,
+            "The push path filter must include the workflow itself.",
+        )
+        pr_section = text.split("pull_request:", 1)[1].split("workflow_dispatch:", 1)[0]
+        self.assertNotIn(
+            "paths:",
+            pr_section,
+            "Ruff is a required status check: the pull_request trigger must be "
+            "unconditional so the check reports on every PR, including "
+            "non-Python ones that would otherwise block merges forever.",
         )
 
     def test_gitleaks_action_has_minimal_pull_request_read_scope(self):

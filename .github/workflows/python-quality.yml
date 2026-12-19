@@ -12,12 +12,6 @@ on:
       - "ruff.toml"
       - ".ruff.toml"
   pull_request:
-    paths:
-      - "**.py"
-      - ".github/workflows/python-quality.yml"
-      - "pyproject.toml"
-      - "ruff.toml"
-      - ".ruff.toml"
   workflow_dispatch:
 
 permissions:
