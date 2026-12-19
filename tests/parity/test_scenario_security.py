@@ -51,6 +51,39 @@ class ScenarioInputSecurityTests(unittest.TestCase):
             (root / "linked-golden.json").symlink_to(outside)
             self.assertEqual(run_scenarios._json_file_catalog(root), {})
 
+    def test_csharp_runner_uses_fixed_argv_and_stdin(self) -> None:
+        scenario_json = '{"name":"single-transfer"}'
+        completed = run_scenarios.subprocess.CompletedProcess(
+            args=["dotnet"], returncode=0, stdout="{}", stderr=""
+        )
+        with (
+            patch.object(run_scenarios.shutil, "which", return_value=sys.executable),
+            patch.object(
+                run_scenarios.subprocess, "run", return_value=completed
+            ) as subprocess_run,
+        ):
+            self.assertEqual(run_scenarios._run_csharp_scenario(scenario_json), {})
+
+        args, kwargs = subprocess_run.call_args
+        self.assertEqual(
+            args[0],
+            [
+                "dotnet",
+                "run",
+                "--project",
+                "prototypes/CostOfStaying.ParityRunner/CostOfStaying.ParityRunner.csproj",
+                "--configuration",
+                "Release",
+                "--",
+                "--scenario-stdin",
+            ],
+        )
+        self.assertEqual(kwargs["input"], scenario_json)
+        self.assertFalse(kwargs["shell"])
+        self.assertEqual(
+            kwargs["executable"], str(Path(sys.executable).resolve(strict=True))
+        )
+
     def test_scenario_steps_and_step_seconds_fallbacks_match_python_snapshot(
         self,
     ) -> None:
