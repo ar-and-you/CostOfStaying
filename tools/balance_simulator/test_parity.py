@@ -113,10 +113,11 @@ def test_tick_reschedules_remaining_collapses_when_player_dies():
     ms.tick(1.0)
 
     assert ms.players["P0"].state == "Spirit"
-    # Three survivors use the 15s interval. Preserve the 19/20 remaining
-    # fraction from the original 20s interval at t=1: 1 + 0.95*15.
+    # Exact-boundary semantics (mirroring Domain Tick): 0.05 vitality at 0.1/s
+    # decay crosses zero at t=0.5, so survivors reschedule from that boundary,
+    # preserving 19.5/20 of the original 20s interval: 0.5 + 0.975*15 = 15.125.
     for player in list(ms.players.values())[1:]:
-        assert abs(player.next_collapse_at - 15.25) < 1e-9
+        assert abs(player.next_collapse_at - 15.125) < 1e-9
         assert player.last_interval == 15.0
 
 
@@ -147,7 +148,7 @@ def test_transfer_moves_debuff_and_rejects_invalid_distances():
 
 def test_unanimous_vote_ends_immediately():
     ms = MatchSim(make_config(player_count=3))
-    ms._open_vote()
+    ms._open_vote(0.0)
     voters = list(ms.votes)
     for voter in voters[:-1]:
         assert ms.cast_vote(voter, "Yes") is True
@@ -179,7 +180,7 @@ def test_last_survivor_precedes_time_limit():
     for player in list(ms.players.values())[:3]:
         player.state = "Spirit"
     ms.now = cfg["matchTimeLimitSeconds"]
-    ms._evaluate_end()
+    ms._evaluate_end(cfg["matchTimeLimitSeconds"])
     assert ms.outcome == "LastSurvivor"
     assert ms.winner == "P3"
 
@@ -189,7 +190,7 @@ def test_single_player_match_ends_at_time_limit():
     cfg["matchTimeLimitSeconds"] = 1.0
     ms = MatchSim(cfg)
     ms.now = 1.0
-    ms._evaluate_end()
+    ms._evaluate_end(1.0)
     assert ms.outcome == "TimeLimit"
     assert ms.winner == "P0"
 

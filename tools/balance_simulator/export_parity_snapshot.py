@@ -51,6 +51,15 @@ _INTEGER_OVERRIDE_FIELDS = {"maxActiveDebuffs", "playerCount"}
 
 def _canonical_raw_event(event: tuple) -> dict:
     now, kind, payload = event
+    if kind == "echo":
+        actor, echo_id = payload
+        return {
+            "kind": "EchoCollected",
+            "atSeconds": round(now, 6),
+            "actor": actor,
+            "target": None,
+            "detail": echo_id,
+        }
     if kind == "transfer" and isinstance(payload, str) and "->" in payload:
         actor, rest = payload.split("->", 1)
         target = rest.split(" ", 1)[0]
@@ -88,10 +97,13 @@ class _EventCanonicalizer:
         for event in new_events:
             out.append(_canonical_raw_event(event))
         if self._sim.outcome is not None and not self._match_ended_emitted:
+            ended_at = (
+                self._sim.ended_at if self._sim.ended_at is not None else self._sim.now
+            )
             out.append(
                 {
                     "kind": "MatchEnded",
-                    "atSeconds": round(self._sim.now, 6),
+                    "atSeconds": round(ended_at, 6),
                     "actor": self._sim.winner,
                     "target": None,
                     "detail": self._sim.outcome,
@@ -161,6 +173,11 @@ def _apply_action(
                         "detail": action["choice"],
                     }
                 )
+        canonicalizer.drain(events)
+    elif kind == "echo":
+        # C# CollectEcho rejects silently (no event) and emits EchoCollected on
+        # success; the raw canonicalizer maps the sim event to the same shape.
+        sim.collect_echo(action["source"], action["echoId"])
         canonicalizer.drain(events)
     else:
         raise ValueError(f"Unknown scenario action type: {kind}")
@@ -389,6 +406,15 @@ def _parse_actions(raw: Any) -> list[dict]:
                     "type": kind,
                     "atSeconds": at_seconds,
                     "choice": _require_action_string(element, "choice", index),
+                }
+            )
+        elif kind == "echo":
+            actions.append(
+                {
+                    "type": kind,
+                    "atSeconds": at_seconds,
+                    "source": _require_action_string(element, "source", index),
+                    "echoId": _require_action_string(element, "echoId", index),
                 }
             )
         else:
