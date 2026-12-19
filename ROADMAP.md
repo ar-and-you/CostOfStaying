@@ -20,7 +20,9 @@ The live `main` branch is authoritative for current files and history. The conso
 
 `main` هو الفرع الدائم والمرجع الرسمي. تُنفذ التغييرات عبر فروع عمل قصيرة العمر وPull Requests إلى `main`؛ تمنع سياسة المشروع الدفع المباشر حتى إن لم تكن حماية GitHub مفعّلة. لا تتجاوز أي حماية أو required status checks إذا فُعّلت. لا تدمج PR إلا بعد اجتياز الفحوص المتاحة والمراجعة المطلوبة. يحظر `force push` وحذف `main` واستبدال `.git`. إذا تعذر إنشاء فرع أو PR بسبب الصلاحيات، توقف ووثّق العائق.
 
-**لقطة إعدادات GitHub — 2026-12-06:** أظهر branch metadata أن `protected=false`، وأعاد استعلام repository rulesets (مع `includes_parents=true`) قائمة فارغة. تعذر قراءة endpoint التفصيلي لحماية الفرع بسبب `403`. لذلك لا توصف `main` حالياً بأنه محمي، ولا يُدّعى أن required checks مفروضة إدارياً؛ يلزم مسؤول المستودع للتحقق/تفعيلها. رفض الدفع المباشر في 2026-12-01 واقعة تاريخية لا تثبت حالة الإعداد الحالية.
+**لقطة تاريخية لإعدادات GitHub — 2026-12-06:** أظهر branch metadata أن `protected=false`، وأعاد استعلام repository rulesets (مع `includes_parents=true`) قائمة فارغة. تعذر قراءة endpoint التفصيلي لحماية الفرع بسبب `403`. هذه اللقطة لا تصف الحالة الحالية، وقد حل محلها التحقق المباشر المؤرخ 2026-12-19 أدناه.
+
+**حالة الحماية الحية — 2026-12-19:** يفرض GitHub PR إلى `main` و`strict=true` وثمانية status checks؛ الإنفاذ على المسؤولين مفعّل، والدفع القسري والحذف ممنوعان، وعدد الموافقات المطلوبة صفر. الأسماء الدقيقة ونتائج التحقق مدونة في [سجل الحالة التشغيلية](docs/operations/REPOSITORY_STATE_2026-12-19.md). يظل منع الدفع المباشر سياسةً للمشروع مستقلة عن إعداد GitHub.
 
 قرار المالك الصريح بتاريخ 2026-12-01 اعتمد مسار الفروع وPull Requests بعد رفض GitHub محاولة دفع مباشر برسالة تفيد بوجود حماية و3 فحوص حالة. هذه واقعة مؤرخة ولا تثبت أن حماية الفرع ما زالت مفعّلة في لقطة 2026-12-06. القرار التشغيلي يمنع الدفع المباشر بصرف النظر عن إعدادات GitHub، وليس اعتماداً تلقائياً لمحتوى ADR-028 الأرشيفي؛ لا تستورد ADR-028 دون مراجعة منفصلة.
 
@@ -31,7 +33,7 @@ The live `main` branch is authoritative for current files and history. The conso
 - [x] 0.3 Review `.gitignore` for .NET, Python and Unity; Unity `.meta` files must remain versioned.
 - [x] 0.4 Record the archive/live-tree divergence in `docs/operations/RECONCILIATION_2026-11-21.md`.
 - [x] 0.5 Add contribution guidance, a documentation index, and explicit verification/CI procedures.
-- [x] 0.6 Review branch safeguards without bypassing them; on 2026-12-01 GitHub rejected a direct update to `main` with a message citing 3 of 3 required status checks. This is a historical observation. The 2026-12-06 branch metadata returned `protected=false`, the repository rulesets query returned an empty list, and the detailed protection endpoint returned 403; current enforcement therefore requires administrator verification. Continue using PRs under the owner's policy.
+- [x] 0.6 Review branch safeguards without bypassing them. **Historical:** GitHub rejected a direct update on 2026-12-01 citing 3/3 checks; the 2026-12-06 metadata returned `protected=false`, an empty rulesets list, and 403 for detailed protection. **Updated 2026-12-19:** direct API read verified PR-required protection, strict checks, administrator enforcement, and eight required contexts; see the linked live state record. Continue to use PRs under the owner's policy.
 
 ## Phase 1 — Documentation and decisions
 
@@ -78,8 +80,8 @@ Previous local reports record Domain/Core results for their respective source sn
 - [x] 5.2 Add a separate Core workflow at `.github/workflows/core-ci.yml` using `.NET 10`.
 - [x] 5.3 Configure the Domain `.NET 10`, Python regression, and Core `.NET 10` test commands.
 - [x] 5.4 Verify successful GitHub Actions runs and fix any environment-specific failures; the two test workflows succeeded on `1b209b79261cba617bb68615746f115970422a8f`, `9213e4e96e3a3a680fa39d02935208958238b229`, and `2e0304bf5151b77b618053f664efaf5ad6efdef5` and `ad22b9ddb21ca48f9e30aa7f3560cf3e56f632c4`. On `ad22b9d`, Domain/Python run `45786760809`, Core run `45786760709`, and Documentation Governance run `45786760800` succeeded; CodeQL dynamic run `45786760616` also completed successfully. See `docs/operations/GITHUB_TOOLING.md`.
-- [ ] 5.5 Complete complementary security scanning and repository-quality checks. Gitleaks, actionlint, zizmor, and Ruff are added in the security/quality PR sequence; mark complete only after successful checks on the final PR head and merge.
-- [ ] 5.6 Review Dependabot alerts and decide whether to enable automated security updates; alert visibility and owner approval remain separate requirements. **Blocker recorded 2026-12-07:** Dependabot alert visibility remains unavailable to the integration credentials (detailed protection/alert endpoints returned 403 in the 2026-11-27 snapshot and no alert-read access exists in current tooling); the review therefore cannot be completed without owner/administrator action.
+- [x] 5.5 Complete complementary security scanning and repository-quality checks. Gitleaks (including full-history scan), actionlint, zizmor, and Ruff succeeded on the current `main` evidence; Codacy is also a required PR gate after stable results on six merged PRs. See [the 2026-12-19 state record](docs/operations/REPOSITORY_STATE_2026-12-19.md).
+- [ ] 5.6 Review Dependabot, Code Scanning, and Secret Scanning alerts when read access is available. As of 2026-12-19, the alert-list endpoints return 403, so contents/counts remain unknown; vulnerability alerts are enabled (`204`) and automated security fixes are enabled (`true`). Do not report the alerts as clear.
 
 Workflow configuration was added in the 2026-11-22 follow-up. Both workflows completed successfully on SHA `1b209b79261cba617bb68615746f115970422a8f`: [Domain/Python run 44966048222](https://github.com/ar-and-you/CostOfStaying/actions/runs/44966048222) and [Core run 44966048268](https://github.com/ar-and-you/CostOfStaying/actions/runs/44966048268). The Domain job emitted non-blocking XML-documentation warnings. The CI deliberately excludes simulated playtest sessions and absent audit utilities. See `docs/operations/GITHUB_TOOLING.md` for remaining limits and live GitHub settings.
 
