@@ -124,6 +124,7 @@ class ScenarioInputSecurityTests(unittest.TestCase):
             {
                 "collapse-and-death",
                 "debuff-stacking",
+                "echo-collection",
                 "end-conditions",
                 "multi-transfer-chain",
                 "single-transfer",

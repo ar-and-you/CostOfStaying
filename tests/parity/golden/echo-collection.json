@@ -1,0 +1,177 @@
+{
+  "outcome": "LastSurvivor",
+  "executedSteps": 546,
+  "elapsedSeconds": 54.600000000000506,
+  "config": {
+    "startingVitality": 100,
+    "baseDecayPerSecond": 1,
+    "collapseDecayIncreasePerSecond": 0.02,
+    "collapseIntervalSeconds": 20,
+    "collapseIntervalThreeAliveSeconds": 15,
+    "debuffDurationSeconds": 30,
+    "debuffDecayBonusPerSecond": 1,
+    "transferCooldownSeconds": 5,
+    "maxActiveDebuffs": 3,
+    "transferRangeMeters": 2,
+    "voteDurationSeconds": 20,
+    "matchTimeLimitSeconds": 1200,
+    "playerCount": 4,
+    "hintCooldownSeconds": 15,
+    "stepSeconds": 0.1,
+    "maxSteps": 700
+  },
+  "players": [
+    {
+      "id": "P0",
+      "state": "Alive",
+      "betrayal": 1,
+      "vitality": 29
+    },
+    {
+      "id": "P1",
+      "state": "Spirit",
+      "betrayal": 0,
+      "vitality": 0
+    },
+    {
+      "id": "P2",
+      "state": "Spirit",
+      "betrayal": 0,
+      "vitality": 0
+    },
+    {
+      "id": "P3",
+      "state": "Spirit",
+      "betrayal": 0,
+      "vitality": 0
+    }
+  ],
+  "events": [
+    {
+      "kind": "MatchStarted",
+      "atSeconds": 0,
+      "actor": null,
+      "target": null,
+      "detail": "players=4"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 20,
+      "actor": "P0",
+      "target": null,
+      "detail": "interval=20.0s decay=1.020"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 20,
+      "actor": "P1",
+      "target": null,
+      "detail": "interval=20.0s decay=1.020"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 20,
+      "actor": "P2",
+      "target": null,
+      "detail": "interval=20.0s decay=1.020"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 20,
+      "actor": "P3",
+      "target": null,
+      "detail": "interval=20.0s decay=1.020"
+    },
+    {
+      "kind": "DebuffTransferred",
+      "atSeconds": 21,
+      "actor": "P0",
+      "target": "P1",
+      "detail": "debuff=collapse-10000000000000000000000000000001-000000000001"
+    },
+    {
+      "kind": "BetrayalIncreased",
+      "atSeconds": 21,
+      "actor": "P0",
+      "target": null,
+      "detail": "betrayal=1"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 40,
+      "actor": "P0",
+      "target": null,
+      "detail": "interval=20.0s decay=1.040"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 40,
+      "actor": "P1",
+      "target": null,
+      "detail": "interval=20.0s decay=1.040"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 40,
+      "actor": "P2",
+      "target": null,
+      "detail": "interval=20.0s decay=1.040"
+    },
+    {
+      "kind": "CollapseApplied",
+      "atSeconds": 40,
+      "actor": "P3",
+      "target": null,
+      "detail": "interval=20.0s decay=1.040"
+    },
+    {
+      "kind": "PlayerDied",
+      "atSeconds": 45.09901,
+      "actor": "P1",
+      "target": null,
+      "detail": "Alive-\u003ESpirit"
+    },
+    {
+      "kind": "VoteOpened",
+      "atSeconds": 45.09901,
+      "actor": null,
+      "target": null,
+      "detail": "deadline=65.1s voters=3"
+    },
+    {
+      "kind": "EchoCollected",
+      "atSeconds": 46,
+      "actor": "P1",
+      "target": null,
+      "detail": "echo-1"
+    },
+    {
+      "kind": "EchoCollected",
+      "atSeconds": 50,
+      "actor": "P1",
+      "target": null,
+      "detail": "echo-2"
+    },
+    {
+      "kind": "PlayerDied",
+      "atSeconds": 54.509804,
+      "actor": "P2",
+      "target": null,
+      "detail": "Alive-\u003ESpirit"
+    },
+    {
+      "kind": "PlayerDied",
+      "atSeconds": 54.509804,
+      "actor": "P3",
+      "target": null,
+      "detail": "Alive-\u003ESpirit"
+    },
+    {
+      "kind": "MatchEnded",
+      "atSeconds": 54.509804,
+      "actor": "P0",
+      "target": null,
+      "detail": "LastSurvivor"
+    }
+  ]
+}

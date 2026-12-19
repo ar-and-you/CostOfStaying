@@ -9,7 +9,7 @@
 - `compare_parity.py`: strict contract validation, configuration parity, actual executed-step/time parity, duplicate-key/player-ID rejection, state/outcome/vitality comparison, and order-sensitive event comparison. Its CLI reads a JSON object with exactly `python` and `csharp` snapshots from stdin; it does not accept arbitrary file paths.
 - `run_scenarios.py`: runs every scenario end to end (live C# vs live Python vs committed golden) and exits non-zero on ANY mismatch.
 - `contracts/output.schema.json`: draft JSON Schema for the exported snapshot (including the optional `events` array).
-- `contracts/scenarios/*.json`: shared scenario vectors. Each file declares an explicit fixed `seed`, a `preset`, `steps`, `stepSeconds`, optional `configOverrides`, and an ordered `actions` list (`transfer`, `vote`, `voteAll`).
+- `contracts/scenarios/*.json`: shared scenario vectors. Each file declares an explicit fixed `seed`, a `preset`, `steps`, `stepSeconds`, optional `configOverrides`, and an ordered `actions` list (`transfer`, `vote`, `voteAll`, `echo`).
 - `golden/*.json`: committed C# snapshots used as drift baselines.
 
 ## Scenarios
@@ -25,10 +25,11 @@ All scenario values are `PROPOSED TEST VECTOR` inputs for verification only — 
 | `collapse-and-death` | Collapse, death, Spirit transition, and `MutualCollapse` end. |
 | `vote-outcome` | Death opens the unanimous-surrender vote; `voteAll` ends the match in `CollectiveSurrender`. |
 | `end-conditions` | Shortened time limit producing a `TimeLimit` winner (not a draw). |
+| `echo-collection` | A suffering transfer staggers deaths; as Spirit, P1 collects two echoes (`EchoCollected`) while pre-death, duplicate, alive-player, and post-match attempts are silently rejected (ADR-110). |
 
 Event comparison is strictly order-sensitive over `kind`, `atSeconds` (tolerance `1e-6`), `actor`, and `target`. The `detail` field is informational: C# and Python format details differently (for example debuff IDs), so it is validated for type only, never compared.
 
-Several scenarios are tuned so vitality reaches zero exactly on a tick boundary: the C# Domain reports sub-tick death times (interpolated inside `Tick`), while the Python simulator detects death only at tick boundaries. Boundary-exact crossings keep death times identical; mid-tick crossings legitimately differ by up to one step and would fail event comparison.
+The Python simulator segments each Tick at exact chronological boundaries (debuff expiries, zero-vitality crossings, vote deadline, match deadline), mirroring the C# Domain `Tick`, so sub-tick death and end times are reported identically by both implementations.
 
 ## Running the suite
 
@@ -57,6 +58,6 @@ Review the diff of every regenerated golden file before committing it.
 ## Limitations
 
 - CI is the execution authority for the C# runner; do not claim parity unless the exact-head workflow succeeds.
-- The suite does not cover reconnect, echo/hint interaction, or every Domain transition; the Python simulator does not implement echo/hint yet.
+- The suite does not cover reconnect, hint interaction, or every Domain transition; the Python simulator does not implement hint emission yet (echo collection is covered by `echo-collection`).
 - A matching snapshot set is not proof of general behavioral equivalence, balance correctness, Unity readiness, or human playtest completion.
 - Never update golden data automatically on mismatch.
