@@ -1,35 +1,33 @@
 ---
 name: unity-phase-gate
-description: "بوابة تكامل Unity (Phase 6) للتحقق من وجود مشروع فعلي وحماية Domain/Core من واجهات Unity قبل أي عمل. استخدمها عند أي طلب متعلق بـ Unity أو Android أو البناء للجوال."
+description: Gate all Unity and Android work behind a verified existing Unity project and keep Unity APIs out of Domain and Core.
 ---
 
-# بوابة تكامل Unity (CostOfStaying)
+# Unity Phase Gate
 
-## الفحص الأول — إلزامي
+## Purpose
 
-قبل أي عمل Unity: تحقق من وجود `ProjectSettings/` و`Assets/` وملف
-`ProjectSettings/ProjectVersion.txt` في الفرع الحالي. غيابها = لا يوجد
-مشروع Unity. في هذه الحالة:
+Prevent premature Unity, Android, or mobile claims while ROADMAP Phase 6 is unexecuted, and protect the Domain/Core boundary from engine dependencies. `prototypes/CostOfStaying.UnityPrototype/` contains local scripts only and is not a complete Unity project.
 
-1. اشرح أن Phase 6 (6.1-6.6 في ROADMAP.md) غير منفذة.
-2. اعرض خيارين فقط: (أ) إنشاء المشروع بموافقة صريحة من المالك، (ب) عمل
-   يقتصر على سكربتات `prototypes/` المحلية دون ادعاء تكامل.
+## Mandatory first check
 
-## قواعد الحدود
+Before any Unity work, verify that `ProjectSettings/`, `Assets/`, and `ProjectSettings/ProjectVersion.txt` exist on the current branch. Their absence means no Unity project exists. In that case:
 
-- Domain وCore (`netstandard2.1`) يظلان خاليين من أي `using UnityEngine`.
-- تكامل Unity يكون عبر managed plugin وفق ADR-101 و§4 من
-  `docs/architecture/DOMAIN_CORE.md`، مع محول `IMatchClock` على جانب
-  Unity.
-- ملفات `.meta` تبقى مُسجلة في Git.
+1. State that Phase 6 (6.1 through 6.6 in `ROADMAP.md`) is not executed.
+2. Offer exactly two options: (a) create the project with explicit owner approval, or (b) restrict work to the local `prototypes/` scripts without claiming integration.
 
-## أدوات المرحلة (بعد وجود مشروع فعلي)
+## Boundary rules
 
-- إضافة Unity الرسمية للوكيل (29 مهارة: unity-cli، ui، بناء Android/iOS).
-- playcal لحلقة edit→settle→verify داخل المحرر ولقطات الأداء.
-- CI للجوال (6.6) لا يُبنى قبل تحقق 6.5 في المحرر.
+- Domain and Core (`netstandard2.1`) stay free of `using UnityEngine` and of Unity, FishNet, Netcode, and Mirror packages; `tools/repo_boundary_tests` enforces this.
+- Unity integration proceeds as a managed plugin per ADR-101 and section 4 of `docs/architecture/DOMAIN_CORE.md`, with a Unity-side `IMatchClock` adapter.
+- Unity `.meta` files remain versioned.
 
-## المحظور
+## Phase tools (only after a real project exists)
 
-لا تدّعِ بناء Android أو iOS أو خادماً شبكياً عاملاً دون مخرجات بناء
-قابلة للتكرار في CI على الفرع الحالي.
+- The official Unity agent plugin (unity-cli, UI, build skills) once a Unity project and editor version exist.
+- playcal for an edit, settle, verify loop in the live editor and for performance screenshots.
+- Mobile CI (6.6) only after editor validation (6.5) passes.
+
+## Prohibited
+
+Do not claim Android or iOS builds or a working networked server without reproducible build outputs in CI on the current branch.

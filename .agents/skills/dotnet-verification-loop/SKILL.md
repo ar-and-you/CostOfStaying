@@ -1,41 +1,50 @@
 ---
 name: dotnet-verification-loop
-description: "حلقة تحقق .NET حتمية لمشروع CostOfStaying، تجمع البناء والاختبارات وparity قبل وصف أي تغيير بأنه مكتمل. استخدمها بعد كل تعديل في src/ أو tests/ أو tools/."
+description: Run the mandatory deterministic .NET verification loop (build, tests, parity) before declaring any code change complete.
 ---
 
-# حلقة التحقق .NET (CostOfStaying)
+# .NET Verification Loop
 
-## القاعدة
+## Purpose
 
-لا تُعلن اكتمال أي تغيير في الكود قبل تنفيذ هذه الحلقة فعلياً وتسجيل
-نتائج كل أمر.
+Guarantee that every change to `src/`, `tests/`, or `tools/` is verified by the repository's deterministic build-and-test loop before the agent reports completion. This skill enforces the AGENTS.md completion-report rule: never record a result that was not actually executed.
 
-## الخطوات
+## Required baseline
 
-1. حدد ما تغير (Domain أم Core أم Host أم Server Runtime أم Python).
-2. شغّل من جذر المستودع:
+1. Identify what changed: Domain, Core, Host, Server Runtime, or Python tools.
+2. Read `AGENTS.md` and `ROADMAP.md` if the change touches boundaries or CI.
 
-   ```bash
+## Verification procedure
+
+1. From the repository root, run:
+
+   ```
    dotnet restore CostOfStaying.sln
    dotnet build CostOfStaying.sln --configuration Release --no-restore
    dotnet test CostOfStaying.sln --configuration Release --no-build
    python3 tools/balance_simulator/test_parity.py
    ```
 
-3. إذا لمس Core، شغّل من `tests/CostOfStaying.Core.Tests/`:
+2. If Core was touched, run from `tests/CostOfStaying.Core.Tests/`:
 
-   ```bash
+   ```
    dotnet test CostOfStaying.Core.Tests.csproj
    ```
 
-4. إذا لمست اختبارات parity أو `ParityRunner` أو `MatchSim`، أعد سيناريوهات
-   `tests/parity/` التسعة وتحقق من بقاء القفل الذهبي (golden-locked).
+3. If parity tests, `ParityRunner`, or `MatchSim` were touched, rerun the nine deterministic scenarios in `tests/parity/` and confirm the golden lock still holds.
+4. Record each command with its actual exit status in the completion report. If a command could not run, state the reason; do not claim success.
 
-## الحدود
+## Boundaries
 
-- SDK 10.0.100 من `global.json` الجذري؛ المكتبات `netstandard2.1`.
-  لا تخلط بينهما.
-- نجاح Python محلياً لا يثبت parity مع C#؛ المقارنة الرسمية في
-  `tests/parity/`.
-- لا تسجل نتيجة لم تنفذها. إن تعذر تشغيل أمر، وثّق السبب في تقرير
-  الإنجاز.
+- The root `global.json` pins SDK `10.0.100`; libraries target `netstandard2.1`. Do not conflate the SDK pin with the library target frameworks.
+- A passing local Python simulator test does not prove C# and Python parity; the authoritative cross-language comparison lives in `tests/parity/`.
+- Do not change target frameworks, SDK versions, or `global.json` without documented justification.
+
+## Output format
+
+Provide:
+
+1. commands actually executed and each result;
+2. test counts and any warnings observed;
+3. what was not verified (Unity, Android, network, human playtests);
+4. remaining risks and the proposed follow-up.
