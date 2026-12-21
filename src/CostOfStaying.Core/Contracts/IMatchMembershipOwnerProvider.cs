@@ -10,7 +10,10 @@ namespace CostOfStaying.Core.Contracts
     /// </summary>
     public interface IMatchMembershipOwner : IDisposable
     {
+        /// <summary>Registers an ActorId under the exclusive Host ownership capability.</summary>
         Result Register(ActorId actorId);
+
+        /// <summary>Removes an ActorId under the exclusive Host ownership capability.</summary>
         Result Remove(ActorId actorId);
     }
 
@@ -21,6 +24,10 @@ namespace CostOfStaying.Core.Contracts
     /// </summary>
     public interface IMatchMembershipOwnerProvider
     {
+        /// <summary>
+        /// Attempts to reserve exclusive mutation capability over an empty registry.
+        /// Returns false when the registry is non-empty or already owned.
+        /// </summary>
         bool TryAcquireOwner(out IMatchMembershipOwner? owner);
     }
 }
