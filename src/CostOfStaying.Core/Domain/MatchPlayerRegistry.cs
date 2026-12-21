@@ -2,18 +2,21 @@ namespace CostOfStaying.Core.Domain
 {
     using System;
     using System.Collections.Generic;
+    using System.Threading;
     using CostOfStaying;
     using CostOfStaying.Core.Contracts;
 
     /// <summary>
     /// Match-scoped bounded technical membership stored only by ActorId.
     /// No vitality, lifecycle, or gameplay state is retained by this registry.
-    /// Single-writer/server-serialized.
+    /// Direct mutation is disabled while an exclusive Host owner capability is held.
     /// </summary>
-    public sealed class MatchPlayerRegistry : IMatchPlayerRegistry
+    public sealed class MatchPlayerRegistry : IMatchPlayerRegistry, IMatchMembershipOwnerProvider
     {
+        private readonly object _sync = new object();
         private readonly HashSet<ActorId> _memberIds = new HashSet<ActorId>();
         private readonly List<ActorId> _orderedIds = new List<ActorId>();
+        private object? _ownerToken;
 
         internal MatchPlayerRegistry(MatchId matchId, int capacity)
         {
@@ -28,9 +31,111 @@ namespace CostOfStaying.Core.Domain
 
         public MatchId MatchId { get; }
         public int Capacity { get; }
-        public int Count => _memberIds.Count;
 
+        public int Count
+        {
+            get
+            {
+                lock (_sync)
+                    return _memberIds.Count;
+            }
+        }
+
+        /// <summary>
+        /// Registers membership only before a Host acquires exclusive ownership.
+        /// After ownership is acquired, callers must use the returned owner capability.
+        /// </summary>
         public Result Register(ActorId actorId)
+        {
+            lock (_sync)
+            {
+                if (_ownerToken is not null)
+                    return Result.Failure(CoreErrorCode.Unauthorized);
+
+                return RegisterCore(actorId);
+            }
+        }
+
+        public bool Contains(ActorId actorId)
+        {
+            lock (_sync)
+                return actorId.IsValid && _memberIds.Contains(actorId);
+        }
+
+        /// <summary>
+        /// Removes membership only before a Host acquires exclusive ownership.
+        /// After ownership is acquired, callers must use the returned owner capability.
+        /// </summary>
+        public Result Remove(ActorId actorId)
+        {
+            lock (_sync)
+            {
+                if (_ownerToken is not null)
+                    return Result.Failure(CoreErrorCode.Unauthorized);
+
+                return RemoveCore(actorId);
+            }
+        }
+
+        public IReadOnlyList<ActorId> GetPlayerIdsSnapshot()
+        {
+            lock (_sync)
+                return Array.AsReadOnly(_orderedIds.ToArray());
+        }
+
+        /// <summary>
+        /// Acquires exclusive mutation capability only for an empty, currently unowned
+        /// registry. The operation is atomic with direct Register/Remove calls.
+        /// </summary>
+        public bool TryAcquireOwner(out IMatchMembershipOwner? owner)
+        {
+            lock (_sync)
+            {
+                if (_ownerToken is not null || _memberIds.Count != 0)
+                {
+                    owner = null;
+                    return false;
+                }
+
+                var token = new object();
+                _ownerToken = token;
+                owner = new MatchMembershipOwner(this, token);
+                return true;
+            }
+        }
+
+        private Result RegisterOwned(object ownerToken, ActorId actorId)
+        {
+            lock (_sync)
+            {
+                if (!ReferenceEquals(_ownerToken, ownerToken))
+                    return Result.Failure(CoreErrorCode.Unauthorized);
+
+                return RegisterCore(actorId);
+            }
+        }
+
+        private Result RemoveOwned(object ownerToken, ActorId actorId)
+        {
+            lock (_sync)
+            {
+                if (!ReferenceEquals(_ownerToken, ownerToken))
+                    return Result.Failure(CoreErrorCode.Unauthorized);
+
+                return RemoveCore(actorId);
+            }
+        }
+
+        private void ReleaseOwner(object ownerToken)
+        {
+            lock (_sync)
+            {
+                if (ReferenceEquals(_ownerToken, ownerToken))
+                    _ownerToken = null;
+            }
+        }
+
+        private Result RegisterCore(ActorId actorId)
         {
             if (!actorId.IsValid)
                 return Result.Failure(CoreErrorCode.InvalidArgument);
@@ -44,12 +149,7 @@ namespace CostOfStaying.Core.Domain
             return Result.Success();
         }
 
-        public bool Contains(ActorId actorId)
-        {
-            return actorId.IsValid && _memberIds.Contains(actorId);
-        }
-
-        public Result Remove(ActorId actorId)
+        private Result RemoveCore(ActorId actorId)
         {
             if (!actorId.IsValid)
                 return Result.Failure(CoreErrorCode.InvalidArgument);
@@ -60,9 +160,37 @@ namespace CostOfStaying.Core.Domain
             return Result.Success();
         }
 
-        public IReadOnlyList<ActorId> GetPlayerIdsSnapshot()
+        private sealed class MatchMembershipOwner : IMatchMembershipOwner
         {
-            return Array.AsReadOnly(_orderedIds.ToArray());
+            private readonly MatchPlayerRegistry _registry;
+            private readonly object _ownerToken;
+            private int _disposed;
+
+            public MatchMembershipOwner(MatchPlayerRegistry registry, object ownerToken)
+            {
+                _registry = registry;
+                _ownerToken = ownerToken;
+            }
+
+            public Result Register(ActorId actorId)
+            {
+                return Volatile.Read(ref _disposed) == 0
+                    ? _registry.RegisterOwned(_ownerToken, actorId)
+                    : Result.Failure(CoreErrorCode.Unauthorized);
+            }
+
+            public Result Remove(ActorId actorId)
+            {
+                return Volatile.Read(ref _disposed) == 0
+                    ? _registry.RemoveOwned(_ownerToken, actorId)
+                    : Result.Failure(CoreErrorCode.Unauthorized);
+            }
+
+            public void Dispose()
+            {
+                if (Interlocked.Exchange(ref _disposed, 1) == 0)
+                    _registry.ReleaseOwner(_ownerToken);
+            }
         }
     }
 }
