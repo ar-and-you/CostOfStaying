@@ -333,7 +333,7 @@ H7 measured benchmark -> D5b / D6 decisions
 | D-04/F-003 (OPEN) | retention/caps/idempotency/result storage/restart | retry/result guarantees وH5 الكامل |
 | ADR-106 (ACCEPTED) / D-06 | skip semantics محسومة؛ PR #125 يطبقها في Domain بدلاً من catch-up التاريخي | PR #125 و#122 مدمجان في 2026-12-16؛ تحقق من clock alignment/jitter، ولا تخلط حد إشارة frame مع elapsed monotonic time |
 | F-001-B | قائمة Gameplay commands والسياسات المعتمدة | H4 |
-| F-002 | Trusted Betrayal handler/ledger boundary | PR #124 يزيل المقارنة الرقمية الخاطئة بين typed IDs؛ جميع بوابات CI ناجحة على `9c37392d…` (غير مدمج). لا يزال roster/self-target resolution داخل Host مطلوباً |
+| F-002 | Trusted Betrayal handler/ledger boundary | PR #124 أزال المقارنة الرقمية الخاطئة بين typed IDs (مدمج 2026-12-16). لا يزال roster/self-target resolution داخل Host مطلوباً؛ الدمج لا يغلق F-002 |
 | D-R3 | reconnect/multi-session/roster/vote effects | reconnect production |
 | D5a | Unity/editor/version/AOT | Unity client integration |
 | D5b | transport/serialization/credential provider | production ingress/egress |
