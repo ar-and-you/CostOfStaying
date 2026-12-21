@@ -10,6 +10,7 @@
 - يمتلك MatchMailbox محدود السعة ويشغّل مستهلكاً واحداً فقط.
 - تمر إضافة اللاعب وبدء المباراة وTick وعمليات Actor الموثوقة عبر الطابور نفسه.
 - يعيد فحص عضوية Core وربط ActorId بهوية Domain Player ووجود اللاعب داخل Domain أثناء التنفيذ المتسلسل.
+- **قيد ملكية مهم:** يأخذ constructor مرجع `IMatchMembershipRegistry` أنشأه المستدعي؛ والواجهة ما زالت تعرض `Register` و`Remove` علناً. لذلك يستطيع مالك المرجع الأصلي تغيير العضوية خارج mailbox. يوجد اختبار يزيل العضوية أثناء انتظار أمر Actor ثم يثبت رفض الأمر عند dequeue؛ هذا يثبت revalidation لا exclusive ownership ولا thread-safe single-writer. يجب نقل إنشاء/امتلاك registry إلى Host أو إضافة عقد ownership/capability يمنع mutation عبر aliases قبل إعلان invariant مالك وحيد.
 - يحجز مورد المباراة النشطة من ServerResourceBudget وميزانية الأوامر المعلقة عند تمرير المورد.
 - أي استثناء غير متوقع يوقف Runtime بحالة Faulted؛ تتلقى العملية النشطة استثناءها وتُهمل العمليات المقبولة المنتظرة. هذا Fail-stop وليس Rollback أو Atomic Mutation.
 - اختبارات `TrustedMatchRuntimeAtomicityTests` تغطي رفضاً قبل التغيير دون اختلاف في الحالة/الأحداث، كما تغطي fault بعد نجاح `Match.TryTransfer`: لا يُعلن نجاح العملية وتُوقف المباراة وتُهمل الأعمال اللاحقة. الاختبار يثبت **fail-stop بعد mutation** ولا يثبت rollback؛ وقد تبقى آثار التغيير داخل aggregate المعطوب. لذلك لا يوجد ضمان `no-half-applied-state` عاماً لكل Host delegate.
