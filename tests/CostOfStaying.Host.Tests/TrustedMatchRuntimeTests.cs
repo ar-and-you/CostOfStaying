@@ -131,6 +131,114 @@ public sealed class TrustedMatchRuntimeTests
     }
 
     [Test]
+    public void ConstructorIdentityMappingConflict_ReleasesMembershipOwnerCapability()
+    {
+        var matchId = new MatchId(27);
+        CoreComposition composition = CoreComposition.Create(matchId);
+        IMatchMembershipRegistry membership = composition.CreateMatchPlayerRegistry(matchId, 4);
+        var mappings = new IdentityMappingRegistry();
+        mappings.RegisterMatch(matchId, Guid.NewGuid());
+
+        Assert.Throws<InvalidOperationException>(() => new TrustedMatchRuntime(
+            matchId,
+            Guid.NewGuid(),
+            new MatchConfig(),
+            new ManualClock(),
+            membership,
+            mappings,
+            4,
+            1.0));
+
+        Assert.That(membership.Register(new ActorId(77)).IsSuccess, Is.True);
+    }
+
+    [Test]
+    public async Task IdentityMappingOwnership_IsScopedToEachMatchInSharedRegistry()
+    {
+        var mappings = new IdentityMappingRegistry();
+        var firstComposition = CoreComposition.Create(new MatchId(31));
+        var secondComposition = CoreComposition.Create(new MatchId(32));
+        IMatchMembershipRegistry firstMembership =
+            firstComposition.CreateMatchPlayerRegistry(firstComposition.MatchId, 4);
+        IMatchMembershipRegistry secondMembership =
+            secondComposition.CreateMatchPlayerRegistry(secondComposition.MatchId, 4);
+        Guid firstDomainMatchId = Guid.NewGuid();
+        Guid secondDomainMatchId = Guid.NewGuid();
+
+        var firstRuntime = new TrustedMatchRuntime(
+            firstComposition.MatchId,
+            firstDomainMatchId,
+            new MatchConfig { PlayerCount = 4 },
+            new ManualClock(),
+            firstMembership,
+            mappings,
+            4,
+            1.0);
+        var secondRuntime = new TrustedMatchRuntime(
+            secondComposition.MatchId,
+            secondDomainMatchId,
+            new MatchConfig { PlayerCount = 4 },
+            new ManualClock(),
+            secondMembership,
+            mappings,
+            4,
+            1.0);
+
+        Task firstConsumer = firstRuntime.RunAsync();
+        Task secondConsumer = secondRuntime.RunAsync();
+        var firstActor = new ActorId(11);
+        var secondActor = new ActorId(11);
+        Guid firstPlayer = Guid.NewGuid();
+        Guid secondPlayer = Guid.NewGuid();
+
+        try
+        {
+            Assert.That(firstRuntime.TryAddPlayer(firstActor, firstPlayer, out Task<Result<Guid>>? firstAdd), Is.EqualTo(MailboxPostResult.Accepted));
+            Assert.That((await firstAdd!.WaitAsync(TimeSpan.FromSeconds(5))).IsSuccess, Is.True);
+            Assert.That(secondRuntime.TryAddPlayer(secondActor, secondPlayer, out Task<Result<Guid>>? secondAdd), Is.EqualTo(MailboxPostResult.Accepted));
+            Assert.That((await secondAdd!.WaitAsync(TimeSpan.FromSeconds(5))).IsSuccess, Is.True);
+
+            Assert.That(mappings.RemovePlayer(firstComposition.MatchId, firstActor), Is.False);
+            Assert.That(mappings.RemoveMatch(secondComposition.MatchId), Is.False);
+            Assert.Throws<InvalidOperationException>(
+                () => mappings.RegisterPlayer(firstComposition.MatchId, new ActorId(12), Guid.NewGuid()));
+
+            Assert.That(
+                firstRuntime.TryExecuteForActor<Guid>(
+                    firstActor,
+                    (_, player) => Result<Guid>.Success(player.Id),
+                    out Task<Result<Guid>>? firstRead),
+                Is.EqualTo(MailboxPostResult.Accepted));
+            Assert.That((await firstRead!.WaitAsync(TimeSpan.FromSeconds(5))).Value, Is.EqualTo(firstPlayer));
+
+            Assert.That(
+                secondRuntime.TryExecuteForActor<Guid>(
+                    secondActor,
+                    (_, player) => Result<Guid>.Success(player.Id),
+                    out Task<Result<Guid>>? secondRead),
+                Is.EqualTo(MailboxPostResult.Accepted));
+            Assert.That((await secondRead!.WaitAsync(TimeSpan.FromSeconds(5))).Value, Is.EqualTo(secondPlayer));
+
+            MatchId unrelatedMatchId = new MatchId(33);
+            Guid unrelatedDomainMatchId = Guid.NewGuid();
+            mappings.RegisterMatch(unrelatedMatchId, unrelatedDomainMatchId);
+            Assert.That(mappings.TryResolveCoreMatch(unrelatedDomainMatchId, out MatchId resolved), Is.True);
+            Assert.That(resolved, Is.EqualTo(unrelatedMatchId));
+        }
+        finally
+        {
+            await firstRuntime.StopAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            await secondRuntime.StopAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            await firstConsumer.WaitAsync(TimeSpan.FromSeconds(5));
+            await secondConsumer.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+
+        Assert.That(mappings.TryResolveDomainMatch(firstComposition.MatchId, out _), Is.False);
+        Assert.That(mappings.TryResolveDomainMatch(secondComposition.MatchId, out _), Is.False);
+        Assert.That(mappings.TryResolveDomainMatch(new MatchId(33), out _), Is.True);
+    }
+
+    [Test]
     public void Constructor_RequiresExclusiveEmptyMembershipRegistry()
     {
         CoreComposition composition = CoreComposition.Create(new MatchId(17));
