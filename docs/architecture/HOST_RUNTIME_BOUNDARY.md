@@ -1,6 +1,6 @@
 # عقد حدّ تشغيل الخادم — خط أساس التنفيذ وتصميم التكامل
 
-> **حالة التنفيذ على main عند SHA `ea9e72f0a79d25fa646e725cfcc3b91718fc8f99` (2026-12-21):** يملك `TrustedMatchRuntime` الأولي `Domain.Match` داخلياً ويمرر إضافة اللاعب وبدء المباراة وTick وعمليات Actor عبر `MatchMailbox` محدود السعة بمستهلك واحد. يعيد مسار Actor التحقق من عضوية Core وربط الهوية ووجود لاعب Domain داخل الدور المتسلسل. يحجز Runtime موارد المباراة والطابور عند توفر الميزانية. اكتمل harness النقل الحتمي المتصل بـHost في PR #175، واكتمل benchmark محدود مع artifact وسجل قرار في PR #176؛ لا يختار أي منهما مزود نقل إنتاجياً.
+> **حالة التنفيذ على main عند SHA `97a7cfe89f9aca197bcc772e14781bb248914792` (2026-12-21):** يملك `TrustedMatchRuntime` الأولي `Domain.Match` داخلياً ويمرر إضافة اللاعب وبدء المباراة وTick وعمليات Actor عبر `MatchMailbox` محدود السعة بمستهلك واحد. يعيد مسار Actor التحقق من عضوية Core وربط الهوية ووجود لاعب Domain داخل الدور المتسلسل. يحجز Runtime موارد المباراة والطابور عند توفر الميزانية. اكتمل harness النقل الحتمي المتصل بـHost في PR #175، واكتمل benchmark محدود مع artifact وسجل قرار في PR #176؛ لا يختار أي منهما مزود نقل إنتاجياً.
 >
 > هذا لا يساوي Host إنتاجياً أو اكتمال #66: `TryExecuteForActor<T>` ما زال يقبل delegate عاماً بدلاً من كتالوج handlers typed؛ وفشل غير متوقع يؤدي إلى fail-stop وتنظيف الموارد، لا rollback أو atomic mutation. لا يوجد بعد transport/session authentication integration أو reconnect أو persistence/recovery أو snapshot/revision contract مكتمل.
 
@@ -10,7 +10,7 @@
 - يمتلك MatchMailbox محدود السعة ويشغّل مستهلكاً واحداً فقط.
 - تمر إضافة اللاعب وبدء المباراة وTick وعمليات Actor الموثوقة عبر الطابور نفسه.
 - يعيد فحص عضوية Core وربط ActorId بهوية Domain Player ووجود اللاعب داخل Domain أثناء التنفيذ المتسلسل.
-- **قيد ملكية مهم:** يأخذ constructor مرجع `IMatchMembershipRegistry` أنشأه المستدعي؛ والواجهة ما زالت تعرض `Register` و`Remove` علناً. لذلك يستطيع مالك المرجع الأصلي تغيير العضوية خارج mailbox. يوجد اختبار يزيل العضوية أثناء انتظار أمر Actor ثم يثبت رفض الأمر عند dequeue؛ هذا يثبت revalidation لا exclusive ownership ولا thread-safe single-writer. يجب نقل إنشاء/امتلاك registry إلى Host أو إضافة عقد ownership/capability يمنع mutation عبر aliases قبل إعلان invariant مالك وحيد.
+- **ملكية العضوية — مُعالجة في PR #188 (2026-12-21):** يطلب `TrustedMatchRuntime` الآن سجل `MatchPlayerRegistry` القياسي من `CoreComposition` ويحصل على `IMatchMembershipOwner` حصري قبل بدء التنفيذ. أثناء امتلاك Runtime للسجل، تفشل استدعاءات `Register` و`Remove` العامة عبر أي alias بنتيجة `Unauthorized`؛ وتتم الإضافة والتعويض والتنظيف من خلال capability داخل Host. اختبارات Core وHost تغطي الحيازة المكررة والسجل غير الفارغ ومنع الكتابة عبر alias واستعادة الكتابة بعد إيقاف Runtime. هذا يغلق مسار التعديل الخارجي لعضوية هذا السجل، لكنه لا يثبت بعد أن كل `IdentityMappingRegistry` أو كل دورة حياة Session/Core تمر بالـowner loop نفسه.
 - يحجز مورد المباراة النشطة من ServerResourceBudget وميزانية الأوامر المعلقة عند تمرير المورد.
 - أي استثناء غير متوقع يوقف Runtime بحالة Faulted؛ تتلقى العملية النشطة استثناءها وتُهمل العمليات المقبولة المنتظرة. هذا Fail-stop وليس Rollback أو Atomic Mutation.
 - اختبارات `TrustedMatchRuntimeAtomicityTests` تغطي رفضاً قبل التغيير دون اختلاف في الحالة/الأحداث، كما تغطي fault بعد نجاح `Match.TryTransfer`: لا يُعلن نجاح العملية وتُوقف المباراة وتُهمل الأعمال اللاحقة. الاختبار يثبت **fail-stop بعد mutation** ولا يثبت rollback؛ وقد تبقى آثار التغيير داخل aggregate المعطوب. لذلك لا يوجد ضمان `no-half-applied-state` عاماً لكل Host delegate.
@@ -23,7 +23,7 @@
 
 ## 1. خط الأساس المثبت على main
 
-المرجع الحي الذي راجعته هذه الوثيقة: `main@ea9e72f0a79d25fa646e725cfcc3b91718fc8f99` (2026-12-21).
+المرجع الحي الذي راجعته هذه الوثيقة: `main@97a7cfe89f9aca197bcc772e14781bb248914792` (2026-12-21).
 
 | المشروع/المكوّن | ما هو موجود فعلاً | ما لا يثبته |
 |---|---|---|
