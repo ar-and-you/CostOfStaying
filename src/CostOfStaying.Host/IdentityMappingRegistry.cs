@@ -58,24 +58,28 @@ namespace CostOfStaying.Host
             }
         }
 
+        /// <summary>Resolves a Core match identity to its registered Domain match Guid.</summary>
         public bool TryResolveDomainMatch(MatchId coreMatchId, out Guid domainMatchId)
         {
             lock (_sync)
                 return _domainMatchesByCore.TryGetValue(coreMatchId, out domainMatchId);
         }
 
+        /// <summary>Resolves a Domain match Guid to its registered Core match identity.</summary>
         public bool TryResolveCoreMatch(Guid domainMatchId, out MatchId coreMatchId)
         {
             lock (_sync)
                 return _coreMatchesByDomain.TryGetValue(domainMatchId, out coreMatchId);
         }
 
+        /// <summary>Resolves a match-scoped Core ActorId to its Domain player Guid.</summary>
         public bool TryResolveDomainPlayer(MatchId coreMatchId, ActorId coreActorId, out Guid domainPlayerId)
         {
             lock (_sync)
                 return _domainPlayersByActor.TryGetValue((coreMatchId, coreActorId), out domainPlayerId);
         }
 
+        /// <summary>Resolves a match-scoped Domain player Guid to its Core ActorId.</summary>
         public bool TryResolveCoreActor(MatchId coreMatchId, Guid domainPlayerId, out ActorId coreActorId)
         {
             lock (_sync)
