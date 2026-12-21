@@ -98,7 +98,6 @@
 
 **مرجع التنفيذ الحالي:** `main@9a69141058ea0da7fa0e180df413fbdbc4ea9ec4` (2026-12-21). دُمج PR #188 لفرض ملكية حصرية لسجل Core membership؛ أما حماية alias mutation في `IdentityMappingRegistry` فما زالت في Draft PR #189 وليست جزءاً من main. لا تخلط بين وجود المكونات على فرع مراجعة وبين اعتمادها في الفرع الأساسي.
 
-
 - **F-001:** fail-closed على مستوى Core ingress صار أقوى عبر منع factories التقنية من استقبال أنواع Gameplay-sensitive واشتراط policy صريحة في مسار التفويض. لا تغلق بالكامل قبل وجود command catalogue إنتاجي وtyped Host handlers واختبارات restrictive لكل أمر فعلي.
 - **F-002:** الكتابة العامة المباشرة ممنوعة، لكن المسار الموثوق والتحقق من عضوية Victim وسلطة الفعل غير منفذ. تبقى مفتوحة.
 - **F-003:** لا تغيير في retention أو replay semantics.
