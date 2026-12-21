@@ -101,7 +101,7 @@
 - [المخطط العام للمعمارية وحدود الثقة — 2026-12-10](diagrams/ARCHITECTURE_OVERVIEW.md) — طبقات Domain/Core/Host/Server.Runtime والنقل وحدود الثقة المستمدة من عقود الكود.
 - [آلة حالات دورة حياة المباراة — 2026-12-10](diagrams/MATCH_LIFECYCLE_STATE_MACHINE.md) — انتقالات MatchPhase الوحيدة المقبولة في MatchLifecycle.
 - [تدفق دخول الأوامر من النقل إلى التنفيذ — 2026-12-10](diagrams/COMMAND_INGRESS_FLOW.md) — بوابات CommandIngressResult بالترتيب الفعلي وحتى حلقة TrustedMatchRuntime.
-- [خريطة workflows وبوابات CI — 2026-12-10](diagrams/CI_WORKFLOW_MAP.md) — الـ14 workflow وأدوارها وسير PR إلى main.
+- [خريطة workflows وبوابات CI — 2026-12-10](diagrams/CI_WORKFLOW_MAP.md) — الـ16 workflow وأدوارها وسير PR إلى main.
 - [مراجعة المتخصصين الخارجيين — 2026-12-10 (PROPOSED)](research/EXTERNAL_SPECIALIST_REVIEW_2026-12-10.md) — بحث موجّه للقرارات D2/D5b/D6؛ مرجع فقط ولا يخوّل قراراً.
 - [ملحق مراجعة المتخصصين لقرار ADR-107 — 2026-12-15 (PROPOSED)](research/EXTERNAL_SPECIALIST_REVIEW_ADR107_ADDENDUM_2026-12-15.md) — تحديث NGO 3.x/UGS وترخيص FishNet Pro؛ مرجع فقط ولا يخوّل قراراً.
 - [سجل قرار قياس النقل — Benchmark الحتمي — 2026-12-19 (PROPOSED)](research/TRANSPORT_BENCHMARK_DECISION_RECORD_2026-12-19.md) — تنفيذ #34: benchmark داخل الذاكرة بحدود العقد، ولا يعتمد أي مزود نقل.
