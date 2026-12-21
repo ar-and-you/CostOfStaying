@@ -83,8 +83,8 @@ namespace CostOfStaying.Host
                 throw new ArgumentException("Membership registry must belong to the Core match.", nameof(membership));
             if (membership.Count != 0)
                 throw new ArgumentException("A trusted runtime requires an empty, exclusively owned membership registry.", nameof(membership));
-            if (!(membership is IMatchMembershipOwnerProvider ownershipProvider))
-                throw new ArgumentException("Membership registry must support exclusive Host ownership.", nameof(membership));
+            if (!(membership is MatchPlayerRegistry ownedMembership))
+                throw new ArgumentException("Membership registry must be the canonical CoreComposition registry.", nameof(membership));
             if (!double.IsFinite(maximumFrameDeltaSignalSeconds) || maximumFrameDeltaSignalSeconds <= 0)
                 throw new ArgumentOutOfRangeException(nameof(maximumFrameDeltaSignalSeconds), "Maximum tick delta must be finite and positive.");
 
@@ -98,7 +98,7 @@ namespace CostOfStaying.Host
             IMatchMembershipOwner? membershipOwner = null;
             try
             {
-                if (!ownershipProvider.TryAcquireOwner(out membershipOwner) || membershipOwner is null)
+                if (!ownedMembership.TryAcquireOwner(out membershipOwner) || membershipOwner is null)
                     throw new InvalidOperationException("The membership registry is already owned or is no longer empty.");
 
                 identityMappings.RegisterMatch(coreMatchId, domainMatchId);
