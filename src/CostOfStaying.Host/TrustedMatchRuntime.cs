@@ -52,6 +52,7 @@ namespace CostOfStaying.Host
         private readonly Guid _domainMatchId;
         private readonly IdentityMappingRegistry _identityMappings;
         private readonly IMatchMembershipRegistry _membership;
+        private readonly IMatchMembershipOwner _membershipOwner;
         private readonly DomainMatch _domainMatch;
         private readonly int _maxPlayers;
         private readonly MatchMailbox<WorkItem> _mailbox;
@@ -82,6 +83,8 @@ namespace CostOfStaying.Host
                 throw new ArgumentException("Membership registry must belong to the Core match.", nameof(membership));
             if (membership.Count != 0)
                 throw new ArgumentException("A trusted runtime requires an empty, exclusively owned membership registry.", nameof(membership));
+            if (!(membership is IMatchMembershipOwnerProvider ownershipProvider))
+                throw new ArgumentException("Membership registry must support exclusive Host ownership.", nameof(membership));
             if (!double.IsFinite(maximumFrameDeltaSignalSeconds) || maximumFrameDeltaSignalSeconds <= 0)
                 throw new ArgumentOutOfRangeException(nameof(maximumFrameDeltaSignalSeconds), "Maximum tick delta must be finite and positive.");
 
@@ -92,12 +95,17 @@ namespace CostOfStaying.Host
             if (resourceBudget is not null && !resourceBudget.TryAcquireMatch(out _matchLease))
                 throw new InvalidOperationException("The process-wide active-match resource limit has been reached.");
 
+            IMatchMembershipOwner? membershipOwner = null;
             try
             {
+                if (!ownershipProvider.TryAcquireOwner(out membershipOwner) || membershipOwner is null)
+                    throw new InvalidOperationException("The membership registry is already owned or is no longer empty.");
+
                 identityMappings.RegisterMatch(coreMatchId, domainMatchId);
             }
             catch
             {
+                membershipOwner?.Dispose();
                 Interlocked.Exchange(ref _matchLease, null)?.Dispose();
                 throw;
             }
@@ -105,6 +113,7 @@ namespace CostOfStaying.Host
             _coreMatchId = coreMatchId;
             _domainMatchId = domainMatchId;
             _membership = membership;
+            _membershipOwner = membershipOwner;
             _identityMappings = identityMappings;
         }
 
@@ -297,7 +306,7 @@ namespace CostOfStaying.Host
             if (match.Players.Count >= _maxPlayers)
                 return Result<Guid>.Failure(CoreErrorCode.CapacityExceeded);
 
-            Result membershipResult = _membership.Register(actorId);
+            Result membershipResult = _membershipOwner.Register(actorId);
             if (membershipResult.IsFailure)
                 return Result<Guid>.Failure(membershipResult.ErrorCode);
 
@@ -307,7 +316,7 @@ namespace CostOfStaying.Host
             }
             catch (InvalidOperationException)
             {
-                Result rollback = _membership.Remove(actorId);
+                Result rollback = _membershipOwner.Remove(actorId);
                 if (rollback.IsFailure)
                     throw new InvalidOperationException("Membership compensation failed after identity registration conflict.");
                 return Result<Guid>.Failure(CoreErrorCode.Conflict);
@@ -320,7 +329,7 @@ namespace CostOfStaying.Host
             catch (Exception exception)
             {
                 bool mappingRemoved = _identityMappings.RemovePlayer(_coreMatchId, actorId);
-                Result membershipRemoved = _membership.Remove(actorId);
+                Result membershipRemoved = _membershipOwner.Remove(actorId);
                 if (!mappingRemoved || membershipRemoved.IsFailure)
                     throw new InvalidOperationException("Player registration compensation failed; the match runtime must remain faulted.", exception);
                 throw;
@@ -397,11 +406,24 @@ namespace CostOfStaying.Host
             if (Interlocked.Exchange(ref _cleanupStarted, 1) != 0)
                 return;
 
-            foreach (ActorId actorId in _membership.GetPlayerIdsSnapshot())
-                _membership.Remove(actorId);
-
-            _identityMappings.RemoveMatch(_coreMatchId);
-            Interlocked.Exchange(ref _matchLease, null)?.Dispose();
+            try
+            {
+                foreach (ActorId actorId in _membership.GetPlayerIdsSnapshot())
+                {
+                    Result removed = _membershipOwner.Remove(actorId);
+                    if (removed.IsFailure)
+                    {
+                        System.Diagnostics.Trace.TraceError(
+                            "Trusted match runtime could not remove an owned actor membership during cleanup.");
+                    }
+                }
+            }
+            finally
+            {
+                _membershipOwner.Dispose();
+                _identityMappings.RemoveMatch(_coreMatchId);
+                Interlocked.Exchange(ref _matchLease, null)?.Dispose();
+            }
         }
 
         private abstract class WorkItem
