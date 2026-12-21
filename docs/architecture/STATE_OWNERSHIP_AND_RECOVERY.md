@@ -22,7 +22,7 @@
 | Echo dedupe | مجموعة داخلية يملكها `Player`؛ الواجهة العامة `HasCollectedEcho`/`CollectedEchoCount` | عمر Player في الذاكرة | منع التكرار داخل المجموعة الحالية دون كشف المجموعة القابلة للتعديل بعد D-03 | لا استعادة أو retention policy |
 | Session registry and connection mappings | Core registries | عمر registry instance | capacities وعمليات detach/cleanup محلية | لا durable session store ولا reconnect recovery |
 | Command queue and sequence tracker | Core queue/tracker | عمر queue/session tracking | bounded queue and per-session sequence checks | لا durable queue أو sequence continuity بعد restart |
-| Match player registry / legacy VitalityAccount | Core composition-scoped | composition واحدة لكل MatchId | technical membership وMatchId isolation؛ IdentityMappingRegistry في Host يربط ActorId بـDomain PlayerId process-locally | لا durable player state أو mapping recovery بعد restart؛ PR #121 يزيل legacy account API/storage من membership/composition |
+| Match player registry | Core composition-scoped | composition واحدة لكل MatchId | technical membership وMatchId isolation؛ IdentityMappingRegistry في Host يربط ActorId بـDomain PlayerId process-locally | لا durable player state أو mapping recovery بعد restart؛ PR #121 أزال legacy account API/storage من membership/composition؛ أنواع الحساب legacy ما زالت موجودة خارج سجل العضوية |
 | Betrayal ledger events/scores | Core `BetrayalLedger` | عمر ledger/composition | local event sequence and exact replay checks | لا persistence أو history retention؛ F-002 writer handler غير مكتمل |
 
 ## 3. حدود التنفيذ الفعلية
@@ -36,7 +36,7 @@
 
 ### Core
 - `CoreComposition.Create(MatchId)` ينشئ composition scoped؛ هذا يعزل النطاق ولا يحفظه.
-- `SessionRegistry`, `ConnectionSessionRegistry`, `MatchPlayerRegistry`, `CommandAdmissionQueue`, `CommandSequenceTracker` و`BetrayalLedger` موارد in-memory. `MatchPlayerRegistry` و`CoreComposition` ما زالا يحتفظان بـlegacy `IVitalityAccount` API/storage على main؛ PR #121 يزيلهما من membership/composition بعد نجاحه ودمجه.
+- `SessionRegistry`, `ConnectionSessionRegistry`, `MatchPlayerRegistry`, `CommandAdmissionQueue`, `CommandSequenceTracker` و`BetrayalLedger` موارد in-memory. أزال PR #121 (مدمج 2026-12-16) legacy `IVitalityAccount` API/storage من `MatchPlayerRegistry` و`CoreComposition`؛ لا يعني ذلك حذف أنواع الحساب legacy نفسها أو إضافة persistence.
 - Core ingress/authorization يستخدم identity-only `IMatchMembershipRegistry` ولا يقرأ Vitality/Lifecycle لأهلية Gameplay.
 - لا يوجد repository/provider interface أو durable transaction boundary في Core الحالي.
 
