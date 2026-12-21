@@ -300,6 +300,22 @@ public sealed class TrustedMatchRuntimeTests
         }
 
         Assert.DoesNotThrow(() => mappings.RegisterMatch(new MatchId(43), Guid.NewGuid()));
+
+        var replacementRuntime = new TrustedMatchRuntime(
+            firstComposition.MatchId,
+            sharedDomainMatchId,
+            new MatchConfig { PlayerCount = 4 },
+            new ManualClock(),
+            firstMembership,
+            mappings,
+            4,
+            1.0);
+        Task replacementConsumer = replacementRuntime.RunAsync();
+        await replacementRuntime.StopAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        await replacementConsumer.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.That(mappings.TryResolveDomainMatch(firstComposition.MatchId, out _), Is.False);
+        Assert.That(firstMembership.Register(new ActorId(53)).IsSuccess, Is.True);
     }
 
     [Test]
