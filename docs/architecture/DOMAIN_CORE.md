@@ -60,7 +60,7 @@ Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي 
 - `Core` مسؤول عن الجلسات والاتصالات والعضوية التقنية والتسلسل والقبول التقني. لا يجوز أن تكون `IVitalityAccount` نسخة بديلة من Domain أو مرجع Gameplay eligibility.
 - `Host` يملك Match runtime composition وowner loop، ويربط الهوية التقنية بـDomain، ويطلب من Domain تقييم شروط اللعب وتنفيذ قواعدها.
 
-**الأثر على التنفيذ الحالي:** مسارات admission/authorization على `main` تستخدم `IMatchMembershipRegistry` ولا تقرأ `IVitalityAccount.State` أو `IMatchLifecycle.Phase`؛ وسياق authorization يحمل SessionId/ActorId/MatchId/ReceivedAt/command فقط. كما أن `MatchRosterSnapshotBuilder` يستهلك `IMatchGameplayProjection` المشتق من Domain. الفجوة المتبقية هي legacy compatibility API/storage في `IMatchPlayerRegistry`/`MatchPlayerRegistry` وfactory `CoreComposition.CreateVitalityAccount`؛ PR #121 يزيلها من registry/composition، وجميع بوابات CI ناجحة على رأسه النهائي `3a3830ce…` لكنه مفتوح وغير مدمج. لا تستخدم هذه الحسابات legacy كسلطة Gameplay، ولا تحذف الأنواع/الواجهات العامة قبل خطة deprecation/compatibility وفق §4.
+**الأثر على التنفيذ الحالي:** مسارات admission/authorization على `main` تستخدم `IMatchMembershipRegistry` ولا تقرأ `IVitalityAccount.State` أو `IMatchLifecycle.Phase`؛ وسياق authorization يحمل SessionId/ActorId/MatchId/ReceivedAt/command فقط. كما أن `MatchRosterSnapshotBuilder` يستهلك `IMatchGameplayProjection` المشتق من Domain. أُزيلت واجهة/مخزن Vitality legacy من سجل العضوية و`CoreComposition` بدمج PR #121 في 2026-12-16. لا تستخدم هذه الحسابات legacy كسلطة Gameplay، ولا تحذف أنواعاً عامة أخرى قبل خطة deprecation/compatibility وفق §4.
 
 **الحالة:** ADR-101 وقرارات D2/D-07 المرتبطة به معتمدة على `main` منذ 2026-12-07. لا يعني الاعتماد أن جميع عقود التحويل أو الترحيل أو الاستمرارية نُفذت؛ تظل الفجوات التنفيذية أدناه مفتوحة حتى تُعالج باختبارات وتغييرات متوافقة.
 
@@ -85,7 +85,7 @@ Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي 
 | المخزن | الحد الحالي | تحرير السعة |
 |---|---|---|
 | SessionRegistry | capacity صريح وMatchId ثابت من CoreComposition | إزالة Closed بعد drain/reset؛ لا مشاركة بين match scopes |
-| MatchPlayerRegistry | capacity صريح وقت الإنشاء؛ عضوية ActorId مستقلة عن حساب Vitality legacy | Remove(actorId)؛ PR #121 يزيل account compatibility storage/API من registry |
+| MatchPlayerRegistry | capacity صريح وقت الإنشاء؛ عضوية ActorId مستقلة عن حساب Vitality legacy | Remove(actorId)؛ أزال PR #121 account compatibility storage/API من registry/composition في 2026-12-16 |
 | ConnectionSessionRegistry | capacity صريح وقت الإنشاء | TryDetach(connectionId) |
 | CommandAdmissionQueue | queue capacity صريح | TryDequeue |
 | CommandSequenceTracker | maximumTrackedSessions وmaximumSequenceJump صريحان | ResetSession بعد cleanup |
@@ -94,7 +94,7 @@ Core VitalityAccount ليس Match gameplay aggregate: منشؤه الداخلي 
 
 كل registries المحدودة تتطلب capacities من host عند الإنشاء؛ لا توجد defaults تشغيلية أو workload-derived values. SessionRegistry وCommandAdmissionQueue وMatchPlayerRegistry وBetrayalLedger مربوطة بـMatchId الخاص بـCoreComposition، وترفض المصانع إعادة استخدام الموارد من match آخر. CoreComposition ينشأ لكل match scope، ولا يفرض حداً عالمياً لعدد compositions/المباريات النشطة. كما أن TCommand generic لا يضع حد حجم؛ raw frame/serializer/decompression quotas مسؤولية transport قبل بناء envelope.
 
-على main حالياً، `BetrayalEvent` ما زال يقارن رقمياً `ActorId.Value` و`VictimId.Value` لرفض self-betrayal رغم اختلاف مجالَي الهوية؛ هذا استنتاج غير موثوق. PR #124 يزيل المقارنة ويضيف regression test لقبول تساوي الرقمين عبر typed IDs مختلفة؛ جميع بوابات CI نجحت على رأسه النهائي `9c37392d…` لكنه مفتوح وغير مدمج، لذا لا يزال سلوك main القديم نافذاً حتى الدمج. لا يتحقق ledger من membership/roster؛ Host يجب أن يحل ActorId وVictimId إلى Domain Player identities ويتحقق من العضوية وself-targeting فعلياً قبل `TryRecord` (F-002). يخزن ledger كل sequence/event فريد للتمييز بين exact replay وsequence reuse المختلف؛ لذلك لا يمكن تقليم السجل دون قرار يغير idempotency semantics.
+دُمج PR #124 في 2026-12-16 لإزالة المقارنة الرقمية بين `ActorId.Value` و`VictimId.Value` عند اختلاف مجالَي الهوية، وإضافة regression test لهويات typed مختلفة متساوية رقمياً. لذلك لا يصح وصف هذا السلوك القديم بأنه ما زال نافذاً على main. تبقى مسؤولية Host حل ActorId وVictimId إلى Domain Player identities والتحقق من العضوية وself-targeting قبل `TryRecord` (F-002). يخزن ledger كل sequence/event فريد للتمييز بين exact replay وsequence reuse المختلف؛ لذلك لا يمكن تقليم السجل دون قرار يغير idempotency semantics.
 
 **القرار:** لا cap رقمي أو eviction policy من دون workload ومدة match وقرار الاحتفاظ. D-04 يشمل الآن Core ledger إضافة إلى Domain event/request/echo collections.
 

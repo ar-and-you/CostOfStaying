@@ -19,7 +19,7 @@
 
 ### نتيجة مباشرة على التنفيذ الحالي
 
-على main، تستخدم خدمات admission/authorization `IMatchMembershipRegistry` ولا تقرأ `IVitalityAccount.State` أو `IMatchLifecycle.Phase`؛ وسياق authorization لا يحمل Vitality/Lifecycle/Gameplay phase. كما يبني `MatchRosterSnapshotBuilder` من Domain projection. لا تزال واجهة `IMatchPlayerRegistry` ومخزن `MatchPlayerRegistry` وfactory `CoreComposition.CreateVitalityAccount` تحمل توافق Vitality legacy؛ PR #121 يزيلها من membership/composition، وجميع بوابات CI نجحت على الرأس `3a3830ce…`، لكنه لم يُدمج. لا يجوز استخدام الحساب legacy كسلطة Gameplay.
+على main، تستخدم خدمات admission/authorization `IMatchMembershipRegistry` ولا تقرأ `IVitalityAccount.State` أو `IMatchLifecycle.Phase`؛ وسياق authorization لا يحمل Vitality/Lifecycle/Gameplay phase. كما يبني `MatchRosterSnapshotBuilder` من Domain projection. أزال PR #121 (مدمج في 2026-12-16) واجهة/مخزن Vitality legacy من membership/composition. لا يجوز استخدام أي حساب legacy كسلطة Gameplay.
 
 ## 2. مبادئ التصميم غير القابلة للتفاوض
 
@@ -138,7 +138,7 @@ Outbound Dispatcher -> Transport
 
 **منع المزامنة ثنائية الاتجاه:** لا توجد عملية `SyncVitality` أو `CopyLifecycle` أو periodic reconciliation بين Domain وCore. إذا احتاج Core معرفة صلاحية تقنية، تُعرّف كعضوية/session capability لا كنسخة من حالة اللاعب. وإذا احتاج Gameplay قراراً عن حياة اللاعب، يقرأ Domain داخل owner.
 
-**حالة انتقالية:** فصل admission/authorization عن Vitality mirror موجود على main؛ PR #121 يزيل تبعية membership/composition القديمة ويظل مفتوحاً للمراجعة رغم نجاح فحوص CI. يجب التأكد من المستهلكين الخارجيين للـlegacy account types قبل حذف `IVitalityAccount`/`VitalityAccount` نهائياً.
+**حالة انتقالية:** فُصل admission/authorization عن Vitality mirror على main؛ PR #121 أزال تبعية membership/composition القديمة بدمجه في 2026-12-16. لا تعمم هذا على حذف أي public legacy types خارج نطاق PR؛ تحقّق من المستهلكين وخطة التوافق قبل إزالة واجهات أخرى.
 
 ## 7. Tick والوقت
 
@@ -147,7 +147,7 @@ Outbound Dispatcher -> Transport
 - ADR-101 يحدد أن Host يملك monotonic clock ويحسب `ServerTick = floor(elapsed / tickInterval)`. ما زالت قيمة `tickInterval` النهائية وسياسة overflow/epoch/restart بحاجة قرار تشغيل واختبار.
 - لا يقبل timestamp من العميل.
 - ADR-106 حسم D-06 باعتماد skip semantics: لا replay لكل interval فائت؛ Collapse واحدة كحد أقصى لكل لاعب حي في Tick، ثم reschedule من الوقت الحالي.
-- `TrustedMatchRuntime.TryTick` على main لا يفرض حالياً upper bound لإشارة frame؛ PR #122 يضيف `maximumFrameDeltaSignalSeconds` للتحقق من إشارة caller قبل mailbox، لا لتقييد elapsed monotonic time المقروء من Domain. جميع بوابات CI نجحت على الرأس النهائي `07c5dd47…`؛ PR ما زال مفتوحاً وغير مدمج. PR #125 يزيل replay التاريخي لـCollapse الذي تعارض مع ADR-106؛ جميع بوابات CI نجحت على الرأس `63e16b74…`، وهو أيضاً مفتوح وغير مدمج. اختيار الحد و`tickInterval` تشغيلي/تجريبي، وليس قيمة توازن معتمدة.
+- يفرض `TrustedMatchRuntime.TryTick` حداً أعلى مضبوطاً لإشارة frame عبر `maximumFrameDeltaSignalSeconds` (PR #122، مدمج 2026-12-16). هذا يتحقق من إشارة caller قبل mailbox ولا يقيد elapsed monotonic time المقروء من Domain. ومواءم PR #125 (مدمج في التاريخ نفسه) سلوك Collapse المتأخر مع ADR-106 skip. يظل اختيار الحد و`tickInterval` تشغيلياً/تجريبياً، وليس قيمة توازن معتمدة.
 - في اختبارات H0/H1، يسمح بحقن ManualClock وTick work item مصطنع فقط لاختبار serialization، دون اعتماد سياسة تأخر Tick.
 
 ## 8. عقد الأوامر والنتائج
@@ -287,7 +287,7 @@ F-001 كتالوج أوامر Gameplay ما زال بانتظار موافقة �
 | H0 — Composition skeleton | Host-only composition وlifecycle states وresource ownership | TrustedMatchRuntime يملك Domain.Match وCore membership/mapping وmailbox single-consumer لمسارات محددة | PARTIAL / MERGED عبر PR #91؛ multi-match lifecycle وteardown/isolation أوسع مطلوبان |
 | H1 — Serialized owner loop | توصيل bounded mailbox إلى owner واحد لكل Match واختبارات ordering | AddPlayer/Start/Tick/Actor operations تمر عبر consumer واحد | PARTIAL / MERGED؛ `TryExecuteForActor<T>` ما زال يقبل delegate عام موثوقاً، وليس typed handlers؛ full ingress integration وfault-injection ordering ما زالت مطلوبة |
 | H2 — Trusted session binding | Host connection/session/actor/match binding باستخدام test identity adapter | اختبارات spoof/stale/cross-match/cleanup | لا يوجد credential-verified session→actor adapter في Host؛ لا provider production ولا reconnect policy؛ D-R3 وD5b مفتوحان |
-| H3 — Domain safety boundary | إكمال identity-only Core membership وإسقاط Domain projection وsnapshot/revision | contract tests تثبت Domain مصدر الحقيقة | ADR-101/105 معتمدان؛ PR #121 يزيل legacy account registry/factory (CI أخضر، غير مدمج)؛ snapshot/revision contract ما زال مطلوباً |
+| H3 — Domain safety boundary | إكمال identity-only Core membership وإسقاط Domain projection وsnapshot/revision | contract tests تثبت Domain مصدر الحقيقة | ADR-101/105 معتمدان؛ PR #121 أزال legacy account registry/factory (مدمج 2026-12-16)؛ snapshot/revision contract ما زال مطلوباً |
 | H4 — Command contract/handlers | اعتماد F-001 ثم typed command envelopes/policies/handlers | handlers للأوامر المعتمدة فقط | ممنوع قبل F-001-B owner approval |
 | H5 — Commit/failure semantics | all-or-nothing Domain operation، result publication، idempotency | rejection-no-mutation + success-once + fault injection | OPEN؛ D-04/F-003 وF-001/typed handlers وعقد commit؛ fail-stop الحالي ليس rollback |
 | H6 — Deterministic transport harness | in-memory/loopback adapter واختبارات loss/reorder/duplicate/disconnect | evidence for #33 and command ordering | لا production transport selection |
@@ -331,9 +331,9 @@ H7 measured benchmark -> D5b / D6 decisions
 | ADR-101 (ACCEPTED) | ملكية Domain/Core/Host، الهوية، monotonic time formula، request/sequence، ترتيب الأحداث | تنفيذ adapters/migration والتحقق وفق §4 من DOMAIN_CORE.md |
 | ADR-105 (ACCEPTED) / D-03 | encapsulation للمجموعات الخمس محسوم ومطبق | Host snapshots/projections وrevision contract |
 | D-04/F-003 (OPEN) | retention/caps/idempotency/result storage/restart | retry/result guarantees وH5 الكامل |
-| ADR-106 (ACCEPTED) / D-06 | skip semantics محسومة؛ PR #125 يطبّقها في Domain بعد أن أبقى PR #63 catch-up تاريخياً | PR #125: جميع بوابات CI ناجحة على `63e16b74…` (غير مدمج). PR #122: جميع البوابات ناجحة على `07c5dd47…` (غير مدمج)؛ اختر frame signal/tickInterval واختبر clock alignment/jitter |
+| ADR-106 (ACCEPTED) / D-06 | skip semantics محسومة؛ PR #125 يطبقها في Domain بدلاً من catch-up التاريخي | PR #125 و#122 مدمجان في 2026-12-16؛ تحقق من clock alignment/jitter، ولا تخلط حد إشارة frame مع elapsed monotonic time |
 | F-001-B | قائمة Gameplay commands والسياسات المعتمدة | H4 |
-| F-002 | Trusted Betrayal handler/ledger boundary | PR #124 يزيل المقارنة الرقمية الخاطئة بين typed IDs؛ جميع بوابات CI ناجحة على `9c37392d…` (غير مدمج). لا يزال roster/self-target resolution داخل Host مطلوباً |
+| F-002 | Trusted Betrayal handler/ledger boundary | PR #124 أزال المقارنة الرقمية الخاطئة بين typed IDs (مدمج 2026-12-16). لا يزال roster/self-target resolution داخل Host مطلوباً؛ الدمج لا يغلق F-002 |
 | D-R3 | reconnect/multi-session/roster/vote effects | reconnect production |
 | D5a | Unity/editor/version/AOT | Unity client integration |
 | D5b | transport/serialization/credential provider | production ingress/egress |
@@ -347,11 +347,11 @@ H7 measured benchmark -> D5b / D6 decisions
 - لا gameplay handlers أو command DTOs قبل اعتماد F-001-B.
 - لا تغيير في Vitality/Betrayal/balance أو قواعد التصويت/Collapse دون قرار المنتج.
 - لا reconnect/multi-session policy؛ D-R3 ما زال مفتوحاً.
-- لا catch-up/replay لintervals فائتة خلاف ADR-106؛ يلزم دمج/مراجعة `maximumFrameDeltaSignalSeconds` (حد إشارة caller فقط)، واختيار tickInterval والـclock alignment والتحقق من jitter قبل scheduler production؛ PR #125 هو تصحيح تطبيق skip نفسه.
+- لا catch-up/replay لintervals فائتة خلاف ADR-106؛ حد `maximumFrameDeltaSignalSeconds` مدمج (PR #122) لكنه حد لإشارة caller فقط. اختيار tickInterval والـclock alignment والتحقق من jitter ما زال مطلوباً قبل scheduler production؛ PR #125 هو تصحيح تطبيق skip نفسه.
 - لا retention/eviction/idempotency TTL قبل إغلاق D-04/F-003.
 - لا production transport/credential provider أو Unity package أو hosting vendor قبل بوابات D5a/D5b/D6.
 - لا persistence/recovery أو ادعاء no-half-applied-state قبل design واختبارات H5.
-- PR #87 أُغلق دون دمج؛ التنفيذ الجزئي على main عبر PR #91. PR #121 (legacy Core membership cleanup)، وPR #122 (frame-delta signal bound)، وPR #124 (typed Betrayal IDs)، وPR #125 (ADR-106 skip implementation) جميعها Draft مفتوحة وغير مدمجة، وكل بوابات CI على رؤوسها النهائية ناجحة.
+- PR #87 أُغلق دون دمج؛ التنفيذ الجزئي على main عبر PR #91. دُمجت PRs #121 (legacy Core membership cleanup)، و#122 (frame-delta signal bound)، و#124 (typed Betrayal IDs)، و#125 (ADR-106 skip implementation) في 2026-12-16. لا تخلط اكتمال هذه التغييرات بإغلاق فجوات Host المتبقية مثل typed gameplay handlers وatomic rollback وtransport/authentication وpersistence/recovery.
 
 ## 19. معايير الخروج من التصميم
 
