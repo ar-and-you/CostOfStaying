@@ -98,8 +98,9 @@ namespace CostOfStaying.Core.Domain
                 }
 
                 var token = new object();
+                var acquiredOwner = new MatchMembershipOwner(this, token);
                 _ownerToken = token;
-                owner = new MatchMembershipOwner(this, token);
+                owner = acquiredOwner;
                 return true;
             }
         }
