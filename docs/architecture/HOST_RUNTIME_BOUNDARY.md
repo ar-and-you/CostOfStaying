@@ -1,6 +1,6 @@
 # عقد حدّ تشغيل الخادم — خط أساس التنفيذ وتصميم التكامل
 
-> **حالة التنفيذ على main عند SHA `9410bd17cfcd109bcc4f0a5721ff3da2f25223d5` (2026-12-21):** يملك `TrustedMatchRuntime` الأولي `Domain.Match` داخلياً ويمرر إضافة اللاعب وبدء المباراة وTick وعمليات Actor عبر `MatchMailbox` محدود السعة بمستهلك واحد. يعيد مسار Actor التحقق من عضوية Core وربط الهوية ووجود لاعب Domain داخل الدور المتسلسل. يحجز Runtime موارد المباراة والطابور عند توفر الميزانية. اكتمل harness النقل الحتمي المتصل بـHost في PR #175، واكتمل benchmark محدود مع artifact وسجل قرار في PR #176؛ لا يختار أي منهما مزود نقل إنتاجياً.
+> **حالة التنفيذ على main عند SHA `ea9e72f0a79d25fa646e725cfcc3b91718fc8f99` (2026-12-21):** يملك `TrustedMatchRuntime` الأولي `Domain.Match` داخلياً ويمرر إضافة اللاعب وبدء المباراة وTick وعمليات Actor عبر `MatchMailbox` محدود السعة بمستهلك واحد. يعيد مسار Actor التحقق من عضوية Core وربط الهوية ووجود لاعب Domain داخل الدور المتسلسل. يحجز Runtime موارد المباراة والطابور عند توفر الميزانية. اكتمل harness النقل الحتمي المتصل بـHost في PR #175، واكتمل benchmark محدود مع artifact وسجل قرار في PR #176؛ لا يختار أي منهما مزود نقل إنتاجياً.
 >
 > هذا لا يساوي Host إنتاجياً أو اكتمال #66: `TryExecuteForActor<T>` ما زال يقبل delegate عاماً بدلاً من كتالوج handlers typed؛ وفشل غير متوقع يؤدي إلى fail-stop وتنظيف الموارد، لا rollback أو atomic mutation. لا يوجد بعد transport/session authentication integration أو reconnect أو persistence/recovery أو snapshot/revision contract مكتمل.
 
@@ -23,7 +23,7 @@
 
 ## 1. خط الأساس المثبت على main
 
-المرجع الحي الذي راجعته هذه الوثيقة: `main@9410bd17cfcd109bcc4f0a5721ff3da2f25223d5` (2026-12-21).
+المرجع الحي الذي راجعته هذه الوثيقة: `main@ea9e72f0a79d25fa646e725cfcc3b91718fc8f99` (2026-12-21).
 
 | المشروع/المكوّن | ما هو موجود فعلاً | ما لا يثبته |
 |---|---|---|
