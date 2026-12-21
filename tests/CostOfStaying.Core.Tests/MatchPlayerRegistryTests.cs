@@ -126,19 +126,20 @@ namespace CostOfStaying.Core.Tests
 
             Assert.That(provider.TryAcquireOwner(out IMatchMembershipOwner? owner), Is.True);
             Assert.That(owner, Is.Not.Null);
+            IMatchMembershipOwner acquiredOwner = owner!;
             Assert.That(provider.TryAcquireOwner(out IMatchMembershipOwner? secondOwner), Is.False);
             Assert.That(secondOwner, Is.Null);
 
             Assert.That(registry.Register(actorId).ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
-            Assert.That(owner!.Register(actorId).IsSuccess, Is.True);
+            Assert.That(acquiredOwner.Register(actorId).IsSuccess, Is.True);
             Assert.That(registry.Contains(actorId), Is.True);
             Assert.That(registry.Remove(actorId).ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
             Assert.That(registry.Register(secondActorId).ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
             Assert.That(registry.Count, Is.EqualTo(1));
 
-            owner.Dispose();
+            acquiredOwner.Dispose();
 
-            Assert.That(owner.Register(secondActorId).ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
+            Assert.That(acquiredOwner.Register(secondActorId).ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
             Assert.That(registry.Register(secondActorId).IsSuccess, Is.True);
             Assert.That(registry.Count, Is.EqualTo(2));
         }
