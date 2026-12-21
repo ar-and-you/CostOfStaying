@@ -61,13 +61,13 @@
 ### Task 2: Add per-match owner capability to IdentityMappingRegistry
 
 **Files:**
-- Create: `src/CostOfStaying.Host/IIdentityMappingOwner.cs`
+- Create: `src/CostOfStaying.Host/IIdentityMappingOwner.cs` (internal interface)
 - Modify: `src/CostOfStaying.Host/IdentityMappingRegistry.cs`
 - Modify: `tests/CostOfStaying.Host.Tests/IdentityMappingRegistryTests.cs`
 
 **Interfaces:**
-- Produces `IIdentityMappingOwner : IDisposable` with `RegisterMatch()`, `RegisterPlayer(ActorId, Guid)`, `RemovePlayer(ActorId)`, and `RemoveMatch()`.
-- Produces `IdentityMappingRegistry.TryAcquireOwner(MatchId, Guid, out IIdentityMappingOwner?)`.
+- Produces internal `IIdentityMappingOwner : IDisposable` with `RegisterMatch()`, `RegisterPlayer(ActorId, Guid)`, `RemovePlayer(ActorId)`, and `RemoveMatch()`.
+- Produces internal `IdentityMappingRegistry.TryAcquireOwner(MatchId, Guid, out IIdentityMappingOwner?)`.
 
 - [ ] **Step 1: Add tests for per-match reservation**
   - Reject two owners reserving the same MatchId.
@@ -148,3 +148,7 @@
 - Do not make the whole registry globally exclusive; unrelated matches must remain independent.
 - No public read method should reveal a mutable dictionary or collection.
 - A fail-stop Runtime is not a Domain rollback transaction.
+
+## Rulings
+
+- Task 2: Keep the capability interface and acquisition method internal to the Host assembly. Only `TrustedMatchRuntime` is the intended owner-acquisition authority; exposing a public acquisition method would allow arbitrary callers to reserve identifiers and deny legitimate runtime creation. Public mutators remain usable for unowned scopes for compatibility.
