@@ -26,6 +26,8 @@ Do not concurrently call `Tick`, `TryTransfer`, `CastVote`, `CollectEcho`, or `T
 
 ### Current implementation boundary
 
+**Ownership status on main (2026-12-21):** PR #188 is merged and gives `TrustedMatchRuntime` an exclusive `IMatchMembershipOwner` capability for the canonical Core membership registry; public alias writes fail closed while the runtime owns it. Identity mapping is a separate boundary: Draft PR #189 proposes exclusive reservation of both Core `MatchId` and Domain match `Guid`, and blocks public alias writes to the owned `IdentityMappingRegistry` scope. Until #189 merges, that alias-mutation protection must not be attributed to main.
+
 The Core `MatchExecutionGate` remains a non-blocking exclusive-entry primitive within each `CoreComposition`; it is not itself the FIFO owner or a transaction. The Host `TrustedMatchRuntime` now creates and owns one Domain.Match, a bounded `MatchMailbox<WorkItem>` and one consumer. AddPlayer, Start, Tick, and actor-scoped delegates are routed through that mailbox. Actor operations revalidate Core membership, match-scoped identity mapping, and Domain player existence after dequeue.
 
 The integrated runtime is deliberately limited:
