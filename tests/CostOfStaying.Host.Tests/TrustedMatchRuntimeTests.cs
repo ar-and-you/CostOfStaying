@@ -299,7 +299,7 @@ public sealed class TrustedMatchRuntimeTests
             await consumer.WaitAsync(TimeSpan.FromSeconds(5));
         }
 
-        Assert.That(mappings.RegisterMatch(new MatchId(43), Guid.NewGuid()), Is.Does.Not.Throw);
+        Assert.DoesNotThrow(() => mappings.RegisterMatch(new MatchId(43), Guid.NewGuid()));
     }
 
     [Test]
