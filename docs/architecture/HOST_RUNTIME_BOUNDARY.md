@@ -12,6 +12,7 @@
 - يعيد فحص عضوية Core وربط ActorId بهوية Domain Player ووجود اللاعب داخل Domain أثناء التنفيذ المتسلسل.
 - يحجز مورد المباراة النشطة من ServerResourceBudget وميزانية الأوامر المعلقة عند تمرير المورد.
 - أي استثناء غير متوقع يوقف Runtime بحالة Faulted؛ تتلقى العملية النشطة استثناءها وتُهمل العمليات المقبولة المنتظرة. هذا Fail-stop وليس Rollback أو Atomic Mutation.
+- اختبارات `TrustedMatchRuntimeAtomicityTests` تغطي رفضاً قبل التغيير دون اختلاف في الحالة/الأحداث، كما تغطي fault بعد نجاح `Match.TryTransfer`: لا يُعلن نجاح العملية وتُوقف المباراة وتُهمل الأعمال اللاحقة. الاختبار يثبت **fail-stop بعد mutation** ولا يثبت rollback؛ وقد تبقى آثار التغيير داخل aggregate المعطوب. لذلك لا يوجد ضمان `no-half-applied-state` عاماً لكل Host delegate.
 - عند انتهاء المستهلك أو تعطله، تُنظف العضوية وربط الهوية وحصة المباراة النشطة.
 
 ما زال غير مكتمل: مدير مركزي متعدد المباريات، session→actor binding من مصدر مصادقة موثوق، transport provider، reconnect، Domain projection/snapshot/revision، كتالوج الأوامر ومعالجات Gameplay typed، idempotency دائم، mutation ذرية/مرحلية، persistence/recovery، وقياسات سعة end-to-end. delegates العمليات الحالية مخصصة لكود Host موثوق ولا يجوز بناؤها من مدخلات العميل.
