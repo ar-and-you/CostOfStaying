@@ -20,8 +20,8 @@ This is a continuation of the single-writer boundary, not an authentication prov
 
 ## Design
 
-- Add a public `IIdentityMappingOwner` capability owned by one `MatchId` and one `DomainMatchId`.
-- `IdentityMappingRegistry.TryAcquireOwner(MatchId, Guid, out IIdentityMappingOwner?)` atomically reserves both identity keys only when neither key is mapped or reserved.
+- Add an **internal** `IIdentityMappingOwner` capability owned by one `MatchId` and one `DomainMatchId`; it is not a public API because only Host orchestration should be able to reserve identities.
+- `IdentityMappingRegistry.TryAcquireOwner(MatchId, Guid, out IIdentityMappingOwner?)` is internal and atomically reserves both identity keys only when neither key is mapped or reserved.
 - The capability provides scoped methods: `RegisterMatch()`, `RegisterPlayer(ActorId, Guid)`, `RemovePlayer(ActorId)`, and `RemoveMatch()`. It does not accept a caller-supplied MatchId, avoiding accidental cross-scope writes.
 - Existing public mutators remain available for unowned match scopes for compatibility. During ownership, public Register operations reject with `InvalidOperationException`; public Remove operations return `false` without changing state.
 - Public read methods remain available and lock-protected.
@@ -66,3 +66,7 @@ This is a continuation of the single-writer boundary, not an authentication prov
 ## Implementation choice
 
 Use approach 1. It provides the narrowest boundary compatible with the shared, multi-match registry model and keeps existing unowned-scope setup APIs available while preventing alias mutation for live runtimes.
+
+## Authority boundary ruling
+
+The owner interface and acquisition method remain internal to `CostOfStaying.Host`. Exposing the acquisition method publicly would let arbitrary callers reserve match/domain identity keys and create an avoidable denial-of-service surface. Public mutation methods remain compatibility operations for unowned scopes only; runtime ownership blocks aliases.
