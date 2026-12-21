@@ -58,7 +58,7 @@
 
 **المعتمد عبر ADR-101 (ب2أ/ب3أ):** `Domain double` هو المصدر الوحيد لقيمة Vitality؛ لا يحتفظ Core بحالة Vitality موازية لأغراض Gameplay. يقود Domain خريطة Lifecycle؛ ويظل `Eliminated` وصفاً تقنياً في Core لا يقرر قواعد المنتج.
 
-**المتبقي مفتوحاً:** دلالة resurrection/terminal state وفق D-R2، وسياسة العرض/الإسقاط التفصيلية، وأي ترحيل تعاقدي مطلوب لمعالجة بقايا `IVitalityAccount` legacy. مسارات admission/authorization الحالية لا تستخدم VitalityAccount كمرجع gameplay؛ `IMatchPlayerRegistry` و`CoreComposition.CreateVitalityAccount` ما زالتا تحت إزالة التوافق عبر PR #121. Core VitalityAccount ليس بديلاً مكافئاً عن Domain Player أو Match aggregate.
+**المتبقي مفتوحاً:** دلالة resurrection/terminal state وفق D-R2، وسياسة العرض/الإسقاط التفصيلية، ومراجعة deprecation/compatibility لأنواع `IVitalityAccount`/`VitalityAccount` legacy التي بقيت بعد PR #121. أزال PR #121 (مدمج 2026-12-16) تخزين/واجهة الحساب من `IMatchPlayerRegistry`/`MatchPlayerRegistry` ومصنع `CoreComposition.CreateVitalityAccount`. Core VitalityAccount ليس بديلاً مكافئاً عن Domain Player أو Match aggregate.
 
 ### 3.4 الأحداث والتسلسل
 
