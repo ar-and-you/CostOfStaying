@@ -296,46 +296,69 @@ namespace CostOfStaying.Host
 
         private Result<Guid> AddPlayer(DomainMatch match, ActorId actorId, Guid domainPlayerId)
         {
-            if (match.State != MatchState.Created && match.State != MatchState.Waiting)
-                return Result<Guid>.Failure(CoreErrorCode.InvalidState);
-            if (match.Players.ContainsKey(domainPlayerId) ||
-                _membership.Contains(actorId) ||
-                _identityMappings.TryResolveDomainPlayer(_coreMatchId, actorId, out _) ||
-                _identityMappings.TryResolveCoreActor(_coreMatchId, domainPlayerId, out _))
-                return Result<Guid>.Failure(CoreErrorCode.Conflict);
-            if (match.Players.Count >= _maxPlayers)
-                return Result<Guid>.Failure(CoreErrorCode.CapacityExceeded);
+            Result validation = ValidatePlayerAddition(match, actorId, domainPlayerId);
+            if (validation.IsFailure)
+                return Result<Guid>.Failure(validation.ErrorCode);
 
             Result membershipResult = _membershipOwner.Register(actorId);
             if (membershipResult.IsFailure)
                 return Result<Guid>.Failure(membershipResult.ErrorCode);
 
+            if (!TryRegisterPlayerMapping(actorId, domainPlayerId))
+                return Result<Guid>.Failure(CoreErrorCode.Conflict);
+
+            try
+            {
+                match.AddPlayer(domainPlayerId);
+                return Result<Guid>.Success(domainPlayerId);
+            }
+            catch (Exception exception)
+            {
+                CompensateFailedDomainPlayerAddition(actorId, exception);
+                throw;
+            }
+        }
+
+        private Result ValidatePlayerAddition(DomainMatch match, ActorId actorId, Guid domainPlayerId)
+        {
+            if (match.State != MatchState.Created && match.State != MatchState.Waiting)
+                return Result.Failure(CoreErrorCode.InvalidState);
+            if (match.Players.ContainsKey(domainPlayerId) ||
+                _membership.Contains(actorId) ||
+                _identityMappings.TryResolveDomainPlayer(_coreMatchId, actorId, out _) ||
+                _identityMappings.TryResolveCoreActor(_coreMatchId, domainPlayerId, out _))
+                return Result.Failure(CoreErrorCode.Conflict);
+            if (match.Players.Count >= _maxPlayers)
+                return Result.Failure(CoreErrorCode.CapacityExceeded);
+
+            return Result.Success();
+        }
+
+        private bool TryRegisterPlayerMapping(ActorId actorId, Guid domainPlayerId)
+        {
             try
             {
                 _identityMappings.RegisterPlayer(_coreMatchId, actorId, domainPlayerId);
+                return true;
             }
             catch (InvalidOperationException)
             {
                 Result rollback = _membershipOwner.Remove(actorId);
                 if (rollback.IsFailure)
                     throw new InvalidOperationException("Membership compensation failed after identity registration conflict.");
-                return Result<Guid>.Failure(CoreErrorCode.Conflict);
-            }
 
-            try
-            {
-                match.AddPlayer(domainPlayerId);
+                return false;
             }
-            catch (Exception exception)
-            {
-                bool mappingRemoved = _identityMappings.RemovePlayer(_coreMatchId, actorId);
-                Result membershipRemoved = _membershipOwner.Remove(actorId);
-                if (!mappingRemoved || membershipRemoved.IsFailure)
-                    throw new InvalidOperationException("Player registration compensation failed; the match runtime must remain faulted.", exception);
-                throw;
-            }
+        }
 
-            return Result<Guid>.Success(domainPlayerId);
+        private void CompensateFailedDomainPlayerAddition(ActorId actorId, Exception exception)
+        {
+            bool mappingRemoved = _identityMappings.RemovePlayer(_coreMatchId, actorId);
+            Result membershipRemoved = _membershipOwner.Remove(actorId);
+            if (!mappingRemoved || membershipRemoved.IsFailure)
+                throw new InvalidOperationException(
+                    "Player registration compensation failed; the match runtime must remain faulted.",
+                    exception);
         }
 
         private MailboxPostResult TryPost<T>(
