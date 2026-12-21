@@ -239,6 +239,70 @@ public sealed class TrustedMatchRuntimeTests
     }
 
     [Test]
+    public async Task IdentityMappingOwner_ReservesCoreAndDomainKeysAgainstOtherRuntimes()
+    {
+        var mappings = new IdentityMappingRegistry();
+        var firstComposition = CoreComposition.Create(new MatchId(41));
+        var firstMembership = firstComposition.CreateMatchPlayerRegistry(firstComposition.MatchId, 4);
+        Guid sharedDomainMatchId = Guid.NewGuid();
+        var firstRuntime = new TrustedMatchRuntime(
+            firstComposition.MatchId,
+            sharedDomainMatchId,
+            new MatchConfig { PlayerCount = 4 },
+            new ManualClock(),
+            firstMembership,
+            mappings,
+            4,
+            1.0);
+        Task consumer = firstRuntime.RunAsync();
+
+        try
+        {
+            CoreComposition duplicateCoreComposition = CoreComposition.Create(firstComposition.MatchId);
+            var duplicateCoreMembership =
+                duplicateCoreComposition.CreateMatchPlayerRegistry(duplicateCoreComposition.MatchId, 4);
+
+            Assert.Throws<InvalidOperationException>(() => new TrustedMatchRuntime(
+                duplicateCoreComposition.MatchId,
+                Guid.NewGuid(),
+                new MatchConfig { PlayerCount = 4 },
+                new ManualClock(),
+                duplicateCoreMembership,
+                mappings,
+                4,
+                1.0));
+            Assert.That(duplicateCoreMembership.Register(new ActorId(51)).IsSuccess, Is.True);
+
+            CoreComposition duplicateDomainComposition = CoreComposition.Create(new MatchId(42));
+            var duplicateDomainMembership =
+                duplicateDomainComposition.CreateMatchPlayerRegistry(duplicateDomainComposition.MatchId, 4);
+
+            Assert.Throws<InvalidOperationException>(() => new TrustedMatchRuntime(
+                duplicateDomainComposition.MatchId,
+                sharedDomainMatchId,
+                new MatchConfig { PlayerCount = 4 },
+                new ManualClock(),
+                duplicateDomainMembership,
+                mappings,
+                4,
+                1.0));
+            Assert.That(duplicateDomainMembership.Register(new ActorId(52)).IsSuccess, Is.True);
+
+            Assert.Throws<InvalidOperationException>(
+                () => mappings.RegisterMatch(new MatchId(43), sharedDomainMatchId));
+            Assert.That(mappings.TryResolveCoreMatch(sharedDomainMatchId, out MatchId resolvedCore), Is.True);
+            Assert.That(resolvedCore, Is.EqualTo(firstComposition.MatchId));
+        }
+        finally
+        {
+            await firstRuntime.StopAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            await consumer.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+
+        Assert.That(mappings.RegisterMatch(new MatchId(43), Guid.NewGuid()), Is.Does.Not.Throw);
+    }
+
+    [Test]
     public void Constructor_RequiresExclusiveEmptyMembershipRegistry()
     {
         CoreComposition composition = CoreComposition.Create(new MatchId(17));
