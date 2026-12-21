@@ -78,14 +78,14 @@ public sealed class TrustedMatchRuntimeAtomicityTests
     }
 
     [Test]
-    public async Task MembershipRevokedWhileOperationQueued_RejectsWithoutDomainChange()
+    public async Task ExternalMembershipAlias_CannotRevokeOrAddActorsWhileRuntimeOwnsRegistry()
     {
         TrustedMatchRuntime runtime = CreateRuntime(out _, out _, out IMatchMembershipRegistry membership, mailboxCapacity: 8);
         Task consumer = runtime.RunAsync();
-        var blockedActor = new ActorId(1);
+        var actorId = new ActorId(1);
         var observerActor = new ActorId(2);
 
-        Assert.That(runtime.TryAddPlayer(blockedActor, Guid.NewGuid(), out Task<Result<Guid>>? addA), Is.EqualTo(MailboxPostResult.Accepted));
+        Assert.That(runtime.TryAddPlayer(actorId, Guid.NewGuid(), out Task<Result<Guid>>? addA), Is.EqualTo(MailboxPostResult.Accepted));
         Assert.That((await addA!.WaitAsync(TimeSpan.FromSeconds(5))).IsSuccess, Is.True);
         Assert.That(runtime.TryAddPlayer(observerActor, Guid.NewGuid(), out Task<Result<Guid>>? addB), Is.EqualTo(MailboxPostResult.Accepted));
         Assert.That((await addB!.WaitAsync(TimeSpan.FromSeconds(5))).IsSuccess, Is.True);
@@ -98,7 +98,7 @@ public sealed class TrustedMatchRuntimeAtomicityTests
         using var release = new ManualResetEventSlim(false);
         Assert.That(
             runtime.TryExecuteForActor<int>(
-                blockedActor,
+                actorId,
                 (_, _) =>
                 {
                     entered.Set();
@@ -110,25 +110,32 @@ public sealed class TrustedMatchRuntimeAtomicityTests
             Is.EqualTo(MailboxPostResult.Accepted));
         Assert.That(entered.Wait(TimeSpan.FromSeconds(5)), Is.True);
 
-        Assert.That(membership.Remove(blockedActor).IsSuccess, Is.True);
+        Assert.That(membership.Remove(actorId).ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
+        Assert.That(membership.Register(new ActorId(3)).ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
 
         Assert.That(
             runtime.TryExecuteForActor<int>(
-                blockedActor,
+                actorId,
                 (_, _) => Result<int>.Success(1),
-                out Task<Result<int>>? stale),
+                out Task<Result<int>>? subsequent),
             Is.EqualTo(MailboxPostResult.Accepted));
         release.Set();
+
         Assert.That((await blocked!.WaitAsync(TimeSpan.FromSeconds(5))).IsSuccess, Is.True);
-        Assert.That((await stale!.WaitAsync(TimeSpan.FromSeconds(5))).ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
+        Assert.That((await subsequent!.WaitAsync(TimeSpan.FromSeconds(5))).Value, Is.EqualTo(1));
 
         MatchSnapshot after = await SnapshotAsync(runtime, observerActor);
         Assert.That(after.Events, Is.EqualTo(before.Events));
         Assert.That(after.PlayerStates, Is.EqualTo(before.PlayerStates));
         Assert.That(runtime.State, Is.EqualTo(TrustedMatchRuntimeState.Running));
+        Assert.That(membership.Contains(actorId), Is.True);
+        Assert.That(membership.Contains(new ActorId(3)), Is.False);
 
         await runtime.StopAsync().WaitAsync(TimeSpan.FromSeconds(5));
         await consumer.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.That(membership.Count, Is.Zero);
+        Assert.That(membership.Register(new ActorId(3)).IsSuccess, Is.True);
     }
 
     [Test]
