@@ -117,6 +117,46 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
+        public void ExclusiveOwnerCapability_BlocksAliasedWritesUntilReleased()
+        {
+            var registry = new MatchPlayerRegistry(new MatchId(1), 4);
+            var provider = (IMatchMembershipOwnerProvider)registry;
+            var actorId = new ActorId(10);
+            var secondActorId = new ActorId(20);
+
+            Assert.That(provider.TryAcquireOwner(out IMatchMembershipOwner? owner), Is.True);
+            Assert.That(owner, Is.Not.Null);
+            IMatchMembershipOwner acquiredOwner = owner!;
+            Assert.That(provider.TryAcquireOwner(out IMatchMembershipOwner? secondOwner), Is.False);
+            Assert.That(secondOwner, Is.Null);
+
+            Assert.That(registry.Register(actorId).ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
+            Assert.That(acquiredOwner.Register(actorId).IsSuccess, Is.True);
+            Assert.That(registry.Contains(actorId), Is.True);
+            Assert.That(registry.Remove(actorId).ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
+            Assert.That(registry.Register(secondActorId).ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
+            Assert.That(registry.Count, Is.EqualTo(1));
+
+            acquiredOwner.Dispose();
+
+            Assert.That(acquiredOwner.Register(secondActorId).ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
+            Assert.That(registry.Register(secondActorId).IsSuccess, Is.True);
+            Assert.That(registry.Count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void ExclusiveOwnerCapability_RejectsNonEmptyRegistry()
+        {
+            var registry = new MatchPlayerRegistry(new MatchId(1), 4);
+            var provider = (IMatchMembershipOwnerProvider)registry;
+            Assert.That(registry.Register(new ActorId(10)).IsSuccess, Is.True);
+
+            Assert.That(provider.TryAcquireOwner(out IMatchMembershipOwner? owner), Is.False);
+            Assert.That(owner, Is.Null);
+            Assert.That(registry.Register(new ActorId(20)).IsSuccess, Is.True);
+        }
+
+        [Test]
         public void Registries_AreMatchScopedAndIndependent()
         {
             var first = new MatchPlayerRegistry(new MatchId(1), 4);

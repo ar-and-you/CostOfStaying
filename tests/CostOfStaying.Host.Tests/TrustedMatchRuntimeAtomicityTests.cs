@@ -78,57 +78,35 @@ public sealed class TrustedMatchRuntimeAtomicityTests
     }
 
     [Test]
-    public async Task MembershipRevokedWhileOperationQueued_RejectsWithoutDomainChange()
+    public async Task ExternalMembershipAlias_CannotMutateRegistryWhileRuntimeOwnsIt()
     {
-        TrustedMatchRuntime runtime = CreateRuntime(out _, out _, out IMatchMembershipRegistry membership, mailboxCapacity: 8);
+        TrustedMatchRuntime runtime = CreateRuntime(out _, out _, out IMatchMembershipRegistry membership, mailboxCapacity: 4);
         Task consumer = runtime.RunAsync();
-        var blockedActor = new ActorId(1);
-        var observerActor = new ActorId(2);
+        var actorId = new ActorId(1);
 
-        Assert.That(runtime.TryAddPlayer(blockedActor, Guid.NewGuid(), out Task<Result<Guid>>? addA), Is.EqualTo(MailboxPostResult.Accepted));
-        Assert.That((await addA!.WaitAsync(TimeSpan.FromSeconds(5))).IsSuccess, Is.True);
-        Assert.That(runtime.TryAddPlayer(observerActor, Guid.NewGuid(), out Task<Result<Guid>>? addB), Is.EqualTo(MailboxPostResult.Accepted));
-        Assert.That((await addB!.WaitAsync(TimeSpan.FromSeconds(5))).IsSuccess, Is.True);
+        Assert.That(runtime.TryAddPlayer(actorId, Guid.NewGuid(), out Task<Result<Guid>>? add), Is.EqualTo(MailboxPostResult.Accepted));
+        Assert.That((await add!.WaitAsync(TimeSpan.FromSeconds(5))).IsSuccess, Is.True);
         Assert.That(runtime.TryStartMatch(out Task<Result>? start), Is.EqualTo(MailboxPostResult.Accepted));
         Assert.That((await start!.WaitAsync(TimeSpan.FromSeconds(5))).IsSuccess, Is.True);
 
-        MatchSnapshot before = await SnapshotAsync(runtime, observerActor);
-
-        using var entered = new ManualResetEventSlim(false);
-        using var release = new ManualResetEventSlim(false);
-        Assert.That(
-            runtime.TryExecuteForActor<int>(
-                blockedActor,
-                (_, _) =>
-                {
-                    entered.Set();
-                    if (!release.Wait(TimeSpan.FromSeconds(30)))
-                        throw new TimeoutException("The test did not release the active operation.");
-                    return Result<int>.Success(0);
-                },
-                out Task<Result<int>>? blocked),
-            Is.EqualTo(MailboxPostResult.Accepted));
-        Assert.That(entered.Wait(TimeSpan.FromSeconds(5)), Is.True);
-
-        Assert.That(membership.Remove(blockedActor).IsSuccess, Is.True);
+        Assert.That(membership.Remove(actorId).ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
+        Assert.That(membership.Register(new ActorId(3)).ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
 
         Assert.That(
             runtime.TryExecuteForActor<int>(
-                blockedActor,
-                (_, _) => Result<int>.Success(1),
-                out Task<Result<int>>? stale),
+                actorId,
+                (_, _) => Result<int>.Success(7),
+                out Task<Result<int>>? operation),
             Is.EqualTo(MailboxPostResult.Accepted));
-        release.Set();
-        Assert.That((await blocked!.WaitAsync(TimeSpan.FromSeconds(5))).IsSuccess, Is.True);
-        Assert.That((await stale!.WaitAsync(TimeSpan.FromSeconds(5))).ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
-
-        MatchSnapshot after = await SnapshotAsync(runtime, observerActor);
-        Assert.That(after.Events, Is.EqualTo(before.Events));
-        Assert.That(after.PlayerStates, Is.EqualTo(before.PlayerStates));
-        Assert.That(runtime.State, Is.EqualTo(TrustedMatchRuntimeState.Running));
+        Assert.That((await operation!.WaitAsync(TimeSpan.FromSeconds(5))).Value, Is.EqualTo(7));
+        Assert.That(membership.Contains(actorId), Is.True);
+        Assert.That(membership.Contains(new ActorId(3)), Is.False);
 
         await runtime.StopAsync().WaitAsync(TimeSpan.FromSeconds(5));
         await consumer.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.That(membership.Count, Is.Zero);
+        Assert.That(membership.Register(new ActorId(3)).IsSuccess, Is.True);
     }
 
     [Test]
