@@ -1,6 +1,6 @@
 # خريطة workflows و بوابات CI — 2026-12-10
 
-الحالة: مستمد من `.github/workflows/` على `main` (14 ملفاً). المخطط وصفي؛ المصفوفة المرجعية المعتمدة تبقى [مصفوفة CI الفعلية](../quality/CI_MATRIX.md).
+الحالة: مستمد من `.github/workflows/` على `main` (16 ملفاً). المخطط وصفي؛ المصفوفة المرجعية المعتمدة تبقى [مصفوفة CI الفعلية](../quality/CI_MATRIX.md).
 
 ## سير العمل داخل PR إلى main
 
@@ -23,7 +23,7 @@ flowchart LR
     FIX --> PR
 ```
 
-## جرد الـ 14 workflow
+## جرد الـ 16 workflow
 
 | Workflow | الدور المستمد من الاسم والملف |
 |---|---|
@@ -40,6 +40,8 @@ flowchart LR
 | `branch-policy.yml` | سياسة أسماء/مصير الفروع |
 | `reconcile-branches.yml` | مصالحة الفروع القديمة |
 | `release-package.yml` | تجميع حزمة الإصدار |
+| `brand-asset-verification.yml` | التحقق من tokens والتباين وأصول العلامة |
+| `transport-benchmark.yml` | benchmark نقل حتمي bounded وevidence artifact |
 | `opencode-review.yml` | مراجعة OpenCode للـPRs العامة |
 
 ## قواعد الحوكمة المرتبطة
