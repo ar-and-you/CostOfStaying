@@ -1,6 +1,6 @@
 # عقد حدّ تشغيل الخادم — خط أساس التنفيذ وتصميم التكامل
 
-> **حالة التنفيذ على main عند SHA `9a69141058ea0da7fa0e180df413fbdbc4ea9ec4` (2026-12-21):** يملك `TrustedMatchRuntime` الأولي `Domain.Match` داخلياً ويمرر إضافة اللاعب وبدء المباراة وTick وعمليات Actor عبر `MatchMailbox` محدود السعة بمستهلك واحد. يعيد مسار Actor التحقق من عضوية Core وربط الهوية ووجود لاعب Domain داخل الدور المتسلسل. يحجز Runtime موارد المباراة والطابور عند توفر الميزانية. اكتمل harness النقل الحتمي المتصل بـHost في PR #175، واكتمل benchmark محدود مع artifact وسجل قرار في PR #176؛ لا يختار أي منهما مزود نقل إنتاجياً.
+> **حالة التنفيذ على main عند SHA `8158d03f57b1df15d804c15cb74d3b0cb6d77fd0` (2026-12-21):** يملك `TrustedMatchRuntime` الأولي `Domain.Match` داخلياً ويمرر إضافة اللاعب وبدء المباراة وTick وعمليات Actor عبر `MatchMailbox` محدود السعة بمستهلك واحد. يعيد مسار Actor التحقق من عضوية Core وربط الهوية ووجود لاعب Domain داخل الدور المتسلسل. يحجز Runtime موارد المباراة والطابور عند توفر الميزانية. اكتمل harness النقل الحتمي المتصل بـHost في PR #175، واكتمل benchmark محدود مع artifact وسجل قرار في PR #176؛ لا يختار أي منهما مزود نقل إنتاجياً.
 >
 > هذا لا يساوي Host إنتاجياً أو اكتمال #66: `TryExecuteForActor<T>` ما زال يقبل delegate عاماً بدلاً من كتالوج handlers typed؛ وفشل غير متوقع يؤدي إلى fail-stop وتنظيف الموارد، لا rollback أو atomic mutation. لا يوجد بعد transport/session authentication integration أو reconnect أو persistence/recovery أو snapshot/revision contract مكتمل.
 
@@ -11,7 +11,7 @@
 - تمر إضافة اللاعب وبدء المباراة وTick وعمليات Actor الموثوقة عبر الطابور نفسه.
 - يعيد فحص عضوية Core وربط ActorId بهوية Domain Player ووجود اللاعب داخل Domain أثناء التنفيذ المتسلسل.
 - **ملكية العضوية — مُعالجة في PR #188 (2026-12-21):** يطلب `TrustedMatchRuntime` الآن سجل `MatchPlayerRegistry` القياسي من `CoreComposition` ويحصل على `IMatchMembershipOwner` حصري قبل بدء التنفيذ. أثناء امتلاك Runtime للسجل، تفشل استدعاءات `Register` و`Remove` العامة عبر أي alias بنتيجة `Unauthorized`؛ وتتم الإضافة والتعويض والتنظيف من خلال capability داخل Host. اختبارات Core وHost تغطي الحيازة المكررة والسجل غير الفارغ ومنع الكتابة عبر alias واستعادة الكتابة بعد إيقاف Runtime. هذا يغلق مسار التعديل الخارجي لعضوية هذا السجل، لكنه لا يثبت بعد أن كل `IdentityMappingRegistry` أو كل دورة حياة Session/Core تمر بالـowner loop نفسه.
-- **ملكية خرائط الهوية — قيد المراجعة في Draft PR #189:** أضاف الفرع حجزاً حصرياً لزوج Core `MatchId` وDomain `Guid` ومنع alias writes على `IdentityMappingRegistry`. هذا التغيير ليس في `main` بعد؛ لذلك تبقى واجهة السجل على main قابلة للتعديل عبر alias، ولا يجوز ادعاء اكتمال حماية هذا المسار حتى يدمج #189.
+- **ملكية خرائط الهوية — مُعالجة في PR #189 (2026-12-21):** دمج حجزاً حصرياً لزوج Core `MatchId` وDomain `Guid` ومنع alias writes على النطاق المملوك من `IdentityMappingRegistry` عبر `TrustedMatchRuntime`. تبقى النطاقات غير المملوكة قابلة للتعديل، ولا يثبت ذلك session→actor binding أو atomicity عامة.
 - يحجز مورد المباراة النشطة من ServerResourceBudget وميزانية الأوامر المعلقة عند تمرير المورد.
 - أي استثناء غير متوقع يوقف Runtime بحالة Faulted؛ تتلقى العملية النشطة استثناءها وتُهمل العمليات المقبولة المنتظرة. هذا Fail-stop وليس Rollback أو Atomic Mutation.
 - اختبارات `TrustedMatchRuntimeAtomicityTests` تغطي رفضاً قبل التغيير دون اختلاف في الحالة/الأحداث، كما تغطي fault بعد نجاح `Match.TryTransfer`: لا يُعلن نجاح العملية وتُوقف المباراة وتُهمل الأعمال اللاحقة. الاختبار يثبت **fail-stop بعد mutation** ولا يثبت rollback؛ وقد تبقى آثار التغيير داخل aggregate المعطوب. لذلك لا يوجد ضمان `no-half-applied-state` عاماً لكل Host delegate.
@@ -24,7 +24,7 @@
 
 ## 1. خط الأساس المثبت على main
 
-المرجع الحي الذي راجعته هذه الوثيقة: `main@9a69141058ea0da7fa0e180df413fbdbc4ea9ec4` (2026-12-21).
+المرجع الحي الذي راجعته هذه الوثيقة: `main@8158d03f57b1df15d804c15cb74d3b0cb6d77fd0` (2026-12-21).
 
 | المشروع/المكوّن | ما هو موجود فعلاً | ما لا يثبته |
 |---|---|---|
@@ -317,4 +317,4 @@ flowchart LR
 
 - 2026-12-06: توثيق خط الأساس الأولي لـHost identity mapping وCore gate وServer.Runtime primitives.
 - 2026-12-07: تحديث الحالة بعد دمج TrustedMatchRuntime وقرارات ADR-101/105/106؛ فصل ما أصبح مدمجاً عن فجوات typed handlers وatomicity وtransport/reconnect وpersistence. لا تغيير قواعد لعب في هذا التحديث.
-- 2026-12-21: تحديث مرجع main إلى `9a69141058ea0da7fa0e180df413fbdbc4ea9ec4`، وتوثيق دمج ملكية Core membership عبر #188، وفصل إصلاح alias ownership لخرائط الهوية في Draft PR #189؛ لا تغيير في قواعد اللعب أو اختيار مزود النقل.
+- 2026-12-21: تحديث مرجع main إلى `8158d03f57b1df15d804c15cb74d3b0cb6d77fd0`، وتوثيق دمج ملكية Core membership عبر #188 وملكية خرائط الهوية عبر #189؛ لا تغيير في قواعد اللعب أو اختيار مزود النقل.

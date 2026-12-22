@@ -23,7 +23,7 @@
 
 - `MatchPlayerRegistry` يحتفظ بفهرس عضوية تقني بواسطة `ActorId` (`ulong` typed). أزال PR #121 (مدمج 2026-12-16) تخزين/واجهة `IVitalityAccount` ومصنع الحساب من سجل العضوية و`CoreComposition`. تبقى أنواع `IVitalityAccount` و`VitalityAccount` نفسها legacy؛ لا تحذفها دون مراجعة deprecation/compatibility مستقلة. مسارات admission/authorization تعتمد على عضوية الهوية ولا تقرأ VitalityAccount.
 - `BetrayalEvent` يحمل `ActorId` للمصدر و`VictimId` للهدف؛ و`VictimId` هو `ulong` typed مستقل عن `ActorId`.
-- طبقة Domain تستخدم `Guid` في `Match.Id` و`Player.Id`، بينما Core يستخدم `MatchId` و`ActorId` من نوع `ulong`. يستخدم Host `IdentityMappingRegistry` لربط Core `MatchId`/`ActorId` بهويات Domain `Guid`، ويعيد `TrustedMatchRuntime` التحقق من الربط داخل mailbox. لكن على `main` لا تزال واجهة السجل العامة قابلة للتعديل عبر alias؛ إصلاح الملكية الحصرية المقترح في Draft PR #189 لم يدمج بعد. لذلك لا تصف mapping على main بأنه محمي حصرياً حتى يدمج #189.
+- طبقة Domain تستخدم `Guid` في `Match.Id` و`Player.Id`، بينما Core يستخدم `MatchId` و`ActorId` من نوع `ulong`. يستخدم Host `IdentityMappingRegistry` لربط Core `MatchId`/`ActorId` بهويات Domain `Guid`، ويعيد `TrustedMatchRuntime` التحقق من الربط داخل mailbox. أضاف PR #189 (مدمج 2026-12-21) حجزاً حصرياً للزوج ومانعاً لكتابة alias على النطاق المملوك؛ تبقى النطاقات غير المملوكة قابلة للتعديل، ولا يثبت ذلك session→actor binding أو atomicity عامة.
 - `Domain.Match.TryTransfer` يستقبل `Guid sourceId/targetId`، وHost mapping يربط ActorId بـDomain Player Guid. لكن `BetrayalEvent.VictimId` ما زال مجال هوية منفصلاً ولا يثبت mapping موثوقاً للطرف المستهدف داخل ledger.
 - لذلك توجد فجوتا mapping منفصلتان: Domain `Player.Id` ↔ Core `ActorId`، ثم `VictimId` ↔ الهوية canonical للعضو. لا يجوز سدّهما بـcast أو string conversion أو مساواة القيم الرقمية.
 - الاختبار `Constructor_AllowsEqualNumericValuesAcrossDistinctIdentityDomains` يثبت فقط أن تساوي الأرقام في نوعي `ActorId` و`VictimId` لا يرفض الحدث؛ ولا يثبت أن الهويتين تعودان للشخص نفسه أو أن الهدف عضو بالمباراة.
@@ -96,7 +96,7 @@
 
 ## 7. الحالة الأمنية
 
-**مرجع التنفيذ الحالي:** `main@9a69141058ea0da7fa0e180df413fbdbc4ea9ec4` (2026-12-21). دُمج PR #188 لفرض ملكية حصرية لسجل Core membership؛ أما حماية alias mutation في `IdentityMappingRegistry` فما زالت في Draft PR #189 وليست جزءاً من main. لا تخلط بين وجود المكونات على فرع مراجعة وبين اعتمادها في الفرع الأساسي.
+**مرجع التنفيذ الحالي:** `main@8158d03f57b1df15d804c15cb74d3b0cb6d77fd0` (2026-12-21). دُمج PR #188 لفرض ملكية حصرية لسجل Core membership، ودُمج PR #189 لحماية alias mutation في النطاق المملوك من `IdentityMappingRegistry`. لا تخلط بين وجود المكونات على فرع مراجعة وبين اعتمادها في الفرع الأساسي.
 
 - **F-001:** fail-closed على مستوى Core ingress صار أقوى عبر منع factories التقنية من استقبال أنواع Gameplay-sensitive واشتراط policy صريحة في مسار التفويض. لا تغلق بالكامل قبل وجود command catalogue إنتاجي وtyped Host handlers واختبارات restrictive لكل أمر فعلي.
 - **F-002:** الكتابة العامة المباشرة ممنوعة، لكن المسار الموثوق والتحقق من عضوية Victim وسلطة الفعل غير منفذ. تبقى مفتوحة.
