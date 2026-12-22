@@ -23,6 +23,8 @@
 - [خطة التنفيذ الشاملة — 2026-12-04 (PROPOSED)](plans/EXECUTION_PLAN_2026-12-04.md) — خطة التنفيذ والتدقيق والبوابات ومصفوفة التحقق.
 - [خطة التكامل والتنفيذ الموحد — 2026-12-07 (PROPOSED)](plans/EXECUTION_WORKFLOW_2026-12-07.md) — لقطة Git الحية، تسوية PRs، بوابات CI، مراحل Host/Domain/الأمن/Unity، وسياسة الفرع الدائم الواحد.
 - [تسلسل التنفيذ — 2026-12-07](plans/EXECUTION_SEQUENCE_2026-12-07.md) — ما نُفذ في D-03، ما بقي مغلقاً، وأين رُفع الفرع.
+- [تصميم ملكية IdentityMappingRegistry الحصرية](superpowers/specs/2026-12-21-identity-mapping-exclusive-ownership-design.md) — حجز ملكية كل MatchId وDomain MatchId لمنع التعديل عبر aliases دون تعطيل المباريات الأخرى.
+- [خطة تنفيذ ملكية IdentityMappingRegistry](superpowers/plans/2026-12-21-identity-mapping-exclusive-ownership.md) — شرائح TDD واختبارات Host المطلوبة قبل إغلاق هذه الفجوة.
 - [خطة التنفيذ الاستشارية — 2026-11-26 (PROPOSED)](plans/ADVISORY_PLAN_2026-11-26.md)
 - [سجل مصالحة الإصلاح — 2026-11-26](operations/RECONCILIATION_2026-11-26.md)
 - [سجل متجاوز لخطة توحيد المستودع — 2026-12-16](operations/CONSOLIDATION_RUNBOOK_2026-12-16.md) — يحتفظ بالضوابط العامة؛ لا تستخدم ترتيب PR التاريخي.

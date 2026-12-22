@@ -51,6 +51,7 @@ namespace CostOfStaying.Host
         private readonly MatchId _coreMatchId;
         private readonly Guid _domainMatchId;
         private readonly IdentityMappingRegistry _identityMappings;
+        private readonly IIdentityMappingOwner _identityMappingOwner;
         private readonly IMatchMembershipRegistry _membership;
         private readonly IMatchMembershipOwner _membershipOwner;
         private readonly DomainMatch _domainMatch;
@@ -96,15 +97,20 @@ namespace CostOfStaying.Host
                 throw new InvalidOperationException("The process-wide active-match resource limit has been reached.");
 
             IMatchMembershipOwner? membershipOwner = null;
+            IIdentityMappingOwner? identityMappingOwner = null;
             try
             {
                 if (!ownedMembership.TryAcquireOwner(out membershipOwner) || membershipOwner is null)
                     throw new InvalidOperationException("The membership registry is already owned or is no longer empty.");
+                if (!identityMappings.TryAcquireOwner(coreMatchId, domainMatchId, out identityMappingOwner) ||
+                    identityMappingOwner is null)
+                    throw new InvalidOperationException("The Core or Domain match identity is already mapped or exclusively owned.");
 
-                identityMappings.RegisterMatch(coreMatchId, domainMatchId);
+                identityMappingOwner.RegisterMatch();
             }
             catch
             {
+                identityMappingOwner?.Dispose();
                 membershipOwner?.Dispose();
                 Interlocked.Exchange(ref _matchLease, null)?.Dispose();
                 throw;
@@ -115,6 +121,7 @@ namespace CostOfStaying.Host
             _membership = membership;
             _membershipOwner = membershipOwner;
             _identityMappings = identityMappings;
+            _identityMappingOwner = identityMappingOwner;
         }
 
         /// <summary>The Core-side identity of this runtime.</summary>
@@ -338,7 +345,7 @@ namespace CostOfStaying.Host
         {
             try
             {
-                _identityMappings.RegisterPlayer(_coreMatchId, actorId, domainPlayerId);
+                _identityMappingOwner.RegisterPlayer(actorId, domainPlayerId);
                 return true;
             }
             catch (InvalidOperationException)
@@ -353,7 +360,7 @@ namespace CostOfStaying.Host
 
         private void CompensateFailedDomainPlayerAddition(ActorId actorId, Exception exception)
         {
-            bool mappingRemoved = _identityMappings.RemovePlayer(_coreMatchId, actorId);
+            bool mappingRemoved = _identityMappingOwner.RemovePlayer(actorId);
             Result membershipRemoved = _membershipOwner.Remove(actorId);
             if (!mappingRemoved || membershipRemoved.IsFailure)
                 throw new InvalidOperationException(
@@ -443,9 +450,20 @@ namespace CostOfStaying.Host
             }
             finally
             {
-                _membershipOwner.Dispose();
-                _identityMappings.RemoveMatch(_coreMatchId);
-                Interlocked.Exchange(ref _matchLease, null)?.Dispose();
+                try
+                {
+                    if (!_identityMappingOwner.RemoveMatch())
+                    {
+                        System.Diagnostics.Trace.TraceError(
+                            "Trusted match runtime could not remove its owned identity mapping during cleanup.");
+                    }
+                }
+                finally
+                {
+                    _identityMappingOwner.Dispose();
+                    _membershipOwner.Dispose();
+                    Interlocked.Exchange(ref _matchLease, null)?.Dispose();
+                }
             }
         }
 
