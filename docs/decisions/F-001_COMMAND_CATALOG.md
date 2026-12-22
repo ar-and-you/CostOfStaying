@@ -15,7 +15,7 @@
 
 ## 2. قواعد الثقة المشتركة
 
-- **Actor identity لا يُرسل في Payload مطلقاً.** لا يتضمن أي payload أدناه `ActorId` أو `PlayerId`. يستخرج Host الهوية من اتصال/جلسة موثّقة، ثم يمرر Core `AuthenticatedCommand<TCommand>` بهوية `ActorId` المحلولة. يظل mapping بين `ActorId` وDomain `Player.Id` خاضعاً لـD2.
+- **Actor identity لا يُرسل في Payload مطلقاً.** لا يتضمن أي payload أدناه `ActorId` أو `PlayerId`. يستخرج Host الهوية من اتصال/جلسة موثّقة، ثم يمرر Core `AuthenticatedCommand<TCommand>` بهوية `ActorId` المحلولة. حُسمت خريطة `ActorId` إلى Domain `Player.Id` عبر ADR-101 (Option A) وسجل `IdentityMappingRegistry` process-local؛ لكن session→actor credential binding لم يُنفذ بعد.
 - لا يثق Host في `SessionId` أو `MatchId` أو الهوية أو المسافة أو الوقت أو نتائج Gameplay التي يرسلها Client.
 - Host هو مصدر الحقيقة للوقت والقياسات والموقع وحالة المباراة. الوقت يجب أن يكون server-derived وmonotonic؛ Client Claimed Time ليس مصدراً للحالة.
 - كل Policy مقترحة fail-closed، وتتحقق من الجلسة والعضوية والحالة والأهلية ذات الصلة. Session admission أو Match membership وحدهما لا يمنحان صلاحية Gameplay.
@@ -98,7 +98,7 @@
 | CMD-07 | `AdvanceMatchTick` — scheduler operation، وليس بالضرورة Command | Server scheduler | استدعاء `Match.Tick(deltaSeconds)` بوقت monotonic مشتق من Host | BC-03, BC-06 / T-06, T-08 |
 | CMD-08 | `EndMatch` — lifecycle candidate؛ لا توجد حالياً public `Match.EndMatch` مطابقة | Server Match Runtime | لا تُنشأ API قبل تحديد الحالات والصلاحيات؛ Domain يقيّم النهايات حالياً ضمن Tick/عمليات التصويت | BC-03 / T-08 |
 
-**قاعدة الوقت لـCMD-07:** `ServerTick` أو delta المكافئ يُستمد حصراً من Host monotonic clock. يُرفض أي Client Claimed Time أو delta يرسله العميل كمصدر لتقدم المحاكاة. لا يُعتمد نوع ServerTick أو mapping الخاص به قبل D2.
+**قاعدة الوقت لـCMD-07:** `ServerTick` أو delta المكافئ يُستمد حصراً من Host monotonic clock. يُرفض أي Client Claimed Time أو delta يرسله العميل كمصدر لتقدم المحاكاة. حسم ADR-101 ملكية Host للساعة وصيغة `ServerTick = floor(elapsed / tickInterval)`؛ تبقى قيمة `tickInterval` وسياسة epoch/overflow/restart ومحاذاة scheduler مسائل تشغيلية مفتوحة.
 
 ## 5. Betrayal — ليس أمراً مستقلاً من Client
 
@@ -136,7 +136,7 @@
 
 - **BC-03:** الجهات غير الموثوقة تشمل مستهلك Domain Assembly الخارجي القادر على امتلاك مرجع Match/Player واستدعاء public mutators. لا يعني ذلك وجود وصول Client شبكي حالياً؛ Transport Runtime غير موجود. عند بنائه يصبح Client عبر Transport جهة غير موثوقة إضافية.
 - **BC-08:** Validator مطلوب في توقيع إنشاء wrapper، لكن wrapper نفسه اختياري في composition. تحديد إلزامه لكل أمر قرار تكوين مفتوح؛ لا تغيير API هنا.
-- **D2:** ActorId↔Player.Id وMatch identity وtime/tick/event/sequence mapping غير محسومة.
+- **D2 / ADR-101:** حُسمت Option A لربط Core ActorId بهوية Domain Guid، وملكية Host للساعة، وفصل RequestId عن CommandSequenceId، وترتيب Domain events canonical. ما زال التنفيذ يحتاج credential-verified session→actor binding، كما تبقى قيمة `tickInterval` وepoch/overflow/restart وتكامل النقل مسائل مستقلة مفتوحة.
 - **D-03 وF-003/D-04:** لا تغيير في public Domain API أو retention/eviction أو ضمان replay دائم هنا.
 
 ## 9. موافقات مالك المنتج المطلوبة
