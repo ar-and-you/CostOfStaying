@@ -17,13 +17,13 @@
 | إحياء — `TryResurrect(uint)` | `Core/Domain/VitalityAccount.cs` | Spirit → Alive وCurrent | يتطلب Spirit ومقداراً موجباً؛ يحد Current بـMaximum | **TBD**؛ تعليق الكود يحيل التفويض والتكلفة وcooldown إلى المستدعي، لكن لا توجد سياسة معتمدة | غياب policy أو عدم حسم شروطها = رفض؛ لا تستنتج صلاحية Spirit أو أي دور من primitive |
 | إقصاء — `TryEliminate()` | `Core/Domain/VitalityAccount.cs` | Alive/Spirit → Eliminated | يرفض فقط إذا كانت الحالة Eliminated؛ وإلا يجعلها نهائية | **TBD**؛ لا توجد قاعدة منتج أو عملية Domain موحدة معتمدة | غياب policy صريحة = رفض |
 | نقل المعاناة — `Match.TryTransfer(sourceId,targetId,distanceMeters,requestId)` | `Domain/Match.cs` | Debuffs للطرفين، LastTransferAt، ProcessedRequestIds، BetrayalPoints، Events | الكود يتحقق من نشاط المباراة، المدخلات، التكرار، اختلاف الطرفين، وجود اللاعبين، Alive، وجود عبء قابل للنقل، المسافة، cooldown، وسعة الهدف؛ ثم ينقل العبء ويزيد Betrayal عند النجاح | **TBD** كصلاحية أمر: لا يوجد Core command DTO أو host adapter يثبت هوية المصدر أو يقيس المسافة. قواعد RULE-02 ما زالت PROPOSED FOR PLAYTEST | الشروط الحالية هي منطق aggregate وليست إثباتاً لهوية المستدعي أو موثوقية distance؛ يجب رفض ingress غير المصرح |
-| تسجيل حدث Betrayal — `BetrayalLedger.TryRecord(BetrayalEvent)` | `Core/Domain/BetrayalLedger.cs` | سجل الأحداث ودرجة Actor | يتحقق من non-zero والبنية وتسلسل الحدث وexact replay؛ `main` ما زال يرفض تساوي ActorId/VictimId رقمياً رغم اختلاف النوعين. PR #124 يزيل هذا الرفض الخاطئ، وجميع بوابات CI ناجحة على رأسه `9c37392d…` لكنه مفتوح وغير مدمج | **TBD**؛ يتطلب handler موثوقاً وعضوية الطرفين وسلطة الفعل | لا يوجد مسار Gameplay موثوق مكتمل حالياً؛ لا تسجيل حتى اكتماله |
+| تسجيل حدث Betrayal — `BetrayalLedger.TryRecord(BetrayalEvent)` | `Core/Domain/BetrayalLedger.cs` | سجل الأحداث ودرجة Actor | يتحقق من non-zero والبنية وتسلسل الحدث وexact replay؛ `main` بعد دمج PR #124 (2026-12-16) يقارن الهويتين وفق مجاليهما typed identity بدلاً من رفض تساوي القيم الرقمية الخام. هذا يصحح false rejection فقط؛ ولا يثبت أن المصدر/الهدف أعضاء المباراة أو أن الفعل مفوض. | **TBD**؛ يتطلب handler موثوقاً وعضوية الطرفين وسلطة الفعل | لا يوجد مسار Gameplay موثوق مكتمل حالياً؛ لا تسجيل حتى اكتماله |
 
 ## 2. حدود الهوية التي تمنع اختراع تحقق العضوية
 
-- `MatchPlayerRegistry` يحتفظ بفهرس عضوية تقني بواسطة `ActorId` (`ulong` typed)، لكنه ما زال يملك compatibility API legacy لتسجيل/استرجاع `IVitalityAccount`. مسارات admission/authorization الحالية تعتمد على `IMatchMembershipRegistry` ولا تقرأ الحساب.
+- `MatchPlayerRegistry` يحتفظ بفهرس عضوية تقني بواسطة `ActorId` (`ulong` typed). أزال PR #121 (مدمج 2026-12-16) تخزين/واجهة `IVitalityAccount` ومصنع الحساب من سجل العضوية و`CoreComposition`. تبقى أنواع `IVitalityAccount` و`VitalityAccount` نفسها legacy؛ لا تحذفها دون مراجعة deprecation/compatibility مستقلة. مسارات admission/authorization تعتمد على عضوية الهوية ولا تقرأ VitalityAccount.
 - `BetrayalEvent` يحمل `ActorId` للمصدر و`VictimId` للهدف؛ و`VictimId` هو `ulong` typed مستقل عن `ActorId`.
-- طبقة Domain تستخدم `Guid` في `Match.Id` و`Player.Id`، بينما Core يستخدم `MatchId` و`ActorId` من نوع `ulong`. يوجد الآن `IdentityMappingRegistry` مملوك لـHost يربط الهويات على مستوى المباراة، و`TrustedMatchRuntime` يعيد التحقق من mapping داخل mailbox.
+- طبقة Domain تستخدم `Guid` في `Match.Id` و`Player.Id`، بينما Core يستخدم `MatchId` و`ActorId` من نوع `ulong`. يستخدم Host `IdentityMappingRegistry` لربط Core `MatchId`/`ActorId` بهويات Domain `Guid`، ويعيد `TrustedMatchRuntime` التحقق من الربط داخل mailbox. أضاف PR #189 (مدمج 2026-12-21) حجزاً حصرياً للزوج ومانعاً لكتابة alias على النطاق المملوك؛ تبقى النطاقات غير المملوكة قابلة للتعديل، ولا يثبت ذلك session→actor binding أو atomicity عامة.
 - `Domain.Match.TryTransfer` يستقبل `Guid sourceId/targetId`، وHost mapping يربط ActorId بـDomain Player Guid. لكن `BetrayalEvent.VictimId` ما زال مجال هوية منفصلاً ولا يثبت mapping موثوقاً للطرف المستهدف داخل ledger.
 - لذلك توجد فجوتا mapping منفصلتان: Domain `Player.Id` ↔ Core `ActorId`، ثم `VictimId` ↔ الهوية canonical للعضو. لا يجوز سدّهما بـcast أو string conversion أو مساواة القيم الرقمية.
 - الاختبار `Constructor_AllowsEqualNumericValuesAcrossDistinctIdentityDomains` يثبت فقط أن تساوي الأرقام في نوعي `ActorId` و`VictimId` لا يرفض الحدث؛ ولا يثبت أن الهويتين تعودان للشخص نفسه أو أن الهدف عضو بالمباراة.
@@ -95,6 +95,8 @@
 - `docs/systems/BETRAYAL_SYSTEM.md` — PROPOSED FOR PLAYTEST
 
 ## 7. الحالة الأمنية
+
+**مرجع التنفيذ الحالي:** `main@8158d03f57b1df15d804c15cb74d3b0cb6d77fd0` (2026-12-21). دُمج PR #188 لفرض ملكية حصرية لسجل Core membership، ودُمج PR #189 لحماية alias mutation في النطاق المملوك من `IdentityMappingRegistry`. لا تخلط بين وجود المكونات على فرع مراجعة وبين اعتمادها في الفرع الأساسي.
 
 - **F-001:** fail-closed على مستوى Core ingress صار أقوى عبر منع factories التقنية من استقبال أنواع Gameplay-sensitive واشتراط policy صريحة في مسار التفويض. لا تغلق بالكامل قبل وجود command catalogue إنتاجي وtyped Host handlers واختبارات restrictive لكل أمر فعلي.
 - **F-002:** الكتابة العامة المباشرة ممنوعة، لكن المسار الموثوق والتحقق من عضوية Victim وسلطة الفعل غير منفذ. تبقى مفتوحة.
