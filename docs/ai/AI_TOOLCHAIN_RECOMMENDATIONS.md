@@ -62,11 +62,36 @@ Evaluate CodeQL, Dependabot alerts/updates, secret scanning, push protection, Gi
 
 Do not add Unity or networking packages before the project selects an editor version and approves architecture. Once a Unity project exists, pin the editor and package manifest/lock, add EditMode/PlayMode tests, and validate Android builds against explicit SDK/NDK/JDK versions. Select Unity Netcode, FishNet, or another transport only after requirements, threat model, server authority, latency, and load tests are documented.
 
+### Unity official agent skills — reviewed 2026-12-22
+
+Unity CLI 1.0 and the official plugin documentation describe support for Claude Code, Codex, Grok Build, Google Antigravity, and GitHub Copilot CLI. The Unity skills repository also lists compatibility with Claude Code, GitHub Copilot, Cursor, Cline, and other agents. This corrects the earlier Claude-Code-only description; it does not approve installation or prove a Unity project exists.
+
+| Source | Documented support | Project posture |
+|---|---|---|
+| [Unity CLI 1.0](https://unity.com/the-unity-cli-1.0-is-here) | CLI setup and skill installation/synchronization across agent hosts | Reference only while D5a and the Unity project gate remain open |
+| [Unity plugin documentation](https://docs.unity.com/en-us/ai/unity-plugin/about-unity-plugin) | Claude Code, Codex, Grok, and Google Antigravity; Unity 6.0+ prerequisite | Reference only; verify editor and license before adoption |
+| [Unity agent plugin repository](https://github.com/Unity-Technologies/unity-agent-plugin) | Claude Code, Codex, Grok, Antigravity, and GitHub Copilot CLI | Reference only; pin and review the source before use |
+| [Unity skills repository](https://github.com/Unity-Technologies/skills) | Claude Code, GitHub Copilot, Cursor, Cline, and other agents | Reference only; review Unity Companion License and pin source |
+
+### External skill and tool candidates
+
+| Candidate | Evidence reviewed | Decision |
+|---|---|---|
+| playcal | `RizgarOzan/playcal`, Apache-2.0, pre-alpha v0.1.0, Python 3.10+ | Isolated pilot only after a real Unity project exists; pin commit and review provenance/forks |
+| devkit-opencode | Multiple similarly named repositories and packages | Do not adopt until publisher, license, and compatibility are verified |
+| mattpocock/skills | `mattpocock/skills`, MIT | Reference for TDD, debugging, and review after compatibility review; pin commit |
+| Apple Game Porting Toolkit 4 | Official Apple developer documentation | Reference only for Apple porting; not a current project requirement |
+| StableStack | Official site found, but canonical repository and license were not verified | Do not adopt pending source and license verification |
+| gdep | `pirua-game/gdep`, Apache-2.0; similarly named forks require review | Do not install until source, security, license, and Unity compatibility are verified |
+| Ruff | Existing repository dependency pinned to 0.17.6 | Python `tools/` only; not a C# or Unity linter |
+
+See [the tool compatibility registry](../../.agents/registry/TOOL_COMPATIBILITY.md) and [the adoption evidence matrix](../../.agents/registry/EVIDENCE_MATRIX.md) for the live register.
+
 ## 7. Dependency approval checklist
 
 Before adding a library or service, document: problem solved; alternatives; supported target frameworks/runtimes; maintenance and release cadence; known vulnerabilities; license and commercial restrictions; transitive dependencies; size/performance impact; offline/reproducible build behavior; secret/data access; update owner; rollback/removal plan; and explicit owner approval.
 
-## 8. Portable Agent Skills and external agent hosts — reviewed 2026-12-06
+## 8. Portable Agent Skills and external agent hosts — reviewed 2026-12-22
 
 ### Canonical project format
 
@@ -78,6 +103,7 @@ Keep the repository's provider-neutral skill source in `.agents/skills/<skill-na
 | Gemini CLI | `.agents/skills/` alias or `.gemini/skills/`; `GEMINI.md` is persistent context, not a substitute for task skills | Supported by upstream Gemini CLI documentation; require user consent when activating skills |
 | GitHub Copilot | `.agents/skills/` or `.github/skills/` for supported project-skill surfaces; `.github/agents/` for custom agents. VS Code harness discovery and compatibility settings are surface/version dependent | Use only after confirming the exact Copilot product surface, skill discovery path, and tool permissions |
 | Claude Code | `.claude/skills/`; project subagents under `.claude/agents/`; project instructions via `CLAUDE.md` | Optional compatibility mirror only when Claude Code is selected |
+| Unity official plugin and skills | Unity CLI 1.0 plugin and `Unity-Technologies/skills`; documented support for Claude Code, Codex, Grok, Google Antigravity, GitHub Copilot CLI, and other agents | Reference only; D5a, a real Unity project, license review, and source pinning are required |
 
 On the original `main` baseline, `.agents/skills/` contained seven procedures: baseline audit, archive reconciliation, documentation governance, Domain/Core architecture review, adversarial review, security/supply-chain review, and verification evidence. This pull request adds six further procedures: Domain invariants audit, state-transition analysis, concurrency/race analysis, gameplay-rules traceability, deterministic property-based testing, and baseline-first performance profiling. The branch therefore contains thirteen skill instruction files if this PR is accepted. Skill files are instructions; they do not grant credentials, tools, write permissions, or a separate agent process.
 
@@ -117,3 +143,7 @@ MCP is appropriate when an agent needs a specific external system (for example, 
 - [GitHub Copilot — Adding agent skills](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills)
 - [GitHub Copilot — Custom agents](https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/invoke-custom-agents)
 - [Claude Code — Settings and project configuration](https://code.claude.com/docs/en/settings)
+- [Unity CLI 1.0](https://unity.com/the-unity-cli-1.0-is-here)
+- [Unity plugin — About Unity's plugin](https://docs.unity.com/en-us/ai/unity-plugin/about-unity-plugin)
+- [Unity agent plugin repository](https://github.com/Unity-Technologies/unity-agent-plugin)
+- [Unity skills repository](https://github.com/Unity-Technologies/skills)
