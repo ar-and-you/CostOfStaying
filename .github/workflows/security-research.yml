@@ -65,6 +65,7 @@ jobs:
     name: Dependency Review Availability
     if: github.event_name == 'pull_request' && github.event.repository.private && vars.ENABLE_PRIVATE_DEPENDENCY_REVIEW != 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Explain private repository requirement
         run: |
