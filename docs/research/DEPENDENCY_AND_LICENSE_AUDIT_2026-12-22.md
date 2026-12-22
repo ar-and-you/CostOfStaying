@@ -14,6 +14,18 @@
 6. **FishNet ليس Apache-2.0 بسيطاً رغم تصنيف GitHub الظاهر.** ملف `LICENSE.md` المنشور يتضمن قيداً صريحاً على المنتجات المنافسة من نوع حلول الشبكات؛ لا نعتمده قبل رأي قانوني مكتوب. Mirror يعلن MIT في ملف LICENSE، وهو أوضح من ناحية permissive licensing، لكن لا يعتمد قبل اختبار فني.
 7. لا تضاف أدوات أو Workflows جديدة حالياً؛ يوجد بالفعل جرد اعتماديات مجدول أسبوعياً و16 workflow.
 
+### 1.1 حالة المستودع وDependency Review — فحص حي 2026-12-22
+
+أعاد GitHub Repository API في الفحص الحي `private=true` و`visibility=private`. هذه الحالة أحدث من لقطات الوثائق السابقة التي وصفت المستودع بأنه Public؛ اعتمد الحالة الحية ولا تنقل وصف Public القديم إلى تقارير جديدة.
+
+ظهر فشل `Dependency Review` على PR #192 برسالة `403 Forbidden` من Dependency Review REST API. لا يعني هذا وجود ثغرة في dependency؛ إنه رفض وصول إلى خدمة المراجعة. توضح وثائق GitHub أن Dependency Review متاح للمستودعات العامة، وللمستودعات الخاصة التي تملك GitHub Code Security / GitHub Advanced Security. لا تكشف صلاحية القراءة الحالية ما إذا كان هذا المستودع الخاص يملك entitlement مدفوعاً أو إعداداً فعالاً؛ لذلك لا نفترض ذلك.
+
+**المعالجة المضافة في هذا الفرع:** أصبح Job `dependency-review` يعمل على المستودعات العامة، أو على المستودع الخاص عند ضبط Actions repository variable باسم `ENABLE_PRIVATE_DEPENDENCY_REVIEW=true` بعد تأكيد أهلية Code Security/GHAS. في المستودع الخاص دون هذا المتغير، يعمل Job إشعار يوضح سبب التخطي. لا يُعامل التخطي كفحص ناجح ولا كدليل على خلو الاعتماديات من الثغرات؛ يستمر جرد الاعتماديات الأسبوعي ومراجعة التنبيهات المتاحة.
+
+مصادر GitHub الرسمية:
+- <https://docs.github.com/en/code-security/concepts/supply-chain-security/dependency-review>
+- <https://github.com/actions/dependency-review-action>
+
 ## 2. خط الأساس المثبت من ملفات المشروع
 
 | المنطقة | دليل الملف | ما هو مثبت | النتيجة |
