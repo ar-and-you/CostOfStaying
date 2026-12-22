@@ -31,10 +31,12 @@
 ### Task 1: Pin alias mutation behavior with Host regression tests
 
 **Files:**
+
 - Modify: `tests/CostOfStaying.Host.Tests/TrustedMatchRuntimeAtomicityTests.cs`
 - Modify: `tests/CostOfStaying.Host.Tests/TrustedMatchRuntimeTests.cs`
 
 **Interfaces:**
+
 - Consumes current public `IdentityMappingRegistry` and `TrustedMatchRuntime`.
 - Establishes the required behavior before adding a new owner API.
 
@@ -61,11 +63,13 @@
 ### Task 2: Add per-match owner capability to IdentityMappingRegistry
 
 **Files:**
+
 - Create: `src/CostOfStaying.Host/IIdentityMappingOwner.cs` (internal interface)
 - Modify: `src/CostOfStaying.Host/IdentityMappingRegistry.cs`
 - Modify: `tests/CostOfStaying.Host.Tests/TrustedMatchRuntimeTests.cs` and `tests/CostOfStaying.Host.Tests/TrustedMatchRuntimeAtomicityTests.cs` (the owner API is internal, so coverage exercises it through the Host boundary rather than exposing it to the test assembly).
 
 **Interfaces:**
+
 - Produces internal `IIdentityMappingOwner : IDisposable` with `RegisterMatch()`, `RegisterPlayer(ActorId, Guid)`, `RemovePlayer(ActorId)`, and `RemoveMatch()`.
 - Produces internal `IdentityMappingRegistry.TryAcquireOwner(MatchId, Guid, out IIdentityMappingOwner?)`.
 
@@ -95,11 +99,13 @@
 ### Task 3: Bind TrustedMatchRuntime to the identity owner
 
 **Files:**
+
 - Modify: `src/CostOfStaying.Host/TrustedMatchRuntime.cs`
 - Modify: `tests/CostOfStaying.Host.Tests/TrustedMatchRuntimeTests.cs`
 - Modify: `tests/CostOfStaying.Host.Tests/TrustedMatchRuntimeAtomicityTests.cs`
 
 **Interfaces:**
+
 - Runtime stores both `IMatchMembershipOwner` and `IIdentityMappingOwner`.
 - Constructor acquires both scoped capabilities and registers match identity through the identity owner.
 - AddPlayer, compensation, and cleanup use the identity owner for all writes.
@@ -128,6 +134,7 @@
 ### Task 4: Final branch verification and review
 
 **Files:**
+
 - No runtime file changes unless a prior task's test identifies a defect.
 - PR body and issue #66 comment may be updated with the final scoped status.
 
@@ -153,13 +160,12 @@
 
 - Task 2: Keep the capability interface and acquisition method internal to the Host assembly. Only `TrustedMatchRuntime` is the intended owner-acquisition authority; exposing a public acquisition method would allow arbitrary callers to reserve identifiers and deny legitimate runtime creation. Public mutators remain usable for unowned scopes for compatibility.
 
-
 ## Verified implementation outcome — 2026-12-21
 
 - The pre-implementation RED run failed at the expected alias mutation: external `RemovePlayer` returned `true` for a live Runtime-owned mapping.
 - The implemented owner capability is internal to the Host assembly and scoped to both Core MatchId and Domain match Guid.
-- The current branch head `eab723e4311dd63f9580a7e94eba3e4c839e9b51` is 16 commits ahead and 0 behind main `9a69141058ea0da7fa0e180df413fbdbc4ea9ec4`; the comparison contains eight intended files.
-- Latest exact-head CI passed: Domain 96/96, Server Runtime 65/65, Host 36/36, Core, CodeFactor, Gitleaks PR scan, zizmor, actionlint, Ruff, dependency review, maintenance report, and document governance.
-- CodeQL's default setup returned `neutral` on one exact-head run because the C# configuration was not found for PR alert comparison; the separate C#/Python/Actions analysis workflows completed successfully.
-- **Release gate remains open:** Codacy reported seven Minor CodeStyle findings and `action_required`. The connected GitHub integration exposes the aggregate count but not the individual rule/message/line details. No suppressions or thresholds were changed. PR #189 remains Draft and unmerged pending review/disposition of these findings.
+- The implementation head `eab723e4311dd63f9580a7e94eba3e4c839e9b51` was compared with main `9a69141058ea0da7fa0e180df413fbdbc4ea9ec4`; the comparison contained eight intended files. The current documentation-only head requires a fresh CI run.
+- Previous exact-head CI passed: Domain 96/96, Server Runtime 65/65, Host 36/36, Core, CodeFactor, Gitleaks PR scan, zizmor, actionlint, Ruff, dependency review, maintenance report, and document governance.
+- CodeQL's default setup returned `neutral` on one previous exact-head run because the C# configuration was not found for PR alert comparison; the separate C#/Python/Actions analysis workflows completed successfully.
+- **Release gate:** The previous Codacy run reported eight Minor CodeStyle findings in this plan: seven list-spacing findings and one multiple-blank-lines finding. This update corrects those Markdown issues; Codacy must pass on the new head before the PR leaves Draft.
 - The Host implementation and tests were self-reviewed; an independent human reviewer has not signed off. This does not close Issue #66 and does not provide general Domain rollback.
