@@ -82,7 +82,7 @@
 **قبول المرحلة:** قرار قانوني مكتوب، حالة visibility موثقة، لا بيانات اعتماد مكشوفة، main هو الفرع الدائم الوحيد، وكل عمل غير مدمج محفوظ.
 
 ### Phase 1 — إغلاق فجوات Host وDomain (P0/P1)
-- [ ] تحديث قائمة الفجوات من Issues #30/#33/#34/#66 والـADR الحالي.
+- [ ] متابعة Issue #66 (Host) وIssue #30 (adapter/provider) فقط؛ #33 و#34 أُغلقتا عبر PR #175 و#176. F-001-A محسوم، بينما F-001-B ما زال PENDING_OWNER_APPROVAL وF-001-C محجوب به.
 - [ ] الحفاظ على Domain/Core ownership وTrustedMatchRuntime mailbox.
 - [ ] إكمال typed gameplay handlers فقط بعد القرار المرتبط بـF-001-B.
 - [ ] إكمال session binding/credential verification/disconnect teardown وفق ADR-111.

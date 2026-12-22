@@ -47,6 +47,20 @@
 - لا توجد في root manifest Node ظاهرة ضمن الجرد الأولي؛ يجب أن يبقى فحص script الآلي هو مصدر إعادة التحقق بعد أي تغيير.
 - لا يثبت غياب lockfile من فحص ملفات منتقاة غيابه من كل شجرة؛ تقرير workflow الآلي يظل مطلوباً قبل SBOM كامل.
 
+### 2.3 أدوات CI المثبتة (ليست اعتماديات تطبيق)
+
+| الأداة | الإصدار المثبت في workflow | الموضع |
+|---|---:|---|
+| defusedxml | 0.7.1 | `.github/workflows/ci.yml` |
+| Ruff | 0.17.6 | `.github/workflows/python-quality.yml` |
+| Go | 1.26.0 | `.github/workflows/ci.yml` لتثبيت actionlint |
+| actionlint | 1.7.12 | يُثبت عبر `go install` في `ci.yml` |
+| uv | 0.13.10 | `ci.yml` مع checksum وrequire-checksums |
+| zizmor | 1.33.1 | `ci.yml` عبر `uvx` |
+| Gitleaks | 8.30.1 | `security-hardening.yml` مع SHA-256 مثبت |
+
+هذه أدوات تطوير/CI وليست dependencies داخل assemblies. تُحدّث عبر مراجعة مستقلة، مع إبقاء Action references مثبتة إلى full commit SHAs وفق اختبارات workflow hygiene.
+
 ## 3. أتمتة الجرد الموجودة بالفعل
 
 الملف `.github/workflows/dependency-inventory.yml` يشغّل `tools/dependency_inventory.sh` عند الطلب وكل يوم اثنين وفق cron `07 4 * * 1`، ويحمّل artifact لمدة 30 يوماً.
