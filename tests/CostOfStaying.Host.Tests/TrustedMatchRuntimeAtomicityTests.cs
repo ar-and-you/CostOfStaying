@@ -110,6 +110,68 @@ public sealed class TrustedMatchRuntimeAtomicityTests
     }
 
     [Test]
+    public async Task ExternalIdentityMappingAlias_CannotMutateLiveMatchScope()
+    {
+        TrustedMatchRuntime runtime = CreateRuntime(
+            out _,
+            out IdentityMappingRegistry mappings,
+            out _,
+            mailboxCapacity: 4);
+        Task consumer = runtime.RunAsync();
+        var actorId = new ActorId(1);
+        Guid playerId = Guid.NewGuid();
+
+        try
+        {
+            Assert.That(
+                runtime.TryAddPlayer(actorId, playerId, out Task<Result<Guid>>? add),
+                Is.EqualTo(MailboxPostResult.Accepted));
+            Assert.That((await add!.WaitAsync(TimeSpan.FromSeconds(5))).IsSuccess, Is.True);
+            Assert.That(runtime.TryStartMatch(out Task<Result>? start), Is.EqualTo(MailboxPostResult.Accepted));
+            Assert.That((await start!.WaitAsync(TimeSpan.FromSeconds(5))).IsSuccess, Is.True);
+
+            Assert.That(
+                mappings.RemovePlayer(runtime.CoreMatchId, actorId),
+                Is.False,
+                "An external registry alias must not remove a player mapping owned by a live runtime.");
+            Assert.That(
+                mappings.RemoveMatch(runtime.CoreMatchId),
+                Is.False,
+                "An external registry alias must not remove the match mapping owned by a live runtime.");
+            Assert.Throws<InvalidOperationException>(
+                () => mappings.RegisterPlayer(runtime.CoreMatchId, new ActorId(99), Guid.NewGuid()));
+
+            MatchId unrelatedMatchId = new MatchId(99);
+            Guid unrelatedDomainMatchId = Guid.NewGuid();
+            mappings.RegisterMatch(unrelatedMatchId, unrelatedDomainMatchId);
+            mappings.RegisterPlayer(unrelatedMatchId, new ActorId(99), Guid.NewGuid());
+            Assert.That(mappings.TryResolveDomainMatch(unrelatedMatchId, out Guid resolvedUnrelated), Is.True);
+            Assert.That(resolvedUnrelated, Is.EqualTo(unrelatedDomainMatchId));
+
+            Assert.That(
+                runtime.TryExecuteForActor<Guid>(
+                    actorId,
+                    (_, player) => Result<Guid>.Success(player.Id),
+                    out Task<Result<Guid>>? operation),
+                Is.EqualTo(MailboxPostResult.Accepted));
+            Assert.That((await operation!.WaitAsync(TimeSpan.FromSeconds(5))).Value, Is.EqualTo(playerId));
+
+            Assert.That(mappings.TryResolveDomainPlayer(runtime.CoreMatchId, actorId, out Guid resolvedPlayer), Is.True);
+            Assert.That(resolvedPlayer, Is.EqualTo(playerId));
+        }
+        finally
+        {
+            await runtime.StopAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            await consumer.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+
+        Assert.That(mappings.TryResolveDomainMatch(runtime.CoreMatchId, out _), Is.False);
+        Assert.That(mappings.TryResolveDomainPlayer(runtime.CoreMatchId, actorId, out _), Is.False);
+        Assert.That(mappings.TryResolveDomainMatch(new MatchId(99), out _), Is.True);
+        mappings.RegisterMatch(runtime.CoreMatchId, Guid.NewGuid());
+    }
+
+    [Test]
     public async Task TickExecutesBetweenActorOperationsInPostedOrder()
     {
         TrustedMatchRuntime runtime = CreateRuntime(out ManualClock clock, out _, out _, mailboxCapacity: 8);
