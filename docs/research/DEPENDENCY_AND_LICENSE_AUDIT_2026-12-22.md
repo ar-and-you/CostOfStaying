@@ -99,9 +99,9 @@
 - النتيجة: **LEGAL HOLD — لا نضيف FishNet الآن**. ليس لأن اللعبة بالضرورة محظورة، بل لأن التفسير التجاري وحقوق التوزيع يجب أن يكونا واضحين.
 
 مصادر:
-- https://github.com/FirstGearGames/FishNet/blob/main/LICENSE.md
-- https://github.com/FirstGearGames/FishNet/blob/main/LICENSE.Pro.md
-- https://github.com/FirstGearGames/FishNet
+- <https://github.com/FirstGearGames/FishNet/blob/main/LICENSE.md>
+- <https://github.com/FirstGearGames/FishNet/blob/main/LICENSE.Pro.md>
+- <https://github.com/FirstGearGames/FishNet>
 
 ### 4.3 Mirror
 
@@ -111,9 +111,9 @@
 - النتيجة: **TECHNICAL CANDIDATE — لا اعتماد قبل spike ومراجعة THIRD-PARTY notices للإصدار المحدد**.
 
 مصادر:
-- https://github.com/MirrorNetworking/Mirror/blob/master/LICENSE
-- https://github.com/MirrorNetworking/Mirror
-- https://mirror-networking.gitbook.io/docs/
+- <https://github.com/MirrorNetworking/Mirror/blob/master/LICENSE>
+- <https://github.com/MirrorNetworking/Mirror>
+- <https://mirror-networking.gitbook.io/docs/>
 
 ### 4.4 Unity Netcode for GameObjects
 
@@ -124,9 +124,9 @@
 - Therefore لا نخلط NGO 2.x و3.x ولا نثبت version قبل تثبيت Editor.
 
 مصادر:
-- https://docs.unity.com/en-us/engine/6000.7/manual/packages-list/packages-all/pack-safe/com-unity-netcode-gameobjects
-- https://discussions.unity.com/t/netcode-for-gameobjects-3-0-0-is-now-available/1736792
-- https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity67
+- <https://docs.unity.com/en-us/engine/6000.7/manual/packages-list/packages-all/pack-safe/com-unity-netcode-gameobjects>
+- <https://discussions.unity.com/t/netcode-for-gameobjects-3-0-0-is-now-available/1736792>
+- <https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity67>
 
 ### 4.5 Unity Editor
 
@@ -137,9 +137,9 @@
 - Unity Personal مجانية ضمن أهلية أقل من 200,000 دولار إيرادات وتمويل خلال آخر 12 شهراً؛ يجب التحقق من أهلية المالك وقت التسجيل.
 
 مصادر:
-- https://unity.com/releases/unity-6/support
-- https://unity.com/blog/unity-6.7-lts-is-now-available
-- https://unity.com/products/unity-personal
+- <https://unity.com/releases/unity-6/support>
+- <https://unity.com/blog/unity-6.7-lts-is-now-available>
+- <https://unity.com/products/unity-personal>
 
 ## 5. Backend
 
@@ -151,15 +151,15 @@ Nakama مشروع Apache-2.0، ويقدم embedded runtime لشفرة server-sid
 - إذا عاد الخيار لاحقاً، اختبره كخدمات هوية/مطابقة/Presence مع بقاء Domain authority داخل Host مستقل، واحتسب تكلفة الخادم وPostgreSQL والنسخ الاحتياطي والمراقبة.
 
 مصادر:
-- https://heroiclabs.com/docs/nakama/server-framework/introduction/
-- https://github.com/heroiclabs/nakama/blob/master/LICENSE
-- https://github.com/heroiclabs/nakama
+- <https://heroiclabs.com/docs/nakama/server-framework/introduction/>
+- <https://github.com/heroiclabs/nakama/blob/master/LICENSE>
+- <https://github.com/heroiclabs/nakama>
 
 ## 6. تكلفة GitHub Actions عند تحويل المستودع إلى Private
 
 GitHub توضح أن standard runners مجانية للمستودعات العامة، بينما المستودعات الخاصة تعتمد على الحصة الشهرية المضمنة بحسب الخطة والتخزين، وقد تُحتسب الزيادة. لا نضع أرقاماً ثابتة في هذا السجل لأن الحدود مرتبطة بالخطة والسياسات وتتغير.
 
-المصدر الرسمي: https://docs.github.com/en/actions/concepts/billing-and-usage
+المصدر الرسمي: <https://docs.github.com/en/actions/concepts/billing-and-usage>
 
 قبل تحويل المستودع إلى Private:
 - راجع خطة الحساب وحدود Actions المتاحة.
@@ -182,11 +182,11 @@ GitHub توضح أن standard runners مجانية للمستودعات العا
 ## 8. مراجعة مجتمعات المتخصصين
 
 مصادر المجتمع مفيدة لاكتشاف المشاكل والأنماط، وليست بديلاً عن الكود والرخصة والتجارب:
-- Unity Discussions — إعلانات NGO وتوافق الإصدارات: https://discussions.unity.com/c/multiplayer-networking/80
-- FishNet Docs/Community: https://fish-networking.gitbook.io/docs/
-- Mirror GitHub Issues/Discussions: https://github.com/MirrorNetworking/Mirror
-- Reddit Unity3D — آراء وتجارب مطورين؛ تعامل معها كخبرة فردية غير مضمونة: https://www.reddit.com/r/Unity3D/
-- Nakama Community/Docs: https://heroiclabs.com/docs/
+- Unity Discussions — إعلانات NGO وتوافق الإصدارات: <https://discussions.unity.com/c/multiplayer-networking/80>
+- FishNet Docs/Community: <https://fish-networking.gitbook.io/docs/>
+- Mirror GitHub Issues/Discussions: <https://github.com/MirrorNetworking/Mirror>
+- Reddit Unity3D — آراء وتجارب مطورين؛ تعامل معها كخبرة فردية غير مضمونة: <https://www.reddit.com/r/Unity3D/>
+- Nakama Community/Docs: <https://heroiclabs.com/docs/>
 
 في مراجعة مجتمع حديثة حول لعبة تعاونية صغيرة، ظهرت آراء تفضل FishNet، وأخرى ترى أن NGO+Relay أسرع للنموذج الأولي؛ هذه الآراء لا تقيس مشروع CostOfStaying ولا تحسم الاختيار. يلزم benchmark موحد.
 
@@ -199,12 +199,12 @@ GitHub توضح أن standard runners مجانية للمستودعات العا
 ## 10. مراجع المصدر
 
 - ملفات المشروع: `Directory.Packages.props`, `global.json`, `pyproject.toml`, `src/**/**/*.csproj`, `tests/**/**/*.csproj`, `.github/workflows/dependency-inventory.yml`, `tools/dependency_inventory.sh`, `LICENSE`.
-- Mirror MIT: https://github.com/MirrorNetworking/Mirror/blob/master/LICENSE
-- FishNet license: https://github.com/FirstGearGames/FishNet/blob/main/LICENSE.md
-- Unity NGO compatibility: https://docs.unity.com/en-us/engine/6000.7/manual/packages-list/packages-all/pack-safe/com-unity-netcode-gameobjects
-- Unity LTS support: https://unity.com/releases/unity-6/support
-- GitHub Actions billing: https://docs.github.com/en/actions/concepts/billing-and-usage
-- Nakama runtime: https://heroiclabs.com/docs/nakama/server-framework/introduction/
+- Mirror MIT: <https://github.com/MirrorNetworking/Mirror/blob/master/LICENSE>
+- FishNet license: <https://github.com/FirstGearGames/FishNet/blob/main/LICENSE.md>
+- Unity NGO compatibility: <https://docs.unity.com/en-us/engine/6000.7/manual/packages-list/packages-all/pack-safe/com-unity-netcode-gameobjects>
+- Unity LTS support: <https://unity.com/releases/unity-6/support>
+- GitHub Actions billing: <https://docs.github.com/en/actions/concepts/billing-and-usage>
+- Nakama runtime: <https://heroiclabs.com/docs/nakama/server-framework/introduction/>
 
 ## 11. سجل التغييرات
 
