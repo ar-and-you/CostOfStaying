@@ -63,7 +63,7 @@
 
 ### 4.1 Mirror
 
-- المستودع: https://github.com/MirrorNetworking/Mirror
+- المستودع: <https://github.com/MirrorNetworking/Mirror>
 - الرخصة المنشورة في المستودع: MIT؛ يجب فحص ملف LICENSE عند تثبيت إصدار بعينه.
 - القيمة: إطار Unity Multiplayer أعلى مستوى من مكتبة UDP خام؛ يقلل كتابة RPC/sync/transport glue.
 - المخاطر: يجب إثبات dedicated server، authority boundaries، reconnect، IL2CPP/Android، وسلوك التحديث.
@@ -71,27 +71,27 @@
 
 ### 4.2 FishNet — النواة المجانية
 
-- المستودع: https://github.com/FirstGearGames/FishNet
-- صفحة المشروع: https://fish-networking.gitbook.io/docs/
+- المستودع: <https://github.com/FirstGearGames/FishNet>
+- صفحة المشروع: <https://fish-networking.gitbook.io/docs/>
 - القيمة: إطار شبكي غني، مع dedicated/listen server وTransport abstraction.
 - **نتيجة مراجعة الترخيص بتاريخ 2026-12-22:** ملف `LICENSE.md` الفعلي يتضمن قيداً في البند 2.b على استخدام البرنامج في منتجات من نفس النوع (ويذكر حلول الشبكات مثالاً)، رغم أن GitHub repository metadata يعرض Apache-2.0. البند 2.d يستثني الألعاب المطورة باستخدام FishNet؛ لكن لا نعتمد تفسيراً قانونياً من قراءة آلية وحدها.
 - المخاطر: تعارض تصنيف GitHub مع نص `LICENSE.md`، وقيد المنتجات المنافسة، وشروط FishNet-Pro المنفصلة.
 - الحالة: **LEGAL HOLD — لا نضيفه قبل رأي قانوني مكتوب**.
-- المصدر: https://github.com/FirstGearGames/FishNet/blob/main/LICENSE.md
+- المصدر: <https://github.com/FirstGearGames/FishNet/blob/main/LICENSE.md>
 
 ### 4.3 Unity Netcode for GameObjects (NGO)
 
-- التوثيق: https://docs.unity.com/multiplayer/netcode
-- المستودع: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects
+- التوثيق: <https://docs.unity.com/multiplayer/netcode>
+- المستودع: <https://github.com/Unity-Technologies/com.unity.netcode.gameobjects>
 - القيمة: تكامل رسمي ضمن منظومة Unity.
 - تحديث 2026-12-22: NGO 3.0.0 يتطلب Unity 6.7 أو أحدث ويضيف Netcode for Entities كتَبعية إلزامية؛ Unity 6.7 package index يسجل 3.3.1 كإصدار Released. إصدارات Unity 6.6 وما دونها تبقى على خط NGO 2.x.
 - المخاطر: تغيير major version والتبعيات الإضافية وAOT/IL2CPP؛ لا نثبت الإصدار قبل اختيار Editor.
 - الحالة: **CANDIDATE — 2.x/3.x compatibility spike بعد تثبيت Editor**.
-- المصادر: https://discussions.unity.com/t/netcode-for-gameobjects-3-0-0-is-now-available/1736792 ؛ https://docs.unity.com/en-us/engine/6000.7/manual/packages-list/packages-all/pack-safe/com-unity-netcode-gameobjects
+- المصادر: <https://discussions.unity.com/t/netcode-for-gameobjects-3-0-0-is-now-available/1736792> ؛ <https://docs.unity.com/en-us/engine/6000.7/manual/packages-list/packages-all/pack-safe/com-unity-netcode-gameobjects>
 
 ### 4.4 LiteNetLib
 
-- المستودع: https://github.com/RevenantX/LiteNetLib
+- المستودع: <https://github.com/RevenantX/LiteNetLib>
 - القيمة: نقل UDP منخفض المستوى ورخصة MIT؛ مناسب إذا أردنا Transport adapter مخصصاً.
 - المخاطر: ليس إطار لعبة جاهزاً؛ سيبقى علينا تنفيذ البروتوكول والجلسات والمصادقة والمزامنة وسياسات الإعادة.
 - الحالة: **SECONDARY CANDIDATE — أقل توافقاً مع هدف تقليل البرمجة من إطار أعلى مستوى**.
@@ -111,8 +111,8 @@
 
 ## 5. مرشح Backend: Nakama
 
-- الموقع: https://heroiclabs.com/nakama/
-- المستودع: https://github.com/heroiclabs/nakama
+- الموقع: <https://heroiclabs.com/nakama/>
+- المستودع: <https://github.com/heroiclabs/nakama>
 - القيمة: حسابات، جلسات، matchmaking، presence، storage، وأدوات multiplayer backend.
 - نقطة التوافق: خادم Nakama المخصص لا يشغّل مكتبة C#/.NET Domain الحالية مباشرة بوصفها plugin .NET؛ بيئات runtime المعتادة له Go/TypeScript/JavaScript/Lua حسب الإصدار.
 - التوصية: لا ننقل Domain إليه. يمكن تقييمه لخدمات الحسابات والمطابقة فقط إذا كان هناك سبب مثبت، مع إبقاء سلطة المباراة في runtime يملك Domain.
@@ -131,22 +131,22 @@
 - Unity UI Toolkit أو uGUI: اختيار أحدهما وفق طبيعة واجهة اللعبة؛ لا نستخدم الاثنين بلا سبب.
 
 مصادر:
-- Unity: https://unity.com/
-- URP: https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal/
-- TextMeshPro: https://docs.unity3d.com/Packages/com.unity.textmeshpro/
-- Input System: https://docs.unity3d.com/Packages/com.unity.inputsystem/
-- Cinemachine: https://docs.unity3d.com/Packages/com.unity.cinemachine/
+- Unity: <https://unity.com/>
+- URP: <https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal/>
+- TextMeshPro: <https://docs.unity3d.com/Packages/com.unity.textmeshpro/>
+- Input System: <https://docs.unity3d.com/Packages/com.unity.inputsystem/>
+- Cinemachine: <https://docs.unity3d.com/Packages/com.unity.cinemachine/>
 
 **بوابة اعتماد Unity:** تحديد إصدار Editor مستقر، تثبيت manifest بإصدارات محددة، إنشاء مشروع حقيقي، استيراد Domain/Core، بناء Android، تشغيل اختبارات، وتسجيل SHA ونتيجة الجهاز. لا يثبت الهاتف وحده القدرة على تشغيل Unity Editor أو بناء APK.
 
 ## 7. الأصول الفنية والصوتية
 
 مرشحو البحث فقط؛ كل حزمة تُراجع منفردة:
-- Poly Haven: https://polyhaven.com/ — أصول CC0 وفق شروط الموقع؛ تحقق من صفحة الأصل.
-- Kenney: https://kenney.nl/assets — غالباً أصول permissive؛ راجع ترخيص الحزمة المحددة.
-- Quaternius: https://quaternius.com/ — تحقق من نوع الرخصة لكل حزمة (قد تختلف).
-- Sonniss GDC Audio: https://sonniss.com/gameaudiogdc — اقرأ شروط الحزمة/السنة المعنية.
-- Noto Fonts: https://fonts.google.com/noto — تحقق من SIL OFL للخط المحدد.
+- Poly Haven: <https://polyhaven.com/> — أصول CC0 وفق شروط الموقع؛ تحقق من صفحة الأصل.
+- Kenney: <https://kenney.nl/assets> — غالباً أصول permissive؛ راجع ترخيص الحزمة المحددة.
+- Quaternius: <https://quaternius.com/> — تحقق من نوع الرخصة لكل حزمة (قد تختلف).
+- Sonniss GDC Audio: <https://sonniss.com/gameaudiogdc> — اقرأ شروط الحزمة/السنة المعنية.
+- Noto Fonts: <https://fonts.google.com/noto> — تحقق من SIL OFL للخط المحدد.
 
 يُنشأ سجل أصول يتضمن: الاسم، URL الأصلي، المؤلف، تاريخ التنزيل، الإصدار/الحزمة، الترخيص، نص النسبة المطلوبة، السماح التجاري، السماح بالتعديل، الملفات المستخدمة، وSHA-256 إن أمكن. لا تُدمج أصول مجهولة الترخيص.
 
