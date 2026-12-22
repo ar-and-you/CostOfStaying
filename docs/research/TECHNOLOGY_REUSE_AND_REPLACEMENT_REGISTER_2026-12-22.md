@@ -74,16 +74,20 @@
 - المستودع: https://github.com/FirstGearGames/FishNet
 - صفحة المشروع: https://fish-networking.gitbook.io/docs/
 - القيمة: إطار شبكي غني، مع dedicated/listen server وTransport abstraction.
-- المخاطر: مراجعة رخصة الإصدار الفعلي وحدود النواة المجانية مقابل Pro؛ لا نفترض توفر ميزات Pro مجاناً.
-- الحالة: **CANDIDATE — مقارنة مباشرة مع Mirror**.
+- **نتيجة مراجعة الترخيص بتاريخ 2026-12-22:** ملف `LICENSE.md` الفعلي يتضمن قيداً في البند 2.b على استخدام البرنامج في منتجات من نفس النوع (ويذكر حلول الشبكات مثالاً)، رغم أن GitHub repository metadata يعرض Apache-2.0. البند 2.d يستثني الألعاب المطورة باستخدام FishNet؛ لكن لا نعتمد تفسيراً قانونياً من قراءة آلية وحدها.
+- المخاطر: تعارض تصنيف GitHub مع نص `LICENSE.md`، وقيد المنتجات المنافسة، وشروط FishNet-Pro المنفصلة.
+- الحالة: **LEGAL HOLD — لا نضيفه قبل رأي قانوني مكتوب**.
+- المصدر: https://github.com/FirstGearGames/FishNet/blob/main/LICENSE.md
 
 ### 4.3 Unity Netcode for GameObjects (NGO)
 
 - التوثيق: https://docs.unity.com/multiplayer/netcode
 - المستودع: https://github.com/Unity-Technologies/com.unity.netcode.gameobjects
 - القيمة: تكامل رسمي ضمن منظومة Unity.
-- المخاطر: متطلبات الإصدارات والتبعيات تغيرت بين خطوط 2.x و3.x؛ يجب تثبيت Editor/package matrix والتحقق من تبعيات NGO 3.x وIL2CPP/AOT قبل الاختيار.
-- الحالة: **CANDIDATE — لا يعتمد على كونه رسمياً فقط**.
+- تحديث 2026-12-22: NGO 3.0.0 يتطلب Unity 6.7 أو أحدث ويضيف Netcode for Entities كتَبعية إلزامية؛ Unity 6.7 package index يسجل 3.3.1 كإصدار Released. إصدارات Unity 6.6 وما دونها تبقى على خط NGO 2.x.
+- المخاطر: تغيير major version والتبعيات الإضافية وAOT/IL2CPP؛ لا نثبت الإصدار قبل اختيار Editor.
+- الحالة: **CANDIDATE — 2.x/3.x compatibility spike بعد تثبيت Editor**.
+- المصادر: https://discussions.unity.com/t/netcode-for-gameobjects-3-0-0-is-now-available/1736792 ؛ https://docs.unity.com/en-us/engine/6000.7/manual/packages-list/packages-all/pack-safe/com-unity-netcode-gameobjects
 
 ### 4.4 LiteNetLib
 
@@ -117,7 +121,7 @@
 
 ## 6. Unity وحزم الواجهة
 
-مرشح المحرك الأول هو Unity لأن الكود الحالي C# ويستهدف Domain/Core `netstandard2.1` ولأن هناك Unity prototype أولياً. هذا توافق مبدئي وليس إثبات تشغيل.
+مرشح المحرك الأول هو Unity لأن الكود الحالي C# ويستهدف Domain/Core `netstandard2.1` ولأن هناك Unity prototype أولياً. هذا توافق مبدئي وليس إثبات تشغيل. بتاريخ 2026-12-22، Unity 6.7 LTS هو أحدث خط LTS معلن، بينما Unity 6.3 LTS مدعوم حتى ديسمبر 2027؛ اختيار 6.7 مبدئي مشروط بتوافق الحزم وبيئة البناء. لا يوجد حتى الآن مشروع Unity كامل أو جهاز Editor متاح للمستخدم.
 
 الحزم/الأدوات المرشحة عند الحاجة:
 - Unity Universal Render Pipeline (URP): عرض 3D مناسب لاستهداف أجهزة متنوعة؛ قياس GPU/CPU والذاكرة على هاتف Android فعلي.
