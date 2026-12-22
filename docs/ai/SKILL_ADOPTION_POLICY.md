@@ -1,6 +1,6 @@
 # Skill Adoption Policy
 
-**Status:** ACTIVE repository governance guidance. It does not approve installation, execution, external data sharing, gameplay changes, or remote writes.
+**Status:** PROPOSED repository governance guidance, pending owner approval and merge. Its criteria are review guidance; they do not independently authorize installation, execution, external data sharing, gameplay changes, or remote writes.
 
 ## Acceptance criteria for every new or external skill
 
