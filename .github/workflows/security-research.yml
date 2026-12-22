@@ -49,7 +49,7 @@ jobs:
 
   dependency-review:
     name: Dependency Review
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && (!github.event.repository.private || vars.ENABLE_PRIVATE_DEPENDENCY_REVIEW == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -60,3 +60,14 @@ jobs:
         with:
           fail-on-severity: high
           comment-summary-in-pr: never
+
+  dependency-review-availability:
+    name: Dependency Review Availability
+    if: github.event_name == 'pull_request' && github.event.repository.private && vars.ENABLE_PRIVATE_DEPENDENCY_REVIEW != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain private repository requirement
+        run: |
+          echo "::notice title=Dependency Review skipped::This repository is private. GitHub Dependency Review requires GitHub Code Security / GitHub Advanced Security for private repositories."
+          echo "Dependency Review was skipped to avoid a guaranteed 403 on plans without the required security entitlement."
+          echo "To enable it, an administrator must confirm the required GitHub security entitlement and set repository Actions variable ENABLE_PRIVATE_DEPENDENCY_REVIEW=true."
