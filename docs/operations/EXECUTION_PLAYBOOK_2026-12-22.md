@@ -228,7 +228,7 @@ flowchart TD
 - آخر قراءة: 48 ضمن BestPractice.
 - آخر قراءة: 40 ضمن CodeStyle.
 - القراءة السابقة (85 = 47 + 38) تاريخية ولا تمثل الحالة الحالية.
-- الرابط التفصيلي: https://app.codacy.com/gh/ar-and-you/CostOfStaying/pull-requests/192/issues
+- الرابط التفصيلي: <https://app.codacy.com/gh/ar-and-you/CostOfStaying/pull-requests/192/issues>
 - سجل المتابعة: [Issue #194](https://github.com/ar-and-you/CostOfStaying/issues/194).
 
 ملخص GitHub لا يتضمن annotations الفردية (الملف/السطر/قاعدة الفحص)، لذلك لا يمكن عزو التغير من 85 إلى 88 إلى تعديل محدد. لذلك لا يجوز تخمين القاعدة أو إجراء إصلاحات جماعية غير موجهة. يلزم استخراج القائمة التفصيلية من Codacy، ثم تصنيف كل finding إلى: صحيح وقابل للإصلاح، false positive موثق، أو قاعدة تنسيق تحتاج ضبطاً عاماً مع مراجعة أثرها على بقية المستودع. لا تستخدم suppression لإخفاء المشكلة، ولا تغير محتوى قانوني/تقني صحيح لمجرد إسكات الفحص.
