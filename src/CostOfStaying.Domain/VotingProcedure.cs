@@ -27,6 +27,7 @@ namespace CostOfStaying.Domain
 
         internal void Open(double now)
         {
+            _match.MarkChanged();
             _match.VoteHasBeenOpened = true;
             _match.State = MatchState.VoteOpen;
             _match.VoteOpenedAtSeconds = now;
@@ -61,6 +62,7 @@ namespace CostOfStaying.Domain
                 return false;
             }
 
+            _match.MarkChanged();
             _votes[playerId] = choice;
             _match.Emit(DomainEventKind.VoteCast, playerId, null, choice.ToString());
             if (Votes.Count > 0 && Votes.Values.All(v => v == VoteChoice.Yes))
@@ -70,6 +72,7 @@ namespace CostOfStaying.Domain
 
         internal void Close(double now)
         {
+            _match.MarkChanged();
             // The electorate is the snapshot captured by OpenVote.
             // Abstain and timeout prevent unanimity; Domain has no disconnect event integration.
             bool unanimous = Votes.Count > 0 && Votes.Values.All(v => v == VoteChoice.Yes);
