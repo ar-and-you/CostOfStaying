@@ -26,6 +26,7 @@ namespace CostOfStaying.Domain
 
         internal void ApplyCollapse(Player player, double now)
         {
+            _match.MarkChanged();
             player.BaseDecayPerSecond += _match.ConfigSnapshot.CollapseDecayIncreasePerSecond;
 
             if (player.HasDebuffCapacity(_match.ConfigSnapshot))
@@ -48,19 +49,37 @@ namespace CostOfStaying.Domain
         internal void RescheduleCollapses(double now)
         {
             double newInterval = CurrentCollapseIntervalSeconds();
+            bool markerAdvanced = false;
+
             foreach (Player player in _match.Players.Values.Where(p => p.State == PlayerState.Alive))
             {
                 double oldInterval = player.LastCollapseIntervalSeconds;
+                double nextCollapseAtSeconds;
+
                 if (oldInterval <= 0)
                 {
-                    player.NextCollapseAtSeconds = now + newInterval;
-                    player.LastCollapseIntervalSeconds = newInterval;
+                    nextCollapseAtSeconds = now + newInterval;
+                }
+                else
+                {
+                    double remaining = player.NextCollapseAtSeconds - now;
+                    double ratio = Math.Max(0.0, Math.Min(1.0, remaining / oldInterval));
+                    nextCollapseAtSeconds = now + ratio * newInterval;
+                }
+
+                if (player.NextCollapseAtSeconds == nextCollapseAtSeconds &&
+                    player.LastCollapseIntervalSeconds == newInterval)
+                {
                     continue;
                 }
 
-                double remaining = player.NextCollapseAtSeconds - now;
-                double ratio = Math.Max(0.0, Math.Min(1.0, remaining / oldInterval));
-                player.NextCollapseAtSeconds = now + ratio * newInterval;
+                if (!markerAdvanced)
+                {
+                    _match.MarkChanged();
+                    markerAdvanced = true;
+                }
+
+                player.NextCollapseAtSeconds = nextCollapseAtSeconds;
                 player.LastCollapseIntervalSeconds = newInterval;
             }
         }

@@ -24,6 +24,7 @@ namespace CostOfStaying.Domain
 
         private readonly Dictionary<Guid, Player> _players = new Dictionary<Guid, Player>();
         private readonly List<DomainEvent> _events = new List<DomainEvent>();
+        private long _aggregateChangeVersion;
         private readonly ReadOnlyDictionary<Guid, Player> _playersView;
         private readonly ReadOnlyCollection<DomainEvent> _eventsView;
 
@@ -32,6 +33,33 @@ namespace CostOfStaying.Domain
 
         /// <summary>Ordered domain events emitted since match creation. Callers cannot append or reorder the log.</summary>
         public IReadOnlyList<DomainEvent> Events => _eventsView;
+
+        /// <summary>Monotonic marker for observable aggregate changes, including event-log appends.</summary>
+        public long AggregateChangeVersion => _aggregateChangeVersion;
+
+        /// <summary>Advances the aggregate change marker before an authoritative mutation is applied.</summary>
+        internal void MarkChanged()
+        {
+            checked { _aggregateChangeVersion++; }
+        }
+
+        private void SetSimulationCursor(double cursorSeconds)
+        {
+            if (_simulationCursorSeconds.HasValue && _simulationCursorSeconds.Value.Equals(cursorSeconds))
+                return;
+
+            MarkChanged();
+            _simulationCursorSeconds = cursorSeconds;
+        }
+
+        private void SetSimulationCatchUpPending(bool pending)
+        {
+            if (_simulationCatchUpPending == pending)
+                return;
+
+            MarkChanged();
+            _simulationCatchUpPending = pending;
+        }
 
         /// <summary>Idempotency store for transfer request ids (SUFFERING_TRANSFER_SYSTEM).</summary>
         private readonly TransferPolicy _transferPolicy;
@@ -105,6 +133,7 @@ namespace CostOfStaying.Domain
                 throw new InvalidOperationException($"Match is full ({_config.PlayerCount}).");
 
             var player = new Player(playerId, _config);
+            MarkChanged();
             _players[playerId] = player;
 
             if (State == MatchState.Created)
@@ -120,6 +149,9 @@ namespace CostOfStaying.Domain
         /// </summary>
         internal bool RemovePlayerFromRoster(Guid playerId)
         {
+            if (!_players.ContainsKey(playerId))
+                return false;
+            MarkChanged();
             return _players.Remove(playerId);
         }
 
@@ -130,10 +162,11 @@ namespace CostOfStaying.Domain
             if (Players.Count == 0)
                 throw new InvalidOperationException("Cannot start with no players.");
 
+            MarkChanged();
             State = MatchState.Running;
             double startTime = Clock.NowSeconds;
             StartedAtSeconds = startTime;
-            _simulationCursorSeconds = startTime;
+            SetSimulationCursor(startTime);
             foreach (Player player in Players.Values)
                 player.State = PlayerState.Alive;
 
@@ -179,7 +212,7 @@ namespace CostOfStaying.Domain
             // boundary. Ignore a regressing sample rather than rewinding gameplay.
             if (endTime < cursor - epsilon)
             {
-                _simulationCatchUpPending = true;
+                SetSimulationCatchUpPending(true);
                 return;
             }
 
@@ -198,7 +231,7 @@ namespace CostOfStaying.Domain
                     iterations++;
 
                     ProcessSimulationEventsAt(cursor, allowCollapse: cursor >= endTime - epsilon);
-                    _simulationCursorSeconds = cursor;
+                    SetSimulationCursor(cursor);
 
                     if (State == MatchState.Completed || State == MatchState.Ending)
                         break;
@@ -244,11 +277,13 @@ namespace CostOfStaying.Domain
                     if (segment > 0)
                     {
                         foreach (Player player in Players.Values.Where(p => p.State == PlayerState.Alive))
-                            VitalityAdvancer.Advance(player, segment);
+                        {
+                            VitalityAdvancer.Advance(this, player, segment);
+                        }
                     }
 
                     cursor = next;
-                    _simulationCursorSeconds = cursor;
+                    SetSimulationCursor(cursor);
                     _eventTimeOverride = cursor;
                 }
 
@@ -261,12 +296,12 @@ namespace CostOfStaying.Domain
                 {
                     _eventTimeOverride = endTime;
                     ProcessSimulationEventsAt(endTime, allowCollapse: true);
-                    _simulationCursorSeconds = endTime;
+                    SetSimulationCursor(endTime);
                 }
 
-                _simulationCatchUpPending =
+                SetSimulationCatchUpPending(
                     State != MatchState.Completed && State != MatchState.Ending &&
-                    cursor < endTime - epsilon;
+                    cursor < endTime - epsilon);
             }
             finally
             {
@@ -334,6 +369,7 @@ namespace CostOfStaying.Domain
 
         private void TransitionToSpirit(Player player, double now)
         {
+            MarkChanged();
             player.State = PlayerState.Spirit;
             // Spirit starts with zero vitality, no further decay
             player.Vitality = 0;
@@ -432,6 +468,7 @@ namespace CostOfStaying.Domain
             if (player.HasCollectedEcho(echoId))
                 return false;
 
+            MarkChanged();
             player.RememberCollectedEcho(echoId);
             player.EchoFragments += 1;
             player.WitnessScore += 1; // 1:1 for MVP; balance may change after playtest
@@ -452,6 +489,7 @@ namespace CostOfStaying.Domain
             if (now - spirit.LastHintAtSeconds < _config.HintCooldownSeconds - 1e-9)
                 return false;
 
+            MarkChanged();
             spirit.LastHintAtSeconds = now;
             Emit(DomainEventKind.HintSent, spiritId, null, hintText);
             return true;
@@ -483,6 +521,7 @@ namespace CostOfStaying.Domain
 
         internal void Emit(DomainEventKind kind, Guid? playerId, Guid? targetId, string? detail)
         {
+            MarkChanged();
             _events.Add(new DomainEvent(kind, _eventTimeOverride ?? Clock.NowSeconds, playerId, targetId, detail));
         }
     }

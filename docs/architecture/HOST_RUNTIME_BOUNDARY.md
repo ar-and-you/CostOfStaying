@@ -1,6 +1,6 @@
 # عقد حدّ تشغيل الخادم — خط أساس التنفيذ وتصميم التكامل
 
-> **حالة التنفيذ على main عند SHA `74039fd6a7d071cc42255ad90bd2c5fa806c5133` (2026-12-21):** يملك `TrustedMatchRuntime` الأولي `Domain.Match` داخلياً ويمرر إضافة اللاعب وبدء المباراة وTick وعمليات Actor عبر `MatchMailbox` محدود السعة بمستهلك واحد. يعيد مسار Actor التحقق من عضوية Core وربط الهوية ووجود لاعب Domain داخل الدور المتسلسل. يحجز Runtime موارد المباراة والطابور عند توفر الميزانية. اكتمل harness النقل الحتمي المتصل بـHost في PR #175، واكتمل benchmark محدود مع artifact وسجل قرار في PR #176؛ لا يختار أي منهما مزود نقل إنتاجياً.
+> **حالة التنفيذ على main قبل PR #197 عند SHA `62ddf142ba6369ae35d4e44138979ffd6ff6f9de` (2026-12-26):** يملك `TrustedMatchRuntime` الأولي `Domain.Match` داخلياً ويمرر إضافة اللاعب وبدء المباراة وTick وعمليات Actor عبر `MatchMailbox` محدود السعة بمستهلك واحد. يعيد مسار Actor التحقق من عضوية Core وربط الهوية ووجود لاعب Domain داخل الدور المتسلسل. يحجز Runtime موارد المباراة والطابور عند توفر الميزانية. اكتمل harness النقل الحتمي المتصل بـHost في PR #175، واكتمل benchmark محدود مع artifact وسجل قرار في PR #176؛ لا يختار أي منهما مزود نقل إنتاجياً.
 >
 > هذا لا يساوي Host إنتاجياً أو اكتمال #66: `TryExecuteForActor<T>` ما زال يقبل delegate عاماً بدلاً من كتالوج handlers typed؛ وفشل غير متوقع يؤدي إلى fail-stop وتنظيف الموارد، لا rollback أو atomic mutation. لا يوجد بعد transport/session authentication integration أو reconnect أو persistence/recovery أو snapshot/revision contract مكتمل.
 
@@ -24,7 +24,7 @@
 
 ## 1. خط الأساس المثبت على main
 
-المرجع الحي الذي راجعته هذه الوثيقة: `main@74039fd6a7d071cc42255ad90bd2c5fa806c5133` (2026-12-21).
+خط الأساس الذي روجعت عليه هذه الوثيقة قبل PR #197: `main@62ddf142ba6369ae35d4e44138979ffd6ff6f9de` (2026-12-26).
 
 | المشروع/المكوّن | ما هو موجود فعلاً | ما لا يثبته |
 |---|---|---|
@@ -254,7 +254,7 @@ flowchart LR
 2. إعادة التحقق من session/match/membership/phase داخل owner turn وقبل mutation.
 3. رفض الطلب قبل mutation. مسار `TryTransferWithoutRejectionEvents` يثبت هذا النمط للتحويل فقط؛ لا يعمم على بقية العمليات.
 4. لا يعلن Host نجاحاً ولا ينشر event خارجيّاً قبل عودة Domain operation بنتيجة نجاح.
-5. بعد نجاح mutation فقط، يزيد Host revision محلياً مرة واحدة وينشئ immutable result/projection. تعريف revision لا يحل مشكلة exception بعد mutation ولا يساوي EventSequenceId.
+5. أضاف Domain الآن `Match.AggregateChangeVersion` كمؤشر تغيّر رتيب، وليس كـHost `StateRevision` ولا كعدد commits. يزداد قبل mutations في roster/lifecycle/transfer/vote/collapse/endgame وعمليات Echo/Hint، كما يزداد عند إضافة Domain Event. `VitalityAdvancer` يبلغ Match قبل كل تغيير فعلي في Vitality أو مدة/وجود Debuff؛ لذلك يلتقط التغير المستمر الذي لا يصاحبه Event. كما تُسجّل تغييرات `_simulationCursorSeconds` و`_simulationCatchUpPending` عبر setters داخل Match؛ فتقدم محرك المحاكاة وحالة catch-up جزء من حالة التنفيذ المؤثرة في admission/recovery حتى عندما لا يتغير Vitality ولا يصدر Event. كما أن `CollapseScheduler.RescheduleCollapses` يرفع المؤشر قبل أول تعديل فعلي لجدول أي لاعب، ولا يرفعه إذا لم تتغير الجداول؛ فلا يعتمد هذا المسار على أن مستدعيه سبق أن رفع المؤشر. قد يزيد المؤشر أكثر من مرة في mailbox operation واحدة؛ على Host مقارنة القيمة قبل/بعد فقط، ثم رفع StateRevision مرة واحدة عند اختلافها وفق عقد commit المعتمد. Event-only rejection يرفع المؤشر فقط عندما يُسجل `TransferRejected` في Events؛ الرفض الصامت لا يغيره. المؤشر لا يوفر rollback ولا يجعل الاستثناء بعد mutation آمناً. اختبارات `AggregateChangeVersionTests` تغطي الآن 11 حالة مركزة تشمل roster/start وTick/دقة Vitality وDebuff وSimulation cursor وCollapse application/rescheduling ونجاح/رفض Transfer وعمليات Spirit والتصويت والنهاية الجماعية؛ وتظل هذه اختبارات Domain وليست إثباتاً لالتزام Host revision أو atomic rollback.
 6. إذا رمى handler استثناء بعد بدء mutation، لا يدعي Host rollback. يدخل match runtime حالة Faulted، يوقف الأوامر الجديدة، يحفظ التشخيص الداخلي، ولا ينشر نجاحاً. يلزم قرار/تصميم إضافي لاستعادة المباراة أو إسقاطها.
 7. لا يعلن no-half-applied-state حتى توجد عملية Domain ذات commit آمن أو staged state/rollback contract واختبارات failure injection لكل mutation path.
 
@@ -317,4 +317,5 @@ flowchart LR
 
 - 2026-12-06: توثيق خط الأساس الأولي لـHost identity mapping وCore gate وServer.Runtime primitives.
 - 2026-12-07: تحديث الحالة بعد دمج TrustedMatchRuntime وقرارات ADR-101/105/106؛ فصل ما أصبح مدمجاً عن فجوات typed handlers وatomicity وtransport/reconnect وpersistence. لا تغيير قواعد لعب في هذا التحديث.
-- 2026-12-21: تحديث مرجع main إلى `74039fd6a7d071cc42255ad90bd2c5fa806c5133`، وتوثيق دمج PRs #121/#122/#124/#125 و#33/#34 عبر #175/#176، وملكية Core membership عبر #188 وملكية خرائط الهوية عبر #189؛ لا تغيير في قواعد اللعب أو اختيار مزود النقل.
+- 2026-12-21: تحديث مرجع main إلى `724f5820e0a155d1b05cab5cdbd657ceb975f09c`، وتوثيق دمج PRs #121/#122/#124/#125 و#33/#34 عبر #175/#176، وملكية Core membership عبر #188 وملكية خرائط الهوية عبر #189؛ لا تغيير في قواعد اللعب أو اختيار مزود النقل.
+- 2026-12-26: تحديث مرجع خط الأساس إلى `main` قبل PR #197 عند `62ddf142ba6369ae35d4e44138979ffd6ff6f9de`؛ لا تغيير في الحالة المعمارية أو قواعد اللعب.
