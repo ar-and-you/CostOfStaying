@@ -70,6 +70,21 @@ namespace CostOfStaying.Domain.Tests
         }
 
         [Test]
+        public void Tick_AdvancingSimulationCursor_ChangesVersionWithoutGameplayEvents()
+        {
+            var (match, clock, playerId) = CreateStartedMatch(baseDecay: 0);
+            long before = match.AggregateChangeVersion;
+            int eventCount = match.Events.Count;
+
+            clock.Advance(1);
+            match.Tick(1);
+
+            Assert.That(match.Players[playerId].Vitality, Is.EqualTo(100).Within(1e-9));
+            Assert.That(match.Events.Count, Is.EqualTo(eventCount));
+            Assert.That(match.AggregateChangeVersion, Is.GreaterThan(before));
+        }
+
+        [Test]
         public void DebuffDurationAdvance_ChangesVersionEvenWhenVitalityDoesNotChange()
         {
             var (match, clock, playerId) = CreateStartedMatch(baseDecay: 0);
