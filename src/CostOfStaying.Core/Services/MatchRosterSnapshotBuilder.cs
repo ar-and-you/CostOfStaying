@@ -34,7 +34,7 @@ namespace CostOfStaying.Core.Services
                 return Result<MatchRosterSnapshot>.Failure(CoreErrorCode.InvalidState);
 
             IReadOnlyList<ActorId> ids = _membership.GetPlayerIdsSnapshot();
-            if (ids is null)
+            if (ids is null || _gameplay.PlayerCount < 0 || _gameplay.PlayerCount != ids.Count)
                 return Result<MatchRosterSnapshot>.Failure(CoreErrorCode.InvalidState);
 
             var seen = new HashSet<ActorId>();
