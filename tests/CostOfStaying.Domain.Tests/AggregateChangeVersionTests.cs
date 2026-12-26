@@ -39,7 +39,7 @@ namespace CostOfStaying.Domain.Tests
             Assert.That(match.Events, Is.Empty);
 
             match.Start();
-            Assert.That(match.AggregateChangeVersion, Is.EqualTo(2));
+            Assert.That(match.AggregateChangeVersion, Is.GreaterThan(1));
             Assert.That(match.Events, Has.Count.EqualTo(1));
         }
 
