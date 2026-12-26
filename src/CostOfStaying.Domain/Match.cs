@@ -283,7 +283,7 @@ namespace CostOfStaying.Domain
                     }
 
                     cursor = next;
-                    _simulationCursorSeconds = cursor;
+                    SetSimulationCursor(cursor);
                     _eventTimeOverride = cursor;
                 }
 
