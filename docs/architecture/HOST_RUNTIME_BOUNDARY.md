@@ -256,9 +256,11 @@ flowchart LR
 2. إعادة التحقق من session/match/membership/phase داخل owner turn وقبل mutation.
 3. رفض الطلب قبل mutation. مسار `TryTransferWithoutRejectionEvents` يثبت هذا النمط للتحويل فقط؛ لا يعمم على بقية العمليات.
 4. لا يعلن Host نجاحاً ولا ينشر event خارجيّاً قبل عودة Domain operation بنتيجة نجاح.
-5. بعد نجاح mutation فقط، يزيد Host revision محلياً مرة واحدة وينشئ immutable result/projection. تعريف revision لا يحل مشكلة exception بعد mutation ولا يساوي EventSequenceId.
-6. إذا رمى handler استثناء بعد بدء mutation، لا يدعي Host rollback. يدخل match runtime حالة Faulted، يوقف الأوامر الجديدة، يحفظ التشخيص الداخلي، ولا ينشر نجاحاً. يلزم قرار/تصميم إضافي لاستعادة المباراة أو إسقاطها.
-7. لا يعلن no-half-applied-state حتى توجد عملية Domain ذات commit آمن أو staged state/rollback contract واختبارات failure injection لكل mutation path.
+5. لا توجد حالياً إشارة Domain موثوقة تُظهر هل غيّر كل mailbox work item الحالة canonical. لا يجوز استنتاج التغيير من `Result.Success()` أو نجاح إكمال mailbox أو فرق عدد `Domain.Events`: `TryExecuteForActor<T>` يقبل Query أو Mutation، و`TryTick` قد ينجح كـno-op، بينما `Match.Tick` يغير Vitality تدريجياً عبر `VitalityAdvancer.Advance` دون Event لكل decrement. كما أن بعض الرفض قد يسجل Event دون تغيير gameplay state.
+6. لذلك لا يبدأ Host revision counter قبل تعريف Domain change marker/version أو mutation outcome يغطي كل التغييرات canonical، بما فيها Tick-driven continuous vitality، roster/lifecycle/vote/economy، مع ثباته عند no-op. يجب حسم هل event-only rejection/audit append يُعد commit يرفع revision أم لا.
+7. بعد اعتماد هذا المؤشر، يقارن Host قيمته قبل/بعد كل عمل متسلسل؛ يرفع Host-owned revision مرة واحدة فقط عند تحقق commit وفق العقد، ولا يرفعها لقراءة أو no-op. يظل Revision مختلفاً عن ServerTick وDomain event order وCore EventSequenceId. Overflow يجب أن يفشل مغلقاً قبل نشر snapshot.
+8. إذا رمى handler استثناء بعد بدء mutation، لا يدعي Host rollback. يدخل match runtime حالة Faulted، يوقف الأوامر الجديدة، ولا ينشر نجاحاً أو snapshot جديداً؛ وقد تبقى آثار جزئية داخل aggregate المعطوب. يلزم قرار/تصميم إضافي لاستعادة المباراة أو إسقاطها.
+9. لا يعلن no-half-applied-state حتى توجد عملية Domain ذات commit آمن أو staged state/rollback contract واختبارات failure injection لكل mutation path.
 
 ### 11.8 إسقاط الحالة والقراءات
 
@@ -322,3 +324,4 @@ flowchart LR
 - 2026-12-21: تحديث مرجع main إلى `74039fd6a7d071cc42255ad90bd2c5fa806c5133`، وتوثيق دمج PRs #121/#122/#124/#125 و#33/#34 عبر #175/#176، وملكية Core membership عبر #188 وملكية خرائط الهوية عبر #189؛ لا تغيير في قواعد اللعب أو اختيار مزود النقل.
 - 2026-12-26: تصحيح مرجع main إلى `724f5820e0a155d1b05cab5cdbd657ceb975f09c`، وتوضيح أن Core لديه بالفعل immutable roster snapshot contracts/builder بينما ينقص Host adapter وrevision ownership/commit semantics؛ لا يتم تكرار Core types ولا اعتماد revision policy قبل ضبط عمليات mutation.
 - 2026-12-26: تصحيح القسم 11.5 بعد مطابقة ADR-101/112/113 مع المصدر الحي: إزالة الوصف القديم الذي يوحي ببقاء VitalityAccount في سجل العضوية، وتوثيق تعارض `double`/`uint` وعقد Lifecycle غير المكتمل بما يمنع التحويل الصامت أو الادعاء باكتمال Host projection.
+- 2026-12-26: تدقيق القسم 11.7: توثيق أن Domain Tick يغير Vitality تدريجياً دون Event لكل decrement؛ لا يكفي event count أو نجاح Result/mailbox لتحديد mutation. أضيفت بوابة Domain change marker وقرار event-only rejection قبل Host StateRevision.
