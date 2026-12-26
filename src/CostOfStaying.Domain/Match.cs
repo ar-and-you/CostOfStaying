@@ -24,6 +24,7 @@ namespace CostOfStaying.Domain
 
         private readonly Dictionary<Guid, Player> _players = new Dictionary<Guid, Player>();
         private readonly List<DomainEvent> _events = new List<DomainEvent>();
+        private long _aggregateChangeVersion;
         private readonly ReadOnlyDictionary<Guid, Player> _playersView;
         private readonly ReadOnlyCollection<DomainEvent> _eventsView;
 
@@ -32,6 +33,15 @@ namespace CostOfStaying.Domain
 
         /// <summary>Ordered domain events emitted since match creation. Callers cannot append or reorder the log.</summary>
         public IReadOnlyList<DomainEvent> Events => _eventsView;
+
+        /// <summary>Monotonic marker for observable aggregate changes, including event-log appends.</summary>
+        public long AggregateChangeVersion => _aggregateChangeVersion;
+
+        /// <summary>Records one committed aggregate mutation. Call before exposing the mutation.</summary>
+        internal void MarkChanged()
+        {
+            checked { _aggregateChangeVersion++; }
+        }
 
         /// <summary>Idempotency store for transfer request ids (SUFFERING_TRANSFER_SYSTEM).</summary>
         private readonly TransferPolicy _transferPolicy;
@@ -105,6 +115,7 @@ namespace CostOfStaying.Domain
                 throw new InvalidOperationException($"Match is full ({_config.PlayerCount}).");
 
             var player = new Player(playerId, _config);
+            MarkChanged();
             _players[playerId] = player;
 
             if (State == MatchState.Created)
@@ -120,6 +131,9 @@ namespace CostOfStaying.Domain
         /// </summary>
         internal bool RemovePlayerFromRoster(Guid playerId)
         {
+            if (!_players.ContainsKey(playerId))
+                return false;
+            MarkChanged();
             return _players.Remove(playerId);
         }
 
@@ -244,7 +258,10 @@ namespace CostOfStaying.Domain
                     if (segment > 0)
                     {
                         foreach (Player player in Players.Values.Where(p => p.State == PlayerState.Alive))
-                            VitalityAdvancer.Advance(player, segment);
+                        {
+                            if (VitalityAdvancer.Advance(player, segment))
+                                MarkChanged();
+                        }
                     }
 
                     cursor = next;
@@ -483,6 +500,7 @@ namespace CostOfStaying.Domain
 
         internal void Emit(DomainEventKind kind, Guid? playerId, Guid? targetId, string? detail)
         {
+            MarkChanged();
             _events.Add(new DomainEvent(kind, _eventTimeOverride ?? Clock.NowSeconds, playerId, targetId, detail));
         }
     }
