@@ -126,6 +126,23 @@ namespace CostOfStaying.Core.Tests
         }
 
         [Test]
+        public void Build_RejectsGameplayProjectionWithExtraPlayerOutsideTechnicalRoster()
+        {
+            CoreComposition composition = CoreComposition.Create(new MatchId(11));
+            var roster = composition.CreateMatchPlayerRegistry(new MatchId(11), 3);
+            var projection = new TestGameplayProjection(new MatchId(11), MatchPhase.Running);
+            Assert.That(roster.Register(new ActorId(1)).IsSuccess, Is.True);
+            projection.Add(new ActorId(1), PlayerLifecycleState.Alive, 80, 100);
+            projection.Add(new ActorId(2), PlayerLifecycleState.Alive, 90, 100);
+
+            IMatchRosterSnapshotBuilder builder = composition.CreateMatchRosterSnapshotBuilder(roster, projection);
+            Result<MatchRosterSnapshot> result = builder.Build(new ServerTick(2), new StateRevision(2));
+
+            Assert.That(result.IsSuccess, Is.False);
+            Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.InvalidState));
+        }
+
+        [Test]
         public void Build_RejectsInvalidMatchPhase()
         {
             CoreComposition composition = CoreComposition.Create(new MatchId(9));
