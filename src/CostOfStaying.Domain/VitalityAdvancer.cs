@@ -8,10 +8,9 @@ namespace CostOfStaying.Domain
     /// </summary>
     internal static class VitalityAdvancer
     {
-        internal static bool Advance(Player player, double deltaSeconds)
+        internal static void Advance(Match match, Player player, double deltaSeconds)
         {
             double remainingSeconds = deltaSeconds;
-            bool changed = false;
 
             while (remainingSeconds > 0)
             {
@@ -20,8 +19,8 @@ namespace CostOfStaying.Domain
                 {
                     if (player.Debuffs[i].RemainingSeconds <= 0)
                     {
+                        match.MarkChanged();
                         player.RemoveDebuffAt(i);
-                        changed = true;
                     }
                 }
 
@@ -39,8 +38,8 @@ namespace CostOfStaying.Domain
                 double nextVitality = Math.Max(0.0, player.Vitality - decay * segmentSeconds);
                 if (nextVitality != player.Vitality)
                 {
+                    match.MarkChanged();
                     player.Vitality = nextVitality;
-                    changed = true;
                 }
 
                 foreach (Debuff debuff in player.Debuffs)
@@ -48,8 +47,8 @@ namespace CostOfStaying.Domain
                     double nextRemaining = debuff.RemainingSeconds - segmentSeconds;
                     if (nextRemaining != debuff.RemainingSeconds)
                     {
+                        match.MarkChanged();
                         debuff.RemainingSeconds = nextRemaining;
-                        changed = true;
                     }
                 }
 
@@ -61,12 +60,11 @@ namespace CostOfStaying.Domain
             {
                 if (player.Debuffs[i].RemainingSeconds <= 0)
                 {
+                    match.MarkChanged();
                     player.RemoveDebuffAt(i);
-                    changed = true;
                 }
             }
 
-            return changed;
         }
     }
 }
