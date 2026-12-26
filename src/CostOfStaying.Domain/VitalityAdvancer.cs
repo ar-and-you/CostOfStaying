@@ -4,7 +4,7 @@ namespace CostOfStaying.Domain
 
     /// <summary>
     /// Internal per-tick vitality and debuff advancement extracted from Match
-    /// (ADR-108). Pure state mutation on the supplied player; no events, no clock.
+    /// (ADR-108). Reports each actual aggregate mutation to Match before applying it.
     /// </summary>
     internal static class VitalityAdvancer
     {
