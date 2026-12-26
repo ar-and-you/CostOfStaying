@@ -102,6 +102,43 @@ namespace CostOfStaying.Domain.Tests
         }
 
         [Test]
+        public void RescheduleCollapses_ChangesVersionOnlyWhenScheduleChanges()
+        {
+            var clock = new ManualClock(0);
+            var config = new MatchConfig
+            {
+                PlayerCount = 3,
+                StartingVitality = 100,
+                BaseDecayPerSecond = 0,
+                CollapseDecayIncreasePerSecond = 0,
+                CollapseIntervalSeconds = 1000,
+                CollapseIntervalThreeAliveSeconds = 500,
+                MatchTimeLimitSeconds = 10000
+            };
+            var match = new Match(Guid.NewGuid(), config, clock);
+            Guid firstPlayerId = Guid.NewGuid();
+            Guid secondPlayerId = Guid.NewGuid();
+            Guid thirdPlayerId = Guid.NewGuid();
+            match.AddPlayer(firstPlayerId);
+            match.AddPlayer(secondPlayerId);
+            match.AddPlayer(thirdPlayerId);
+            match.Start();
+            match.RemovePlayerFromRoster(thirdPlayerId);
+
+            long before = match.AggregateChangeVersion;
+            match.RescheduleCollapses(0);
+
+            Assert.That(match.AggregateChangeVersion, Is.GreaterThan(before));
+            Assert.That(match.Players[firstPlayerId].LastCollapseIntervalSeconds, Is.EqualTo(1000));
+            Assert.That(match.Players[firstPlayerId].NextCollapseAtSeconds, Is.EqualTo(1000));
+
+            before = match.AggregateChangeVersion;
+            match.RescheduleCollapses(0);
+
+            Assert.That(match.AggregateChangeVersion, Is.EqualTo(before));
+        }
+
+        [Test]
         public void RejectionEvent_ChangesAggregateVersion_ButSilentRejectionDoesNot()
         {
             var (match, _, playerId) = CreateStartedMatch();
