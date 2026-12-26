@@ -14,13 +14,13 @@
 6. **FishNet ليس Apache-2.0 بسيطاً رغم تصنيف GitHub الظاهر.** ملف `LICENSE.md` المنشور يتضمن قيداً صريحاً على المنتجات المنافسة من نوع حلول الشبكات؛ لا نعتمده قبل رأي قانوني مكتوب. Mirror يعلن MIT في ملف LICENSE، وهو أوضح من ناحية permissive licensing، لكن لا يعتمد قبل اختبار فني.
 7. لا تضاف أدوات أو Workflows جديدة حالياً؛ يوجد بالفعل جرد اعتماديات مجدول أسبوعياً و16 workflow.
 
-### 1.1 حالة المستودع وDependency Review — فحص حي 2026-12-22
+### 1.1 حالة المستودع وDependency Review — تصحيح تحقق 2026-12-26
 
-أعاد GitHub Repository API في الفحص الحي `private=true` و`visibility=private`. هذه الحالة أحدث من لقطات الوثائق السابقة التي وصفت المستودع بأنه Public؛ اعتمد الحالة الحية ولا تنقل وصف Public القديم إلى تقارير جديدة.
+أعاد GitHub Repository API في التحقق الحالي `private=false` و`visibility=public`، والفرع الافتراضي هو `main`. لذلك فإن العبارة السابقة في هذه الوثيقة التي وصفت المستودع بأنه Private كانت غير صحيحة عند التحقق الحالي، ويجب التعامل معها كلقطة تاريخية غير صالحة لوصف الحالة الراهنة.
 
-ظهر فشل `Dependency Review` على PR #192 برسالة `403 Forbidden` من Dependency Review REST API. لا يعني هذا وجود ثغرة في dependency؛ إنه رفض وصول إلى خدمة المراجعة. توضح وثائق GitHub أن Dependency Review متاح للمستودعات العامة، وللمستودعات الخاصة التي تملك GitHub Code Security / GitHub Advanced Security. لا تكشف صلاحية القراءة الحالية ما إذا كان هذا المستودع الخاص يملك entitlement مدفوعاً أو إعداداً فعالاً؛ لذلك لا نفترض ذلك.
+فشل تشغيل `Dependency Review` السابق على PR #191 برسالة `403 Forbidden` من Dependency Review REST API. هذا رفض وصول إلى خدمة المراجعة، وليس دليلاً على وجود ثغرة في dependency. وبما أن المستودع Public حالياً، يجب أن يعمل شرط الوظيفة `!github.event.repository.private` في `.github/workflows/security-research.yml` على أحداث pull_request. أُعيد تشغيل الوظيفة الفاشلة للتحقق من ذلك؛ نتيجة إعادة التشغيل لم تُثبت بعد في وقت هذا التصحيح.
 
-**المعالجة المضافة في هذا الفرع:** أصبح Job `dependency-review` يعمل على المستودعات العامة، أو على المستودع الخاص عند ضبط Actions repository variable باسم `ENABLE_PRIVATE_DEPENDENCY_REVIEW=true` بعد تأكيد أهلية Code Security/GHAS. في المستودع الخاص دون هذا المتغير، يعمل Job إشعار يوضح سبب التخطي. لا يُعامل التخطي كفحص ناجح ولا كدليل على خلو الاعتماديات من الثغرات؛ يستمر جرد الاعتماديات الأسبوعي ومراجعة التنبيهات المتاحة.
+الـworkflow يتخطى الوظيفة فقط عندما يكون المستودع Private ولا تكون `ENABLE_PRIVATE_DEPENDENCY_REVIEW=true`. لا يُعامل التخطي كفحص ناجح ولا كدليل على خلو الاعتماديات من الثغرات. يجب ربط نتيجة أي تشغيل لاحق برأس PR/SHA محدد قبل وصف Dependency Review بأنه PASSED.
 
 مصادر GitHub الرسمية:
 - <https://docs.github.com/en/code-security/concepts/supply-chain-security/dependency-review>
@@ -102,18 +102,17 @@
 4. تحديد ما إذا كان الحل الصحيح هو استمرار MIT للنسخ السابقة، أو إصدار مستقبلي مستقل بترخيص جديد للملفات التي يملكها المالك فقط، دون ادعاء إسقاط حقوق سابقة.
 5. لا يغير هذا PR ملف LICENSE ولا يطلب تغييراً قانونياً.
 
-### 4.2 FishNet — نتيجة مراجعة الترخيص
+### 4.2 FishNet — تصحيح نتيجة مراجعة الترخيص بتاريخ 2026-12-26
 
-- GitHub repository metadata يعرض Apache-2.0، لكن ملف `LICENSE.md` المنشور من FirstGearGames يحتوي نص ترخيص خاصاً.
-- البند 2.b يمنع استخدام/هندسة عكسية/تنفيذ البرنامج كلياً أو جزئياً في "منتجات من نفس النوع"، ويحدد حلول الشبكات مثالاً لذلك.
-- البند 2.d يستثني الألعاب المطورة باستخدام FishNet من هذا القيد، لكن صياغة الترخيص تستحق رأياً قانونياً قبل الاعتماد.
-- وجود `LICENSE.Pro.md` يعني أن Pro له شروط توزيع منفصلة؛ لا تفترض أن ميزات Pro جزء من النواة المجانية.
-- النتيجة: **LEGAL HOLD — لا نضيف FishNet الآن**. ليس لأن اللعبة بالضرورة محظورة، بل لأن التفسير التجاري وحقوق التوزيع يجب أن يكونا واضحين.
+- التحقق من سجل مستودع FirstGearGames يثبت أن `LICENSE.md` تغيّر في commit `9de55ee581bffffa08ae91f378b9bc0b08d518d8` بتاريخ 2026-12-10 إلى Apache License 2.0.
+- لذلك فإن وصف `LICENSE.md` الحالي بأنه ترخيص خاص يتضمن قيداً على منتجات الشبكات المنافسة، كما ورد في المسودة السابقة، غير صحيح وفق الملف الحالي الذي تمت مراجعته.
+- `LICENSE.Pro.md` ملف منفصل خاص بترخيص Pro؛ لا يجوز استخدامه لوصف ترخيص النواة المجانية أو افتراض أن ميزات Pro جزء منها.
+- النتيجة المصححة: **LICENSE REVIEW — Apache-2.0 ظاهر في LICENSE.md الحالي؛ لا يوجد LEGAL HOLD استناداً إلى نص القيد القديم**. هذا لا يمثل اعتماداً تقنياً لـFishNet ولا رأياً قانونياً شاملاً؛ ما زال يلزم فحص إصدار محدد، إشعارات الطرف الثالث، التبعيات، وشروط توزيع Pro إذا استُخدمت.
 
 مصادر:
+- <https://github.com/FirstGearGames/FishNet/commit/9de55ee581bffffa08ae91f378b9bc0b08d518d8>
 - <https://github.com/FirstGearGames/FishNet/blob/main/LICENSE.md>
 - <https://github.com/FirstGearGames/FishNet/blob/main/LICENSE.Pro.md>
-- <https://github.com/FirstGearGames/FishNet>
 
 ### 4.3 Mirror
 
