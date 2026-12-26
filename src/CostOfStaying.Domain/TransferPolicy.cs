@@ -139,6 +139,7 @@ namespace CostOfStaying.Domain
             Debuff candidate = evaluation.Candidate!;
 
             // ---- Atomic move ----
+            _match.MarkChanged();
             source.RemoveDebuff(candidate);
             // Preserve remaining duration and bonus.
             var moved = new Debuff(candidate.Id, candidate.DecayBonusPerSecond, candidate.RemainingSeconds, candidate.Transferable);
