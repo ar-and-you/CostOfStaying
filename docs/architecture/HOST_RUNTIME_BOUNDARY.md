@@ -227,16 +227,18 @@ flowchart LR
 6. Frame callback ينسخ/يوجه الرسالة إلى mailbox؛ فك serialization وحدود decoded payload تتم قبل إنشاء command DTO وبميزانية CPU/bytes محدودة.
 7. بعد موافقة F-001 فقط، تنشأ DTOs وauthorization policies وhandlers للأوامر الحساسة. لا توجد حالياً أوامر Gameplay معتمدة تسمح بملء هذا المسار إنتاجياً.
 
-### 11.5 تعارض مصدر الحقيقة بين Domain وCore
+### 11.5 حد ملكية Vitality وLifecycle بين Domain وCore
 
-هذه فجوة تصميمية يجب حلها قبل توصيل gameplay authorization:
+القرار المعتمد لا يسمح بوجود مصدرين لحالة اللعب:
 
-- Domain `Player` يملك Vitality وPlayerState الفعليين لقواعد اللعبة.
-- Core `VitalityAccount` يملك نموذجاً منفصلاً من `uint` و`PlayerLifecycleState`.
-- `MatchPlayerRegistry` ما زال يحتفظ بمخزن/واجهة legacy لـ`IVitalityAccount`، لكن مسارات admission/authorization على main تستخدم `IMatchMembershipRegistry` ولا تقرأ حالة الحساب أو Alive.
-- لا يوجد عقد تحويل معتمد بين Domain `double` وCore legacy `uint` أو بين Lifecycle enums؛ لا تستخدم Core VitalityAccount مرآةً أو مصدر قرار Gameplay. أُغلق هذا الجزء من الترحيل بدمج PR #121 في 2026-12-16، الذي أزال تخزين/واجهة الحساب القديمة من سجل العضوية ومصنع CoreComposition. لا يثبت ذلك وجود عقد تحويل أو Gameplay authority داخل Core.
+- Domain `Match/Player` هو المصدر الوحيد لقيم Vitality (`double`) وحالة اللاعب الفعلية.
+- Core لا يملك حساب Vitality مستقلاً ولا يقرر أهلية Gameplay. أزال PR #121 واجهة/مخزن `IVitalityAccount` من سجل العضوية ومصنع `CoreComposition`.
+- ADR-112/ADR-113 أبقيا `PlayerGameplayState` و`PlayerLifecycleState` و`IMatchGameplayProjection` كعقود عرض قيمية للقراءة فقط؛ لا تمثل هذه العقود مخزناً canonical ولا تسمح لـCore بتعديل Domain.
+- عقد العرض الحالي يستخدم `uint` لـ`CurrentVitality` و`MaximumVitality`، بينما Domain يستخدم `double`. لم يُعثر في ADRs أو المصدر أو الاختبارات على تحويل معتمد يحدد الدقة أو التقريب أو overflow أو كيفية تمثيل maximum. لذلك لا يجوز cast/round صامت، ولا تغيير أنواع العقد الحي دون مراجعة توافق وقرار مستقل وفق `DOMAIN_CORE.md §4`. إسقاط Vitality إلى snapshot يظل محجوباً حتى حسم هذا العقد.
+- Domain `PlayerState` يحتوي `Connecting/Alive/Dead/Spirit/Disconnected/Spectating`؛ المسار النشط عند الصفر هو `Alive → Spirit`. Core `PlayerLifecycleState` يحتوي فقط `Alive/Spirit/Eliminated`. يوجد تعارض نصي في توصية ADR-101 §ب3 التي تذكر `Dead → Dead` رغم عدم وجود `Dead` في enum Core. لا تضف حالة أو تحوّل `Dead` إلى `Eliminated` أو `Spirit` دون توضيح معتمد. الإسقاط الأولي الممكن من أدلة التنفيذ يقتصر على `Alive → Alive` و`Spirit → Spirit`، مع رفض الحالات الأخرى fail-closed.
+- لا تستخدم قيم Core للعرض كمدخل لتفويض Gameplay أو قواعد الأهلية. مسارات admission/authorization تعتمد `IMatchMembershipRegistry` ولا تتضمن Vitality/Lifecycle/Gameplay phase في authorization context.
 
-**الحالة المعمارية المعتمدة:** ADR-101 يجعل Domain.Match المصدر الوحيد لحالة Gameplay، وCore يقتصر على session/identity/technical membership. عقد `IMatchMembershipRegistry` موجود ومستخدم في admission/authorization؛ ولا تتضمن authorization context حقول Vitality/Lifecycle/Gameplay phase. أزال PR #121 واجهة/مخزن `IVitalityAccount` legacy من سجل العضوية ومصنع CoreComposition بعد تحديث اختبارات Core وServer.Runtime. وتظل قرارات Alive/Spirit/أي فعل Gameplay داخل Domain/Host؛ لا تضعها في Core.
+**الحالة المعمارية:** عقود Core الحالية KEEP وفق ADR-113؛ لا يوجد Host Domain projection adapter. يظل بناء adapter متوقفاً على عقد تحويل Vitality وتوضيح lifecycle mapping، إضافة إلى ملكية Revision/commit semantics.
 
 ### 11.6 عقد الزمن
 
@@ -319,3 +321,4 @@ flowchart LR
 - 2026-12-07: تحديث الحالة بعد دمج TrustedMatchRuntime وقرارات ADR-101/105/106؛ فصل ما أصبح مدمجاً عن فجوات typed handlers وatomicity وtransport/reconnect وpersistence. لا تغيير قواعد لعب في هذا التحديث.
 - 2026-12-21: تحديث مرجع main إلى `74039fd6a7d071cc42255ad90bd2c5fa806c5133`، وتوثيق دمج PRs #121/#122/#124/#125 و#33/#34 عبر #175/#176، وملكية Core membership عبر #188 وملكية خرائط الهوية عبر #189؛ لا تغيير في قواعد اللعب أو اختيار مزود النقل.
 - 2026-12-26: تصحيح مرجع main إلى `724f5820e0a155d1b05cab5cdbd657ceb975f09c`، وتوضيح أن Core لديه بالفعل immutable roster snapshot contracts/builder بينما ينقص Host adapter وrevision ownership/commit semantics؛ لا يتم تكرار Core types ولا اعتماد revision policy قبل ضبط عمليات mutation.
+- 2026-12-26: تصحيح القسم 11.5 بعد مطابقة ADR-101/112/113 مع المصدر الحي: إزالة الوصف القديم الذي يوحي ببقاء VitalityAccount في سجل العضوية، وتوثيق تعارض `double`/`uint` وعقد Lifecycle غير المكتمل بما يمنع التحويل الصامت أو الادعاء باكتمال Host projection.
