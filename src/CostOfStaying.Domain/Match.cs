@@ -144,6 +144,7 @@ namespace CostOfStaying.Domain
             if (Players.Count == 0)
                 throw new InvalidOperationException("Cannot start with no players.");
 
+            MarkChanged();
             State = MatchState.Running;
             double startTime = Clock.NowSeconds;
             StartedAtSeconds = startTime;
@@ -259,8 +260,7 @@ namespace CostOfStaying.Domain
                     {
                         foreach (Player player in Players.Values.Where(p => p.State == PlayerState.Alive))
                         {
-                            if (VitalityAdvancer.Advance(player, segment))
-                                MarkChanged();
+                            VitalityAdvancer.Advance(this, player, segment);
                         }
                     }
 
@@ -351,6 +351,7 @@ namespace CostOfStaying.Domain
 
         private void TransitionToSpirit(Player player, double now)
         {
+            MarkChanged();
             player.State = PlayerState.Spirit;
             // Spirit starts with zero vitality, no further decay
             player.Vitality = 0;
@@ -449,6 +450,7 @@ namespace CostOfStaying.Domain
             if (player.HasCollectedEcho(echoId))
                 return false;
 
+            MarkChanged();
             player.RememberCollectedEcho(echoId);
             player.EchoFragments += 1;
             player.WitnessScore += 1; // 1:1 for MVP; balance may change after playtest
@@ -469,6 +471,7 @@ namespace CostOfStaying.Domain
             if (now - spirit.LastHintAtSeconds < _config.HintCooldownSeconds - 1e-9)
                 return false;
 
+            MarkChanged();
             spirit.LastHintAtSeconds = now;
             Emit(DomainEventKind.HintSent, spiritId, null, hintText);
             return true;
