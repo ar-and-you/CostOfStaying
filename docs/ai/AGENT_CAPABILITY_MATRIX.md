@@ -113,3 +113,10 @@ Therefore:
 - [OWASP AI Agent Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/AI_Agent_Security_Cheat_Sheet.html) — least privilege, tool authorization, prompt-injection handling, bounded autonomy, inter-agent trust, and adversarial testing.
 
 These references inform the proposed operating design. They do not establish that OpenCode or another external agent runtime is connected or active in this repository.
+
+## 2026-12-22 skill governance update
+
+- Added `PROPOSED` instruction packages for `state-hashing-replay`, `authoritative-server-review`, `websocket-protocol-audit`, `network-chaos-testing`, and `server-capacity-testing`.
+- Reused `concurrency-race-analysis`, `performance-profiling`, `verification-evidence`, and the existing architecture/security skills instead of creating duplicates.
+- Added thin indexes in `.agents/registry/` and the acceptance criteria in [the skill adoption policy](SKILL_ADOPTION_POLICY.md).
+- All new packages are `NOT RUN`; no external tool installation, Unity integration, network test, or production capacity claim is implied.

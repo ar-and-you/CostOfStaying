@@ -10,6 +10,10 @@
 - [Agent governance and safety policy](AI_AGENT_GOVERNANCE_POLICY.md) — mandatory controls and prohibited actions.
 - [Model and agent evaluation protocol](AI_MODEL_EVALUATION_PROTOCOL.md) — repeatable, evidence-based selection.
 - [Toolchain recommendations](AI_TOOLCHAIN_RECOMMENDATIONS.md) — current tools, candidates, and adoption gates.
+- [AI collaboration](AI_COLLABORATION.md) — handoffs, independence, and evidence flow.
+- [Skill adoption policy](SKILL_ADOPTION_POLICY.md) — acceptance criteria for repository and external skills.
+- [AI usage log](AI_USAGE_LOG.md) — actual sources, permissions, and verification record.
+- [Skills registry](../../.agents/registry/SKILLS_REGISTRY.md) and [agent registry](../../.agents/registry/AGENT_REGISTRY.md) — thin indexes without duplicate role definitions.
 - [Role catalog](AGENT_ROLE_CATALOG.md) — core and specialist role contracts, activation triggers, and deliverables.
 - [Capability and skill mapping](AGENT_CAPABILITY_MATRIX.md) — role routing, existing skills, proposed skill backlog, and activation profiles.
 
@@ -30,6 +34,11 @@ The repository's provider-neutral skills live under .agents/skills/. Each skill 
 - [Independent adversarial review](../../.agents/skills/independent-adversarial-review/SKILL.md)
 - [Security and supply-chain review](../../.agents/skills/security-supply-chain-review/SKILL.md)
 - [Verification evidence](../../.agents/skills/verification-evidence/SKILL.md)
+- [State hashing and replay](../../.agents/skills/state-hashing-replay/SKILL.md) — PROPOSED; first divergent tick evidence.
+- [Authoritative server review](../../.agents/skills/authoritative-server-review/SKILL.md) — PROPOSED; server authority and trust boundaries.
+- [WebSocket protocol audit](../../.agents/skills/websocket-protocol-audit/SKILL.md) — PROPOSED; future message and sequence contract.
+- [Network chaos testing](../../.agents/skills/network-chaos-testing/SKILL.md) — PROPOSED; deterministic fault scenarios.
+- [Server capacity testing](../../.agents/skills/server-capacity-testing/SKILL.md) — PROPOSED; load, soak, and resource measurement.
 
 ## Current limitations
 
@@ -38,7 +47,7 @@ The repository's provider-neutral skills live under .agents/skills/. Each skill 
 - No agent has permission to push, merge, alter repository settings, access secrets, or approve gameplay/architecture decisions by default.
 - Domain/Core architecture, gameplay rules, balance values, Unity, Android, networking, and hosting remain subject to their existing decision gates.
 - Specialist roles are operating contracts, not evidence that independent agent processes are configured or running.
-- Candidate skills in the capability matrix are proposals only; they are not installed by this document update.
+- Candidate and `PROPOSED` skills are instruction packages only; they are not external agent processes or proof of execution.
 
 ## Integration and verification record
 
