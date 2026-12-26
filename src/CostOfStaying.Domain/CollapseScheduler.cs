@@ -26,6 +26,7 @@ namespace CostOfStaying.Domain
 
         internal void ApplyCollapse(Player player, double now)
         {
+            _match.MarkChanged();
             player.BaseDecayPerSecond += _match.ConfigSnapshot.CollapseDecayIncreasePerSecond;
 
             if (player.HasDebuffCapacity(_match.ConfigSnapshot))
