@@ -37,10 +37,28 @@ namespace CostOfStaying.Domain
         /// <summary>Monotonic marker for observable aggregate changes, including event-log appends.</summary>
         public long AggregateChangeVersion => _aggregateChangeVersion;
 
-        /// <summary>Records one committed aggregate mutation. Call before exposing the mutation.</summary>
+        /// <summary>Advances the aggregate change marker before an authoritative mutation is applied.</summary>
         internal void MarkChanged()
         {
             checked { _aggregateChangeVersion++; }
+        }
+
+        private void SetSimulationCursor(double cursorSeconds)
+        {
+            if (_simulationCursorSeconds.HasValue && _simulationCursorSeconds.Value.Equals(cursorSeconds))
+                return;
+
+            MarkChanged();
+            _simulationCursorSeconds = cursorSeconds;
+        }
+
+        private void SetSimulationCatchUpPending(bool pending)
+        {
+            if (_simulationCatchUpPending == pending)
+                return;
+
+            MarkChanged();
+            _simulationCatchUpPending = pending;
         }
 
         /// <summary>Idempotency store for transfer request ids (SUFFERING_TRANSFER_SYSTEM).</summary>
@@ -148,7 +166,7 @@ namespace CostOfStaying.Domain
             State = MatchState.Running;
             double startTime = Clock.NowSeconds;
             StartedAtSeconds = startTime;
-            _simulationCursorSeconds = startTime;
+            SetSimulationCursor(startTime);
             foreach (Player player in Players.Values)
                 player.State = PlayerState.Alive;
 
@@ -194,7 +212,7 @@ namespace CostOfStaying.Domain
             // boundary. Ignore a regressing sample rather than rewinding gameplay.
             if (endTime < cursor - epsilon)
             {
-                _simulationCatchUpPending = true;
+                SetSimulationCatchUpPending(true);
                 return;
             }
 
@@ -213,7 +231,7 @@ namespace CostOfStaying.Domain
                     iterations++;
 
                     ProcessSimulationEventsAt(cursor, allowCollapse: cursor >= endTime - epsilon);
-                    _simulationCursorSeconds = cursor;
+                    SetSimulationCursor(cursor);
 
                     if (State == MatchState.Completed || State == MatchState.Ending)
                         break;
@@ -278,12 +296,12 @@ namespace CostOfStaying.Domain
                 {
                     _eventTimeOverride = endTime;
                     ProcessSimulationEventsAt(endTime, allowCollapse: true);
-                    _simulationCursorSeconds = endTime;
+                    SetSimulationCursor(endTime);
                 }
 
-                _simulationCatchUpPending =
+                SetSimulationCatchUpPending(
                     State != MatchState.Completed && State != MatchState.Ending &&
-                    cursor < endTime - epsilon;
+                    cursor < endTime - epsilon);
             }
             finally
             {
