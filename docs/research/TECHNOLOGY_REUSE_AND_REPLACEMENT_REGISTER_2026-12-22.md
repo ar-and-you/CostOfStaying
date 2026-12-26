@@ -69,15 +69,16 @@
 - المخاطر: يجب إثبات dedicated server، authority boundaries، reconnect، IL2CPP/Android، وسلوك التحديث.
 - الحالة: **CANDIDATE — أول مرشح للـspike، وليس اعتماداً**.
 
-### 4.2 FishNet — النواة المجانية
+### 4.2 FishNet — النواة المجانية (تصحيح 2026-12-26)
 
 - المستودع: <https://github.com/FirstGearGames/FishNet>
 - صفحة المشروع: <https://fish-networking.gitbook.io/docs/>
 - القيمة: إطار شبكي غني، مع dedicated/listen server وTransport abstraction.
-- **نتيجة مراجعة الترخيص بتاريخ 2026-12-22:** ملف `LICENSE.md` الفعلي يتضمن قيداً في البند 2.b على استخدام البرنامج في منتجات من نفس النوع (ويذكر حلول الشبكات مثالاً)، رغم أن GitHub repository metadata يعرض Apache-2.0. البند 2.d يستثني الألعاب المطورة باستخدام FishNet؛ لكن لا نعتمد تفسيراً قانونياً من قراءة آلية وحدها.
-- المخاطر: تعارض تصنيف GitHub مع نص `LICENSE.md`، وقيد المنتجات المنافسة، وشروط FishNet-Pro المنفصلة.
-- الحالة: **LEGAL HOLD — لا نضيفه قبل رأي قانوني مكتوب**.
-- المصدر: <https://github.com/FirstGearGames/FishNet/blob/main/LICENSE.md>
+- **نتيجة مراجعة الترخيص المصححة:** سجل مستودع FirstGearGames يثبت أن `LICENSE.md` تغيّر إلى Apache License 2.0 في commit `9de55ee581bffffa08ae91f378b9bc0b08d518d8` بتاريخ 2026-12-10. لذلك فإن قيد المنتجات المنافسة الوارد في النص السابق لا يصف `LICENSE.md` الحالي.
+- `LICENSE.Pro.md` منفصل ويخص إصدار Pro؛ لا يُخلط مع ترخيص النواة المجانية.
+- المخاطر المتبقية: يلزم فحص إصدار محدد، إشعارات الطرف الثالث والتبعيات، ومتطلبات النسبة/التوزيع؛ كما أن تصحيح الترخيص لا يثبت الملاءمة التقنية أو اعتماد ADR-107.
+- الحالة: **TECHNICAL CANDIDATE — Apache-2.0 وفق LICENSE.md الحالي؛ لا اعتماد قبل spike ومراجعة حزمة الإصدار**.
+- المصادر: <https://github.com/FirstGearGames/FishNet/commit/9de55ee581bffffa08ae91f378b9bc0b08d518d8> ؛ <https://github.com/FirstGearGames/FishNet/blob/main/LICENSE.md> ؛ <https://github.com/FirstGearGames/FishNet/blob/main/LICENSE.Pro.md>
 
 ### 4.3 Unity Netcode for GameObjects (NGO)
 
