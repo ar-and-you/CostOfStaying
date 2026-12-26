@@ -1,6 +1,6 @@
 # عقد حدّ تشغيل الخادم — خط أساس التنفيذ وتصميم التكامل
 
-> **حالة التنفيذ على main عند SHA `724f5820e0a155d1b05cab5cdbd657ceb975f09c` (2026-12-26):** يملك `TrustedMatchRuntime` الأولي `Domain.Match` داخلياً ويمرر إضافة اللاعب وبدء المباراة وTick وعمليات Actor عبر `MatchMailbox` محدود السعة بمستهلك واحد. يعيد مسار Actor التحقق من عضوية Core وربط الهوية ووجود لاعب Domain داخل الدور المتسلسل. يحجز Runtime موارد المباراة والطابور عند توفر الميزانية. اكتمل harness النقل الحتمي المتصل بـHost في PR #175، واكتمل benchmark محدود مع artifact وسجل قرار في PR #176؛ لا يختار أي منهما مزود نقل إنتاجياً.
+> **حالة التنفيذ على main قبل PR #196 عند SHA `62ddf142ba6369ae35d4e44138979ffd6ff6f9de` (2026-12-26):** يملك `TrustedMatchRuntime` الأولي `Domain.Match` داخلياً ويمرر إضافة اللاعب وبدء المباراة وTick وعمليات Actor عبر `MatchMailbox` محدود السعة بمستهلك واحد. يعيد مسار Actor التحقق من عضوية Core وربط الهوية ووجود لاعب Domain داخل الدور المتسلسل. يحجز Runtime موارد المباراة والطابور عند توفر الميزانية. اكتمل harness النقل الحتمي المتصل بـHost في PR #175، واكتمل benchmark محدود مع artifact وسجل قرار في PR #176؛ لا يختار أي منهما مزود نقل إنتاجياً.
 >
 > هذا لا يساوي Host إنتاجياً أو اكتمال #66: `TryExecuteForActor<T>` ما زال يقبل delegate عاماً بدلاً من كتالوج handlers typed؛ وفشل غير متوقع يؤدي إلى fail-stop وتنظيف الموارد، لا rollback أو atomic mutation. لا يوجد بعد transport/session authentication integration أو reconnect أو persistence/recovery أو **تكامل Host مكتمل** لإسقاط Domain إلى Snapshot مع مالك Revision ودلالات commit. توضيح مهم: توجد بالفعل عقود Core أولية (`IMatchGameplayProjection`, `IMatchRosterSnapshotBuilder`, `MatchRosterSnapshot`) و`MatchRosterSnapshotBuilder` factory داخل `CoreComposition`؛ لكنها لا توفر بمفردها إسقاط Domain من Host ولا تحدد من يملك/يزيد `StateRevision`.
 
@@ -24,7 +24,7 @@
 
 ## 1. خط الأساس المثبت على main
 
-المرجع الحي الذي راجعته هذه الوثيقة: `main@724f5820e0a155d1b05cab5cdbd657ceb975f09c` (2026-12-26).
+خط الأساس الذي روجعت عليه هذه الوثيقة قبل PR #196: `main@62ddf142ba6369ae35d4e44138979ffd6ff6f9de` (2026-12-26).
 
 | المشروع/المكوّن | ما هو موجود فعلاً | ما لا يثبته |
 |---|---|---|
@@ -322,6 +322,6 @@ flowchart LR
 - 2026-12-06: توثيق خط الأساس الأولي لـHost identity mapping وCore gate وServer.Runtime primitives.
 - 2026-12-07: تحديث الحالة بعد دمج TrustedMatchRuntime وقرارات ADR-101/105/106؛ فصل ما أصبح مدمجاً عن فجوات typed handlers وatomicity وtransport/reconnect وpersistence. لا تغيير قواعد لعب في هذا التحديث.
 - 2026-12-21: تحديث مرجع main إلى `724f5820e0a155d1b05cab5cdbd657ceb975f09c`، وتوثيق دمج PRs #121/#122/#124/#125 و#33/#34 عبر #175/#176، وملكية Core membership عبر #188 وملكية خرائط الهوية عبر #189؛ لا تغيير في قواعد اللعب أو اختيار مزود النقل.
-- 2026-12-26: تصحيح مرجع main إلى `724f5820e0a155d1b05cab5cdbd657ceb975f09c`، وتوضيح أن Core لديه بالفعل immutable roster snapshot contracts/builder بينما ينقص Host adapter وrevision ownership/commit semantics؛ لا يتم تكرار Core types ولا اعتماد revision policy قبل ضبط عمليات mutation.
+- 2026-12-26: تحديث خط الأساس الذي روجعت عليه الوثيقة قبل PR #196 إلى `main@62ddf142ba6369ae35d4e44138979ffd6ff6f9de`، وتوضيح أن Core لديه بالفعل immutable roster snapshot contracts/builder بينما ينقص Host adapter وrevision ownership/commit semantics؛ لا يتم تكرار Core types ولا اعتماد revision policy قبل ضبط عمليات mutation.
 - 2026-12-26: تصحيح القسم 11.5 بعد مطابقة ADR-101/112/113 مع المصدر الحي: إزالة الوصف القديم الذي يوحي ببقاء VitalityAccount في سجل العضوية، وتوثيق تعارض `double`/`uint` وعقد Lifecycle غير المكتمل بما يمنع التحويل الصامت أو الادعاء باكتمال Host projection.
 - 2026-12-26: تدقيق القسم 11.7: توثيق أن Domain Tick يغير Vitality تدريجياً دون Event لكل decrement؛ لا يكفي event count أو نجاح Result/mailbox لتحديد mutation. أضيفت بوابة Domain change marker وقرار event-only rejection قبل Host StateRevision.
