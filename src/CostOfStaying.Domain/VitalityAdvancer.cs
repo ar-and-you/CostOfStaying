@@ -8,9 +8,10 @@ namespace CostOfStaying.Domain
     /// </summary>
     internal static class VitalityAdvancer
     {
-        internal static void Advance(Player player, double deltaSeconds)
+        internal static bool Advance(Player player, double deltaSeconds)
         {
             double remainingSeconds = deltaSeconds;
+            bool changed = false;
 
             while (remainingSeconds > 0)
             {
@@ -18,7 +19,10 @@ namespace CostOfStaying.Domain
                 for (int i = player.Debuffs.Count - 1; i >= 0; i--)
                 {
                     if (player.Debuffs[i].RemainingSeconds <= 0)
+                    {
                         player.RemoveDebuffAt(i);
+                        changed = true;
+                    }
                 }
 
                 // The next segment ends at the earliest debuff expiry, or at the end of the tick.
@@ -32,10 +36,22 @@ namespace CostOfStaying.Domain
                     break;
 
                 double decay = player.TotalDecayPerSecond;
-                player.Vitality = Math.Max(0.0, player.Vitality - decay * segmentSeconds);
+                double nextVitality = Math.Max(0.0, player.Vitality - decay * segmentSeconds);
+                if (nextVitality != player.Vitality)
+                {
+                    player.Vitality = nextVitality;
+                    changed = true;
+                }
 
                 foreach (Debuff debuff in player.Debuffs)
-                    debuff.RemainingSeconds -= segmentSeconds;
+                {
+                    double nextRemaining = debuff.RemainingSeconds - segmentSeconds;
+                    if (nextRemaining != debuff.RemainingSeconds)
+                    {
+                        debuff.RemainingSeconds = nextRemaining;
+                        changed = true;
+                    }
+                }
 
                 remainingSeconds = Math.Max(0.0, remainingSeconds - segmentSeconds);
             }
@@ -44,8 +60,13 @@ namespace CostOfStaying.Domain
             for (int i = player.Debuffs.Count - 1; i >= 0; i--)
             {
                 if (player.Debuffs[i].RemainingSeconds <= 0)
+                {
                     player.RemoveDebuffAt(i);
+                    changed = true;
+                }
             }
+
+            return changed;
         }
     }
 }
