@@ -274,7 +274,7 @@ flowchart LR
 | المكوّن | موقعه الحالي | الحالة | مسؤولية التكامل التالية |
 |---|---|---|---|
 | Domain aggregate | `src/CostOfStaying.Domain` | IMPLEMENTED؛ D-03 encapsulation ACCEPTED/IMPLEMENTED | يبقى gameplay authority؛ safe operation contracts مطلوبة لكل handler |
-| Core composition/gate | `src/CostOfStaying.Core` | IMPLEMENTED | لا تستنتج Gameplay eligibility من VitalityAccount؛ ترحيل legacy consumers مع اختبارات |
+| Core composition/gate | `src/CostOfStaying.Core` | IMPLEMENTED؛ لا يستخدم تركيب Core وسجل العضوية حساباً mutable من `VitalityAccount`؛ بقيت `PlayerLifecycleState` و`PlayerGameplayState` كقيم عرض immutable وفق ADR-113 | لا تستنتج Gameplay eligibility من قيم العرض؛ اربط projection المستقبلي بمصدر Domain الموثوق |
 | Identity mapping | `src/CostOfStaying.Host/IdentityMappingRegistry.cs` | IMPLEMENTED / D2 APPROVED | أضف session→actor binding موثوقاً |
 | Host match owner | `src/CostOfStaying.Host/TrustedMatchRuntime.cs` | PARTIAL IMPLEMENTATION | استكمال typed handlers، lifecycle/session binding، atomicity، projections، multi-match manager |
 | Server mailbox | `src/CostOfStaying.Server.Runtime` | IMPLEMENTED PRIMITIVE + integrated in TrustedMatchRuntime | reconnect/session transport integration واختبارات impairment أوسع |
