@@ -64,7 +64,6 @@ namespace CostOfStaying.Domain
                     player.RemoveDebuffAt(i);
                 }
             }
-
         }
     }
 }
