@@ -7,6 +7,7 @@
 - `src/CostOfStaying.Domain/`: منطق المجال المستقل عن Unity، ويستهدف `netstandard2.1`.
 - `src/CostOfStaying.Core/`: طبقة Core منفصلة حالياً، وتستهدف `netstandard2.1`.
 - `src/CostOfStaying.Host/`: نقطة تركيب Host تحتوي سجل ربط الهوية ونموذج Trusted Match Runtime/serialization أولياً؛ ليست خادماً شبكياً إنتاجياً ولا تثبت اكتمال gameplay handlers أو atomicity أو reconnect/persistence.
+- `src/CostOfStaying.Server.Runtime/`: primitives أولية للـmailbox وحدود ingress والموارد ومعدل الأوامر والـtelemetry وعقد transport adapter؛ لا تمثل listener أو provider شبكياً إنتاجياً.
 - `tests/CostOfStaying.Domain.Tests/`: اختبارات NUnit تستهدف `.NET 10`.
 - `tests/CostOfStaying.Core.Tests/`: اختبارات NUnit تستهدف `.NET 10` وتستخدم SDK الجذري نفسه المحدد في `global.json`.
 - `tests/CostOfStaying.Host.Tests/` و`tests/CostOfStaying.Server.Runtime.Tests/`: اختبارات NUnit تستهدف `.NET 10` لطبقتي Host وServer Runtime.
@@ -49,7 +50,7 @@ python3 tools/playtest/run_sessions.py --sessions 10 --preset default
 
 ## Git وCI
 
-- `main` هو الفرع الدائم والمرجع الرسمي؛ سياسة المشروع تفرض الفروع وPull Requests ولا تسمح بالدفع المباشر. لقطة GitHub المتاحة بتاريخ 2026-12-07 أظهرت `protected=false` وrulesets فارغة؛ لذلك لا ندّعي أن الحماية أو required checks مفروضة إدارياً. يلزم مسؤول المستودع لتفعيلها والتحقق منها. لا تتجاوز أي حماية أو فحوص عند تفعيلها.
+- `main` هو الفرع الدائم والمرجع الرسمي؛ سياسة المشروع تفرض الفروع وPull Requests ولا تسمح بالدفع المباشر. إعادة التحقق من GitHub API بتاريخ 2026-12-27 أعادت `protected=false` و`protection.enabled=false` وrequired checks غير مفروضة وقائمة rulesets فارغة. لذلك لا توجد حماية فرع فعالة ظاهرة حالياً؛ يتتبع Issue #201 إعادة تفعيلها. لا تتجاوز أي حماية أو فحوص عند تفعيلها.
 - يوضح [جدول فحوص CI](docs/quality/CI_MATRIX.md) نطاق الاختبارات والأتمتة؛ وجود ملف Workflow لا يعني نجاح آخر تشغيل.
 - يفحص Gitleaks نطاق PR/push، وتوجد مهمة CLI منفصلة لمسح كل تاريخ Git المتاح عبر `git log --all` على main والجدولة والتشغيل اليدوي؛ لا يُعلن اكتمال المسح التاريخي قبل أول تشغيل ناجح وفرز نتائجه. ويفحص actionlint تعريفات Workflows، ويفحص zizmor مخاطر GitHub Actions. مراجع Actions مثبتة على SHAs كاملة، وzizmor مثبت على 1.33.1.
 - يثبت خط Python أداة Ruff على 0.17.6 ويفحص التنسيق والمخالفات في `tools/`. للتشغيل المحلي بعد تثبيت Ruff:
@@ -73,7 +74,7 @@ python3 tools/playtest/run_sessions.py --sessions 10 --preset default
 ## التوثيق والمساهمة
 
 - راجع `CONTRIBUTING.md` لسياسة المساهمة والاختبارات، و`docs/README.md` لفهرس الوثائق.
-- توجد على `main` سجلات ADR معتمدة (`ADR-101` إلى `ADR-106` اعتباراً من 2026-12-07)؛ يوضح `docs/adr/README.md` الحالات وسجل الاعتماد. اعتماد ADR-101 يحسم العقد المعماري، لكنه لا يعني اكتمال ترحيل Core/Domain أو تنفيذ Host/transport أو اعتماد قواعد لعب جديدة.
+- توجد سجلات ADR من `ADR-101` إلى `ADR-113`؛ `ADR-107` ما زال `PROPOSED` لاختيار شبكة Unity، بينما القرارات الأخرى مقبولة ضمن نطاقاتها المسجلة في `docs/adr/README.md`. اعتماد ADR-101 يحسم حدود Domain/Core ولا يعني اكتمال Host/transport أو اعتماد قواعد لعب جديدة.
 - السياسات الإجرائية الحالية وفهرسها موجودة في `docs/governance/`؛ أما قواعد اللعب وحد Domain/Core وبعض السياسات التقنية فما زالت مقترحة أو مفتوحة.
 - يحدد `docs/quality/VERIFICATION_SCOPE_NOTE_2026-11-23.md` SHA ونطاق تشغيلات CI وCodeQL وحدود قراءة التنبيهات.
 
