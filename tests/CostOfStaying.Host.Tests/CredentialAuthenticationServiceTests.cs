@@ -38,6 +38,71 @@ public sealed class CredentialAuthenticationServiceTests
     }
 
     [Test]
+    public void TryAddAuthenticatedPlayer_UsesVerifiedActorAndCreatesDomainPlayerInsideMailbox()
+    {
+        using TestSetup setup = CreateSetup();
+        var actor = new ActorId(9);
+        var verifier = new DelegateCredentialVerifier(_ =>
+            new CredentialVerificationResult(true, actor, null));
+        var service = CreateAuthenticationService(setup, verifier);
+
+        Result<ActorId> authenticated = Authenticate(setup, service, setup.ConnectionId, ValidRequest);
+        Assert.That(authenticated.IsSuccess, Is.True);
+
+        Assert.That(
+            setup.Runtime.TryAddAuthenticatedPlayer(
+                service,
+                setup.ConnectionId,
+                out Task<Result<Guid>>? completion),
+            Is.EqualTo(MailboxPostResult.Accepted));
+
+        Result<Guid> added = completion!.GetAwaiter().GetResult();
+        Assert.That(added.IsSuccess, Is.True);
+        Assert.That(added.Value, Is.Not.EqualTo(Guid.Empty));
+        Assert.That(setup.Membership.Contains(actor), Is.True);
+
+        Assert.That(
+            setup.Runtime.TryExecuteForActor<Guid>(
+                actor,
+                (_, player) => Result<Guid>.Success(player.Id),
+                out Task<Result<Guid>>? lookup),
+            Is.EqualTo(MailboxPostResult.Accepted));
+        Result<Guid> resolved = lookup!.GetAwaiter().GetResult();
+        Assert.That(resolved.IsSuccess, Is.True);
+        Assert.That(resolved.Value, Is.EqualTo(added.Value));
+
+        Assert.That(
+            setup.Runtime.TryAddAuthenticatedPlayer(
+                service,
+                setup.ConnectionId,
+                out Task<Result<Guid>>? duplicate),
+            Is.EqualTo(MailboxPostResult.Accepted));
+        Assert.That(duplicate!.GetAwaiter().GetResult().ErrorCode, Is.EqualTo(CoreErrorCode.Conflict));
+    }
+
+    [Test]
+    public void TryAddAuthenticatedPlayer_RejectsPendingSessionWithoutRosterMutation()
+    {
+        using TestSetup setup = CreateSetup();
+        var verifier = new DelegateCredentialVerifier(_ =>
+            new CredentialVerificationResult(true, new ActorId(9), null));
+        var service = CreateAuthenticationService(setup, verifier);
+
+        Assert.That(
+            setup.Runtime.TryAddAuthenticatedPlayer(
+                service,
+                setup.ConnectionId,
+                out Task<Result<Guid>>? completion),
+            Is.EqualTo(MailboxPostResult.Accepted));
+
+        Result<Guid> result = completion!.GetAwaiter().GetResult();
+        Assert.That(result.IsFailure, Is.True);
+        Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
+        Assert.That(verifier.Calls, Is.Zero);
+        Assert.That(setup.Membership.Count, Is.Zero);
+    }
+
+    [Test]
     public void TryAuthenticateConnection_DenyAllVerifierLeavesSessionPending()
     {
         using TestSetup setup = CreateSetup();
@@ -446,6 +511,7 @@ public sealed class CredentialAuthenticationServiceTests
         return new TestSetup(
             sessions,
             connections,
+            membership,
             session,
             second,
             connectionId,
@@ -459,6 +525,7 @@ public sealed class CredentialAuthenticationServiceTests
         public TestSetup(
             SessionRegistry sessions,
             IConnectionSessionRegistry connections,
+            IMatchMembershipRegistry membership,
             ISessionLifecycle session,
             ISessionLifecycle? secondSession,
             TransportConnectionId connectionId,
@@ -468,6 +535,7 @@ public sealed class CredentialAuthenticationServiceTests
         {
             Sessions = sessions;
             Connections = connections;
+            Membership = membership;
             Session = session;
             SecondSession = secondSession;
             ConnectionId = connectionId;
@@ -478,6 +546,7 @@ public sealed class CredentialAuthenticationServiceTests
 
         public SessionRegistry Sessions { get; }
         public IConnectionSessionRegistry Connections { get; }
+        public IMatchMembershipRegistry Membership { get; }
         public ISessionLifecycle Session { get; }
         public ISessionLifecycle? SecondSession { get; }
         public TransportConnectionId ConnectionId { get; }
