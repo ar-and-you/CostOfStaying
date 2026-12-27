@@ -103,6 +103,95 @@ public sealed class CredentialAuthenticationServiceTests
     }
 
     [Test]
+    public void TryExecuteForAuthenticatedConnection_ResolvesActorFromBoundSessionAndDomainRoster()
+    {
+        using TestSetup setup = CreateSetup();
+        var actor = new ActorId(9);
+        var verifier = new DelegateCredentialVerifier(_ =>
+            new CredentialVerificationResult(true, actor, null));
+        var service = CreateAuthenticationService(setup, verifier);
+        Assert.That(Authenticate(setup, service, setup.ConnectionId, ValidRequest).IsSuccess, Is.True);
+
+        Assert.That(
+            setup.Runtime.TryAddAuthenticatedPlayer(
+                service,
+                setup.ConnectionId,
+                out Task<Result<Guid>>? added),
+            Is.EqualTo(MailboxPostResult.Accepted));
+        Guid expectedPlayerId = added!.GetAwaiter().GetResult().Value;
+
+        Assert.That(
+            setup.Runtime.TryExecuteForAuthenticatedConnection<Guid>(
+                service,
+                setup.ConnectionId,
+                (_, player) => Result<Guid>.Success(player.Id),
+                out Task<Result<Guid>>? executed),
+            Is.EqualTo(MailboxPostResult.Accepted));
+
+        Result<Guid> result = executed!.GetAwaiter().GetResult();
+        Assert.That(result.IsSuccess, Is.True);
+        Assert.That(result.Value, Is.EqualTo(expectedPlayerId));
+    }
+
+    [Test]
+    public void TryExecuteForAuthenticatedConnection_RejectsDetachedConnectionWithoutInvokingDelegate()
+    {
+        using TestSetup setup = CreateSetup(initiallyAuthenticatedActor: new ActorId(9));
+        var service = CreateAuthenticationService(setup, new DenyAllCredentialVerifier());
+        bool invoked = false;
+
+        Assert.That(
+            setup.Runtime.TryDetachConnection(
+                service,
+                setup.ConnectionId,
+                out Task<Result<SessionId>>? detached),
+            Is.EqualTo(MailboxPostResult.Accepted));
+        Assert.That(detached!.GetAwaiter().GetResult().IsSuccess, Is.True);
+
+        Assert.That(
+            setup.Runtime.TryExecuteForAuthenticatedConnection<int>(
+                service,
+                setup.ConnectionId,
+                (_, _) =>
+                {
+                    invoked = true;
+                    return Result<int>.Success(1);
+                },
+                out Task<Result<int>>? executed),
+            Is.EqualTo(MailboxPostResult.Accepted));
+
+        Result<int> result = executed!.GetAwaiter().GetResult();
+        Assert.That(result.IsFailure, Is.True);
+        Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.NotFound));
+        Assert.That(invoked, Is.False);
+    }
+
+    [Test]
+    public void TryExecuteForAuthenticatedConnection_RejectsPendingSessionWithoutInvokingDelegate()
+    {
+        using TestSetup setup = CreateSetup();
+        var service = CreateAuthenticationService(setup, new DenyAllCredentialVerifier());
+        bool invoked = false;
+
+        Assert.That(
+            setup.Runtime.TryExecuteForAuthenticatedConnection<int>(
+                service,
+                setup.ConnectionId,
+                (_, _) =>
+                {
+                    invoked = true;
+                    return Result<int>.Success(1);
+                },
+                out Task<Result<int>>? executed),
+            Is.EqualTo(MailboxPostResult.Accepted));
+
+        Result<int> result = executed!.GetAwaiter().GetResult();
+        Assert.That(result.IsFailure, Is.True);
+        Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
+        Assert.That(invoked, Is.False);
+    }
+
+    [Test]
     public void TryDetachConnection_ClosesPendingSessionAndRemovesConnectionBinding()
     {
         using TestSetup setup = CreateSetup();
