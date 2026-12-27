@@ -48,6 +48,7 @@ namespace CostOfStaying.Host
     public sealed class TrustedMatchRuntime : IAsyncDisposable
     {
         private readonly object _stateGate = new object();
+        private readonly object _runtimeToken = new object();
         private readonly MatchId _coreMatchId;
         private readonly Guid _domainMatchId;
         private readonly IdentityMappingRegistry _identityMappings;
@@ -244,6 +245,186 @@ namespace CostOfStaying.Host
 
                     return operation(match, player);
                 },
+                out completion);
+        }
+
+        /// <summary>
+        /// Creates a credential-authentication seam owned by this exact match runtime.
+        /// Session and connection registries must belong to this runtime's MatchId and
+        /// must be backed by the same canonical SessionRegistry instance.
+        /// </summary>
+        public CredentialAuthenticationService CreateCredentialAuthenticationService(
+            ICredentialVerifier verifier,
+            ISessionRegistry sessions,
+            IConnectionSessionRegistry connections,
+            int maximumCredentialPayloadBytes)
+        {
+            ArgumentNullException.ThrowIfNull(sessions);
+            if (sessions.MatchId != _coreMatchId)
+                throw new ArgumentException("Session registry must belong to this match runtime.", nameof(sessions));
+            if (!(_membership is MatchPlayerRegistry ownedMembership) ||
+                !ownedMembership.SharesCompositionScope(sessions as SessionRegistry ?? throw new ArgumentException(
+                    "Credential authentication requires the canonical Core SessionRegistry.",
+                    nameof(sessions))))
+            {
+                throw new ArgumentException(
+                    "Session and membership registries must originate from the same CoreComposition instance.",
+                    nameof(sessions));
+            }
+
+            return new CredentialAuthenticationService(
+                verifier,
+                sessions,
+                connections,
+                maximumCredentialPayloadBytes,
+                _runtimeToken);
+        }
+
+        /// <summary>
+        /// Creates and binds a Pending session for a server-issued connection. SessionId and
+        /// TransportConnectionId must be allocated by trusted server infrastructure. Core
+        /// registration and connection binding run together inside this match's owner mailbox.
+        /// If binding fails, Core closes/removes the newly created session before returning.
+        /// </summary>
+        public MailboxPostResult TryCreatePendingSessionForConnection(
+            CredentialAuthenticationService authentication,
+            TransportConnectionId connectionId,
+            SessionId sessionId,
+            out Task<Result<SessionId>>? completion)
+        {
+            ArgumentNullException.ThrowIfNull(authentication);
+            if (!authentication.IsOwnedBy(_runtimeToken) || authentication.MatchId != _coreMatchId)
+                throw new ArgumentException(
+                    "Credential authentication service must be created by this exact match runtime.",
+                    nameof(authentication));
+            if (!connectionId.IsValid || !sessionId.IsValid)
+                throw new ArgumentException("Server-issued connection and session identities must be valid.");
+
+            return TryPost(
+                _ => authentication.CreatePendingSessionOnOwner(connectionId, sessionId),
+                out completion);
+        }
+
+        /// <summary>
+        /// Verifies credentials and binds the verifier-assigned ActorId to the pending session
+        /// resolved from a server-issued connection ID. The request is copied and size-checked
+        /// before enqueue, and verification/session mutation execute inside this match's
+        /// single-consumer mailbox alongside Tick and other owner operations.
+        /// </summary>
+        public MailboxPostResult TryAuthenticateConnection(
+            CredentialAuthenticationService authentication,
+            TransportConnectionId connectionId,
+            in CredentialVerificationRequest request,
+            out Task<Result<ActorId>>? completion)
+        {
+            ArgumentNullException.ThrowIfNull(authentication);
+            if (!authentication.IsOwnedBy(_runtimeToken) || authentication.MatchId != _coreMatchId)
+                throw new ArgumentException(
+                    "Credential authentication service must be created by this exact match runtime.",
+                    nameof(authentication));
+
+            CredentialVerificationRequest requestSnapshot = authentication.SnapshotRequest(request);
+            return TryPost(
+                _ => authentication.AuthenticateConnectionOnOwner(connectionId, requestSnapshot),
+                out completion);
+        }
+
+        /// <summary>
+        /// Executes trusted Host work for the ActorId authenticated on a currently bound
+        /// server-issued connection. The caller supplies no ActorId or SessionId. Connection,
+        /// session state, membership, identity mapping and Domain player existence are resolved
+        /// again inside the owner mailbox immediately before the delegate runs.
+        ///
+        /// The delegate remains trusted Host code only; never construct it from client input.
+        /// </summary>
+        public MailboxPostResult TryExecuteForAuthenticatedConnection<T>(
+            CredentialAuthenticationService authentication,
+            TransportConnectionId connectionId,
+            Func<DomainMatch, DomainPlayer, Result<T>> operation,
+            out Task<Result<T>>? completion)
+        {
+            ArgumentNullException.ThrowIfNull(authentication);
+            ArgumentNullException.ThrowIfNull(operation);
+            if (!authentication.IsOwnedBy(_runtimeToken) || authentication.MatchId != _coreMatchId)
+                throw new ArgumentException(
+                    "Credential authentication service must be created by this exact match runtime.",
+                    nameof(authentication));
+            if (!connectionId.IsValid)
+                throw new ArgumentException("Transport connection identity must be non-zero.", nameof(connectionId));
+
+            return TryPost(
+                match =>
+                {
+                    Result<ActorId> actor = authentication.ResolveAuthenticatedActorOnOwner(connectionId);
+                    if (actor.IsFailure)
+                        return Result<T>.Failure(actor.ErrorCode);
+
+                    if (!_membership.Contains(actor.Value) ||
+                        !_identityMappings.TryResolveDomainPlayer(_coreMatchId, actor.Value, out Guid domainPlayerId) ||
+                        !match.Players.TryGetValue(domainPlayerId, out DomainPlayer? player))
+                    {
+                        return Result<T>.Failure(CoreErrorCode.Unauthorized);
+                    }
+
+                    return operation(match, player);
+                },
+                out completion);
+        }
+
+        /// <summary>
+        /// Adds the player associated with an authenticated server-side connection.
+        /// ActorId is resolved from the pending-to-authenticated session binding, and the
+        /// Domain Player Guid is generated by Host. Membership registration, identity mapping
+        /// and Domain player creation execute in one mailbox work item.
+        /// </summary>
+        public MailboxPostResult TryAddAuthenticatedPlayer(
+            CredentialAuthenticationService authentication,
+            TransportConnectionId connectionId,
+            out Task<Result<Guid>>? completion)
+        {
+            ArgumentNullException.ThrowIfNull(authentication);
+            if (!authentication.IsOwnedBy(_runtimeToken) || authentication.MatchId != _coreMatchId)
+                throw new ArgumentException(
+                    "Credential authentication service must be created by this exact match runtime.",
+                    nameof(authentication));
+
+            if (!connectionId.IsValid)
+                throw new ArgumentException("Transport connection identity must be non-zero.", nameof(connectionId));
+
+            return TryPost(
+                match =>
+                {
+                    Result<ActorId> actor = authentication.ResolveAuthenticatedActorOnOwner(connectionId);
+                    if (actor.IsFailure)
+                        return Result<Guid>.Failure(actor.ErrorCode);
+
+                    return AddPlayer(match, actor.Value, Guid.NewGuid());
+                },
+                out completion);
+        }
+
+        /// <summary>
+        /// Detaches a server-issued connection through Core's session lifecycle contract.
+        /// Detach is serialized with credential verification, roster admission and Tick.
+        /// The existing Core semantics apply: Pending becomes Closed; Authenticated becomes
+        /// Disconnected. This method does not decide reconnect, roster, vote or cleanup policy.
+        /// </summary>
+        public MailboxPostResult TryDetachConnection(
+            CredentialAuthenticationService authentication,
+            TransportConnectionId connectionId,
+            out Task<Result<SessionId>>? completion)
+        {
+            ArgumentNullException.ThrowIfNull(authentication);
+            if (!authentication.IsOwnedBy(_runtimeToken) || authentication.MatchId != _coreMatchId)
+                throw new ArgumentException(
+                    "Credential authentication service must be created by this exact match runtime.",
+                    nameof(authentication));
+
+            if (!connectionId.IsValid)
+                throw new ArgumentException("Transport connection identity must be non-zero.", nameof(connectionId));
+
+            return TryPost(
+                _ => authentication.DetachConnectionOnOwner(connectionId),
                 out completion);
         }
 

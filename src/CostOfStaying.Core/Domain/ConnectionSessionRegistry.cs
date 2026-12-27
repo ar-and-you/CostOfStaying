@@ -38,6 +38,43 @@ namespace CostOfStaying.Core.Domain
         public int Count => _sessionByConnection.Count;
 
         /// <summary>
+        /// Creates a new Pending session and binds it to a server-issued connection as one
+        /// single-writer operation. If the connection binding fails after registration, the
+        /// just-created session is closed and removed before the failure is returned.
+        /// </summary>
+        public Result<SessionId> TryCreateAndBindPendingSession(
+            TransportConnectionId connectionId,
+            SessionId sessionId)
+        {
+            if (!connectionId.IsValid || !sessionId.IsValid)
+                return Result<SessionId>.Failure(CoreErrorCode.InvalidArgument);
+
+            if (!(_sessions is SessionRegistry canonicalSessions))
+                return Result<SessionId>.Failure(CoreErrorCode.InvalidState);
+
+            var session = new SessionLifecycle(sessionId);
+            Result registered = canonicalSessions.Register(session);
+            if (registered.IsFailure)
+                return Result<SessionId>.Failure(registered.ErrorCode);
+
+            Result bound = TryBind(connectionId, sessionId);
+            if (bound.IsFailure)
+            {
+                Result closed = session.TryClose();
+                Result removed = canonicalSessions.RemoveClosedSession(sessionId);
+                if (closed.IsFailure || removed.IsFailure)
+                {
+                    throw new InvalidOperationException(
+                        "Pending session compensation failed after connection binding was rejected.");
+                }
+
+                return Result<SessionId>.Failure(bound.ErrorCode);
+            }
+
+            return Result<SessionId>.Success(sessionId);
+        }
+
+        /// <summary>
         /// Binds a fresh server-issued connection ID to a registered Pending session.
         /// Binding happens before authentication so the trusted ingress can resolve the
         /// session while validating credentials. It never authenticates the session itself.
@@ -156,7 +193,11 @@ namespace CostOfStaying.Core.Domain
             return sessionId.IsValid && _connectionBySession.ContainsKey(sessionId);
         }
 
-        internal bool IsBackedBy(ISessionRegistry sessions)
+        /// <summary>
+        /// Returns whether this connection registry uses the exact session registry instance.
+        /// Composition roots use this to prevent cross-registry session identity confusion.
+        /// </summary>
+        public bool IsBackedBy(ISessionRegistry sessions)
         {
             return ReferenceEquals(_sessions, sessions);
         }

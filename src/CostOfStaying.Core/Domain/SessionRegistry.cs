@@ -15,19 +15,26 @@ namespace CostOfStaying.Core.Domain
         private readonly Dictionary<SessionId, ISessionLifecycle> _sessions =
             new Dictionary<SessionId, ISessionLifecycle>();
         private readonly List<SessionId> _orderedIds = new List<SessionId>();
+        private readonly object? _compositionScopeToken;
 
         internal SessionRegistry(int capacity)
-            : this(default, capacity)
+            : this(default, capacity, null)
         {
         }
 
         internal SessionRegistry(MatchId matchId, int capacity)
+            : this(matchId, capacity, null)
+        {
+        }
+
+        internal SessionRegistry(MatchId matchId, int capacity, object? compositionScopeToken)
         {
             if (capacity <= 0)
                 throw new ArgumentOutOfRangeException(nameof(capacity), "Session capacity must be positive.");
 
             MatchId = matchId;
             Capacity = capacity;
+            _compositionScopeToken = compositionScopeToken;
         }
 
         /// <summary>Owning match scope; default is reserved for isolated low-level tests.</summary>
@@ -35,6 +42,12 @@ namespace CostOfStaying.Core.Domain
 
         public int Capacity { get; }
         public int Count => _sessions.Count;
+
+        internal bool IsFromComposition(object? compositionScopeToken)
+        {
+            return compositionScopeToken is not null &&
+                ReferenceEquals(_compositionScopeToken, compositionScopeToken);
+        }
 
         public Result Register(ISessionLifecycle session)
         {
