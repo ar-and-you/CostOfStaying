@@ -120,13 +120,13 @@
 
 ### تحقق PR #205 — شريحة H2
 
-الرأس النهائي `9f564d464af308552d0afeb715c5809715ed4343` اجتاز 12 تشغيل Actions مرصودة بنجاح، بما فيها Core/Domain/Host/Server Runtime وPython Quality وDocumentation Governance وSecurity/Workflow وBranch Lifecycle وDependency Review/Research وCodeQL/dynamic PR.
+الرأس النهائي `6dd65cf5b146d62b2464593d3805bb52e815aec2` اجتاز 12 تشغيل Actions مرصودة بنجاح، بما فيها Core/Domain/Host/Server Runtime وPython Quality وDocumentation Governance وSecurity/Workflow وBranch Lifecycle وDependency Review/Research وCodeQL/dynamic PR.
 
 نتائج NUnit الفعلية من سجلات exact-head CI:
 - Core: 277/277.
 - Domain: 96/96.
 - Server Runtime: 65/65.
-- Host: 61/61.
+- Host: 62/62.
 
 جميعها صفر Failed وصفر Skipped. كما نجحت parity scenarios (C# مقابل Python مقابل golden)، وفحوص محاكي Python، وإحصاءات balance sweep، وافتراضات bot-voting، وفحوص CLI وtransport contract وsimulated-playtest smoke، مع توليد ورفع artifacts. هذه اختبارات آلية استكشافية، وليست اعتماداً للتوازن ولا اختبار لعب بشري.
 
@@ -138,6 +138,7 @@
 - `TryAddAuthenticatedPlayer` يستخرج ActorId من الجلسة المصادق عليها، ويولّد Domain Player Guid خادمياً، ثم ينفذ roster validation وCore membership وActorId→Domain Player mapping و`Domain.Match.AddPlayer` داخل mailbox واحد.
 - `TryExecuteForAuthenticatedConnection<T>` يستخرج ActorId من الاتصال المرتبط بجلسة Authenticated، ثم يعيد التحقق من membership والهوية ولاعب Domain داخل mailbox قبل تنفيذ trusted Host delegate؛ لا يقبل ActorId أو SessionId من المستدعي.
 - `TryDetachConnection` يمرر الفصل عبر mailbox ويطبق Core semantics الحالية فقط: Pending→Closed وAuthenticated→Disconnected، دون إزالة Domain Player أو اختيار سياسة reconnect/roster/vote.
+- اختبار ترتيب يثبت أن detach الموضوع في الطابور قبل authenticated Host operation يجعل العملية اللاحقة تفشل دون استدعاء delegate.
 - أخطاء verifier تفشل مغلقاً دون كشف تفاصيل الاستثناء.
 
 **ما لم يُنفذ:** لا provider حقيقي، ولا transport listener أو connection-ID allocator، ولا account store أو rate limiting/lockout، ولا session persistence أو durable Session→Domain Player mapping، ولا reconnect/multi-session policy، ولا typed gameplay handlers أو gameplay authorization. `TryExecuteForAuthenticatedConnection<T>` يقبل trusted Host delegate فقط؛ F-001-B ما زال شرطاً سابقاً لأي typed gameplay command. ربط ActorId بـDomain Player في PR #205 process-local فقط ولا يستمر بعد restart. verifier الحالي synchronous ويجب أن يظل bounded/local؛ provider بعيد يحتاج تصميماً async مستقلاً. لا يعني H2 أن نظام المصادقة إنتاجي.
