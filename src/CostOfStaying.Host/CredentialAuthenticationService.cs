@@ -180,6 +180,17 @@ namespace CostOfStaying.Host
             return Result<ActorId>.Success(session.ActorId.Value);
         }
 
+        /// <summary>
+        /// Detaches a server-issued connection through the existing Core lifecycle contract.
+        /// The caller must invoke this inside the owning TrustedMatchRuntime mailbox.
+        /// Pending sessions are closed; authenticated sessions become Disconnected.
+        /// No reconnect, roster or vote policy is applied here.
+        /// </summary>
+        internal Result<SessionId> DetachConnectionOnOwner(TransportConnectionId connectionId)
+        {
+            return _connections.TryDetach(connectionId);
+        }
+
         private static bool IsWellFormed(CredentialVerificationResult decision)
         {
             return decision.IsAuthenticated
