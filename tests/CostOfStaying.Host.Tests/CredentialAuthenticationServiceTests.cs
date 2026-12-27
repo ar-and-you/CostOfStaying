@@ -20,6 +20,87 @@ public sealed class CredentialAuthenticationServiceTests
         new(new MatchId(42), new byte[] { 0x11, 0x22, 0x33 });
 
     [Test]
+    public void TryCreatePendingSessionForConnection_CreatesAndBindsWithinMailbox()
+    {
+        using TestSetup setup = CreateSetup();
+        var actor = new ActorId(9);
+        var verifier = new DelegateCredentialVerifier(_ =>
+            new CredentialVerificationResult(true, actor, null));
+        var service = CreateAuthenticationService(setup, verifier);
+        var connectionId = new TransportConnectionId(51);
+        var sessionId = new SessionId(6);
+
+        Assert.That(
+            setup.Runtime.TryCreatePendingSessionForConnection(
+                service,
+                connectionId,
+                sessionId,
+                out Task<Result<SessionId>>? created),
+            Is.EqualTo(MailboxPostResult.Accepted));
+
+        Result<SessionId> createResult = created!.GetAwaiter().GetResult();
+        Assert.That(createResult.IsSuccess, Is.True);
+        Assert.That(createResult.Value, Is.EqualTo(sessionId));
+        Assert.That(setup.Sessions.Count, Is.EqualTo(2));
+        Assert.That(setup.Connections.GetSessionId(connectionId).Value, Is.EqualTo(sessionId));
+        Assert.That(setup.Sessions.Get(sessionId).Value.State, Is.EqualTo(SessionState.Pending));
+
+        Assert.That(
+            setup.Runtime.TryAuthenticateConnection(
+                service,
+                connectionId,
+                ValidRequest,
+                out Task<Result<ActorId>>? authenticated),
+            Is.EqualTo(MailboxPostResult.Accepted));
+        Assert.That(authenticated!.GetAwaiter().GetResult().Value, Is.EqualTo(actor));
+        Assert.That(setup.Sessions.Get(sessionId).Value.ActorId, Is.EqualTo(actor));
+    }
+
+    [Test]
+    public void TryCreatePendingSessionForConnection_CompensatesWhenConnectionIsAlreadyBound()
+    {
+        using TestSetup setup = CreateSetup();
+        var service = CreateAuthenticationService(setup, new DenyAllCredentialVerifier());
+
+        Assert.That(
+            setup.Runtime.TryCreatePendingSessionForConnection(
+                service,
+                setup.ConnectionId,
+                new SessionId(6),
+                out Task<Result<SessionId>>? completion),
+            Is.EqualTo(MailboxPostResult.Accepted));
+
+        Result<SessionId> result = completion!.GetAwaiter().GetResult();
+        Assert.That(result.IsFailure, Is.True);
+        Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.Conflict));
+        Assert.That(setup.Sessions.Count, Is.EqualTo(1));
+        Assert.That(setup.Sessions.Get(new SessionId(6)).ErrorCode, Is.EqualTo(CoreErrorCode.NotFound));
+        Assert.That(setup.Connections.GetSessionId(setup.ConnectionId).Value, Is.EqualTo(setup.Session.SessionId));
+    }
+
+    [Test]
+    public void TryCreatePendingSessionForConnection_DoesNotBindWhenSessionIdAlreadyExists()
+    {
+        using TestSetup setup = CreateSetup();
+        var service = CreateAuthenticationService(setup, new DenyAllCredentialVerifier());
+        var newConnection = new TransportConnectionId(51);
+
+        Assert.That(
+            setup.Runtime.TryCreatePendingSessionForConnection(
+                service,
+                newConnection,
+                setup.Session.SessionId,
+                out Task<Result<SessionId>>? completion),
+            Is.EqualTo(MailboxPostResult.Accepted));
+
+        Result<SessionId> result = completion!.GetAwaiter().GetResult();
+        Assert.That(result.IsFailure, Is.True);
+        Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.Conflict));
+        Assert.That(setup.Sessions.Count, Is.EqualTo(1));
+        Assert.That(setup.Connections.GetSessionId(newConnection).ErrorCode, Is.EqualTo(CoreErrorCode.NotFound));
+    }
+
+    [Test]
     public void TryAuthenticateConnection_UsesVerifierActorAndAuthenticatesBoundPendingSession()
     {
         using TestSetup setup = CreateSetup();
