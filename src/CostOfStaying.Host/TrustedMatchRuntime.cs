@@ -337,6 +337,31 @@ namespace CostOfStaying.Host
         }
 
         /// <summary>
+        /// Detaches a server-issued connection through Core's session lifecycle contract.
+        /// Detach is serialized with credential verification, roster admission and Tick.
+        /// The existing Core semantics apply: Pending becomes Closed; Authenticated becomes
+        /// Disconnected. This method does not decide reconnect, roster, vote or cleanup policy.
+        /// </summary>
+        public MailboxPostResult TryDetachConnection(
+            CredentialAuthenticationService authentication,
+            TransportConnectionId connectionId,
+            out Task<Result<SessionId>>? completion)
+        {
+            ArgumentNullException.ThrowIfNull(authentication);
+            if (!authentication.IsOwnedBy(_runtimeToken) || authentication.MatchId != _coreMatchId)
+                throw new ArgumentException(
+                    "Credential authentication service must be created by this exact match runtime.",
+                    nameof(authentication));
+
+            if (!connectionId.IsValid)
+                throw new ArgumentException("Transport connection identity must be non-zero.", nameof(connectionId));
+
+            return TryPost(
+                _ => authentication.DetachConnectionOnOwner(connectionId),
+                out completion);
+        }
+
+        /// <summary>
         /// Completes the mailbox, drains already accepted work, awaits the consumer, then
         /// releases match-scoped identity/membership and the process resource lease.
         /// Cleanup is idempotent. A consumer fault is rethrown after cleanup.
