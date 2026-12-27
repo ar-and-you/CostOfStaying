@@ -88,6 +88,21 @@ namespace CostOfStaying.Host
         }
 
         /// <summary>
+        /// Creates a server-owned Pending session and binds it to a server-issued connection.
+        /// This method must run inside the owning TrustedMatchRuntime mailbox. Both identifiers
+        /// are allocated by trusted server infrastructure, never accepted from client payload.
+        /// </summary>
+        internal Result<SessionId> CreatePendingSessionOnOwner(
+            TransportConnectionId connectionId,
+            SessionId sessionId)
+        {
+            if (!connectionId.IsValid || !sessionId.IsValid)
+                return Result<SessionId>.Failure(CoreErrorCode.InvalidArgument);
+
+            return _connections.TryCreateAndBindPendingSession(connectionId, sessionId);
+        }
+
+        /// <summary>
         /// Runs only inside the TrustedMatchRuntime mailbox. It resolves the session solely
         /// from the server-issued connection ID and takes ActorId only from the verifier.
         /// The binding and pending state are rechecked after verification before mutation.
