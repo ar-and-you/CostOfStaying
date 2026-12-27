@@ -103,6 +103,115 @@ public sealed class CredentialAuthenticationServiceTests
     }
 
     [Test]
+    public void TryDetachConnection_ClosesPendingSessionAndRemovesConnectionBinding()
+    {
+        using TestSetup setup = CreateSetup();
+        var service = CreateAuthenticationService(setup, new DenyAllCredentialVerifier());
+
+        Assert.That(
+            setup.Runtime.TryDetachConnection(
+                service,
+                setup.ConnectionId,
+                out Task<Result<SessionId>>? completion),
+            Is.EqualTo(MailboxPostResult.Accepted));
+
+        Result<SessionId> detached = completion!.GetAwaiter().GetResult();
+        Assert.That(detached.IsSuccess, Is.True);
+        Assert.That(detached.Value, Is.EqualTo(setup.Session.SessionId));
+        Assert.That(setup.Session.State, Is.EqualTo(SessionState.Closed));
+        Assert.That(setup.Session.ActorId, Is.Null);
+        Assert.That(
+            setup.Connections.GetSessionId(setup.ConnectionId).ErrorCode,
+            Is.EqualTo(CoreErrorCode.NotFound));
+        Assert.That(setup.Membership.Count, Is.Zero);
+    }
+
+    [Test]
+    public void TryDetachConnection_DisconnectsAuthenticatedSessionAndPreservesActor()
+    {
+        var actor = new ActorId(9);
+        using TestSetup setup = CreateSetup(initiallyAuthenticatedActor: actor);
+        var service = CreateAuthenticationService(setup, new DenyAllCredentialVerifier());
+
+        Assert.That(
+            setup.Runtime.TryDetachConnection(
+                service,
+                setup.ConnectionId,
+                out Task<Result<SessionId>>? completion),
+            Is.EqualTo(MailboxPostResult.Accepted));
+
+        Result<SessionId> detached = completion!.GetAwaiter().GetResult();
+        Assert.That(detached.IsSuccess, Is.True);
+        Assert.That(setup.Session.State, Is.EqualTo(SessionState.Disconnected));
+        Assert.That(setup.Session.ActorId, Is.EqualTo(actor));
+        Assert.That(
+            setup.Connections.GetSessionId(setup.ConnectionId).ErrorCode,
+            Is.EqualTo(CoreErrorCode.NotFound));
+
+        Assert.That(
+            setup.Runtime.TryAddAuthenticatedPlayer(
+                service,
+                setup.ConnectionId,
+                out Task<Result<Guid>>? add),
+            Is.EqualTo(MailboxPostResult.Accepted));
+        Assert.That(add!.GetAwaiter().GetResult().IsFailure, Is.True);
+    }
+
+    [Test]
+    public void TryDetachConnection_IsQueuedBehindCurrentOwnerOperation()
+    {
+        var actor = new ActorId(9);
+        using TestSetup setup = CreateSetup(initiallyAuthenticatedActor: actor, mailboxCapacity: 4);
+        var service = CreateAuthenticationService(setup, new DenyAllCredentialVerifier());
+
+        Assert.That(
+            setup.Runtime.TryAddAuthenticatedPlayer(
+                service,
+                setup.ConnectionId,
+                out Task<Result<Guid>>? added),
+            Is.EqualTo(MailboxPostResult.Accepted));
+        Assert.That(added!.GetAwaiter().GetResult().IsSuccess, Is.True);
+
+        using var entered = new ManualResetEventSlim(false);
+        using var release = new ManualResetEventSlim(false);
+        Assert.That(
+            setup.Runtime.TryExecuteForActor<int>(
+                actor,
+                (_, _) =>
+                {
+                    entered.Set();
+                    if (!release.Wait(TimeSpan.FromSeconds(5)))
+                        throw new TimeoutException("The test did not release the mailbox operation.");
+                    return Result<int>.Success(1);
+                },
+                out Task<Result<int>>? blocking),
+            Is.EqualTo(MailboxPostResult.Accepted));
+        Assert.That(entered.Wait(TimeSpan.FromSeconds(5)), Is.True);
+
+        try
+        {
+            Assert.That(
+                setup.Runtime.TryDetachConnection(
+                    service,
+                    setup.ConnectionId,
+                    out Task<Result<SessionId>>? detached),
+                Is.EqualTo(MailboxPostResult.Accepted));
+            Assert.That(detached!.IsCompleted, Is.False);
+
+            release.Set();
+            Assert.That(blocking!.GetAwaiter().GetResult().IsSuccess, Is.True);
+
+            Result<SessionId> result = detached.GetAwaiter().GetResult();
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(setup.Session.State, Is.EqualTo(SessionState.Disconnected));
+        }
+        finally
+        {
+            release.Set();
+        }
+    }
+
+    [Test]
     public void TryAuthenticateConnection_DenyAllVerifierLeavesSessionPending()
     {
         using TestSetup setup = CreateSetup();
