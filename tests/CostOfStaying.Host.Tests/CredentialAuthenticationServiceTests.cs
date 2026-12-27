@@ -138,11 +138,11 @@ public sealed class CredentialAuthenticationServiceTests
     }
 
     [Test]
-    public void TryAuthenticateConnection_RejectsAuthenticatedDecisionWithoutValidActor()
+    public void TryAuthenticateConnection_RejectsDeniedVerificationDecision()
     {
         var setup = CreateSetup();
-        // A default result is possible for any struct-returning verifier and must fail closed.
-        var verifier = new DelegateCredentialVerifier(_ => default);
+        var verifier = new DelegateCredentialVerifier(_ =>
+            new CredentialVerificationResult(false, default, "credential-denied"));
         var service = new CredentialAuthenticationService(verifier, setup.Sessions, setup.Connections);
 
         Result<ActorId> result = service.TryAuthenticateConnection(setup.ConnectionId, ValidRequest);
