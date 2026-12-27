@@ -61,3 +61,16 @@ PR واحد؛ التراجع = إزالة الواجهة والتركيب الا
 **أثر المراجعة على هذا القرار المقترح:** بقي فصل seam عن اختيار provider، مع توضيح أثر الرفض الافتراضي إذا وُصل بـ ingress عامل. يحدد أي اقتراح لاحق لموفر حقيقي ASVS Level وAAL المستهدفين وفق NIST 800-63b قبل تقييم البدائل التقنية.
 
 - المرجع التخصصي لنموذج الخادم الموثوق (authoritative server): Gabriel Gambetta, "Client-Server Game Architecture": <https://www.gabrielgambetta.com/client-server-game-architecture.html> و Glenn Fiedler, "Networked Physics": <https://gafferongames.com/post/networked_physics_2004/> — في ingress مستقبلي، يتحقق الخادم من الأفعال ولا يثق بمدخلات العميل. يصف هذا المقترح فصل إثبات هوية الجلسة عن تفويض أفعال اللعب؛ لا يثبت وجود ingress إنتاجي حالي ولا يدعي أن هذه الوثيقة تنفذ تحققاً.
+
+
+## ملحق التكامل Host H2 — 2026-12-27
+
+أضيف على فرع H2 (PR #205 المقترح) حد تطبيق يربط قرار verifier بجلسة Core عبر Host:
+
+- `CredentialAuthenticationService` يستخدم النسخة الرسمية من `SessionRegistry` ونفس النسخة التي يعتمد عليها `ConnectionSessionRegistry`، ويرفض أي تركيب غير متطابق.
+- لا يقبل المسار `SessionId` أو `ActorId` من payload؛ يستخرج Pending session من `TransportConnectionId` الخادمي، ويأخذ ActorId فقط من نتيجة verifier.
+- `TrustedMatchRuntime.TryAuthenticateConnection` يمرر العملية إلى mailbox الخاص بالمباراة، بالتسلسل نفسه المستخدم لـTick وبقية عمليات المالك.
+- يُنسخ payload المشفر بعد التحقق من سقف bytes المكوّن قبل إدخاله إلى mailbox؛ يمنع ذلك تغيير المصفوفة الأصلية بعد enqueue.
+- يعاد التحقق من binding والجلسة نفسها بعد عودة verifier؛ أخطاء verifier تفشل مغلقاً بـ`Unavailable` دون كشف نص الاستثناء أو faulting للمباراة.
+
+**الحدود:** لا يوجد provider حقيقي أو transport ingress أو session persistence أو سياسة reconnect أو سياسة multi-session أو ربط Session→Domain Player أو gameplay authorization. هذه الشريحة لا تختار JWT/OAuth ولا تحدد ASVS/AAL أو قيماً تشغيلية غير معتمدة.
