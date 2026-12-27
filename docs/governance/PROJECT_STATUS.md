@@ -126,7 +126,7 @@
 - Core: 277/277.
 - Domain: 96/96.
 - Server Runtime: 65/65.
-- Host: 53/53.
+- Host: 55/55.
 
 جميعها صفر Failed وصفر Skipped. كما نجحت parity scenarios (C# مقابل Python مقابل golden)، وفحوص محاكي Python، وإحصاءات balance sweep، وافتراضات bot-voting، وفحوص CLI وtransport contract وsimulated-playtest smoke، مع توليد ورفع artifacts. هذه اختبارات آلية استكشافية، وليست اعتماداً للتوازن ولا اختبار لعب بشري.
 
@@ -135,9 +135,10 @@
 - المصادقة تمر عبر mailbox المالك نفسه في `TrustedMatchRuntime`، لا عبر استدعاء جانبي خارج حلقة المباراة.
 - التحقق من تطابق CoreComposition بين session/membership registries، والتأكد من exact registry backing، وربط الخدمة بمالك Runtime المحدد.
 - حد حجم payload مطلوب من configuration ونسخ payload قبل enqueue، ثم إعادة التحقق من connection/session قبل تحويل الحالة إلى Authenticated.
+- `TryAddAuthenticatedPlayer` يستخرج ActorId من الجلسة المصادق عليها، ويولّد Domain Player Guid خادمياً، ثم ينفذ roster validation وCore membership وActorId→Domain Player mapping و`Domain.Match.AddPlayer` داخل mailbox واحد.
 - أخطاء verifier تفشل مغلقاً دون كشف تفاصيل الاستثناء.
 
-**ما لم يُنفذ:** لا provider حقيقي، ولا transport listener أو connection-ID allocator، ولا account store أو rate limiting/lockout، ولا session persistence، ولا reconnect/multi-session policy، ولا Session→Domain Player mapping، ولا gameplay authorization. verifier الحالي synchronous ويجب أن يظل bounded/local؛ provider بعيد يحتاج تصميماً async مستقلاً. لا يعني H2 أن نظام المصادقة إنتاجي.
+**ما لم يُنفذ:** لا provider حقيقي، ولا transport listener أو connection-ID allocator، ولا account store أو rate limiting/lockout، ولا session persistence أو durable Session→Domain Player mapping، ولا reconnect/multi-session policy، ولا gameplay authorization. ربط ActorId بـDomain Player في PR #205 process-local فقط ولا يستمر بعد restart. verifier الحالي synchronous ويجب أن يظل bounded/local؛ provider بعيد يحتاج تصميماً async مستقلاً. لا يعني H2 أن نظام المصادقة إنتاجي.
 
 ### حالة main والحوكمة
 
