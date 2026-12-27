@@ -67,7 +67,7 @@ PR واحد؛ التراجع = إزالة الواجهة والتركيب الا
 
 أضيف على فرع H2 (PR #205 المقترح) حد تطبيق يربط قرار verifier بجلسة Core عبر Host:
 
-- `CredentialAuthenticationService` يستخدم النسخة الرسمية من `SessionRegistry` ونفس النسخة التي يعتمد عليها `ConnectionSessionRegistry`، ويرفض أي تركيب غير متطابق.
+- `TrustedMatchRuntime.CreateCredentialAuthenticationService` هو المصنع الوحيد للخدمة. يجب أن يكون `SessionRegistry` وHost membership registry من نسخة `CoreComposition` نفسها (opaque scope token)، ويجب أن يعتمد `ConnectionSessionRegistry` على نسخة `SessionRegistry` عينها. تُربط الخدمة كذلك بـowner token الخاص بـTrustedMatchRuntime المحدد؛ لا تقبلها نسخة Runtime أخرى حتى لو تطابق `MatchId`.
 - لا يقبل المسار `SessionId` أو `ActorId` من payload؛ يستخرج Pending session من `TransportConnectionId` الخادمي، ويأخذ ActorId فقط من نتيجة verifier.
 - `TrustedMatchRuntime.TryAuthenticateConnection` يمرر العملية إلى mailbox الخاص بالمباراة، بالتسلسل نفسه المستخدم لـTick وبقية عمليات المالك.
 - يُنسخ payload المشفر بعد التحقق من سقف bytes المكوّن قبل إدخاله إلى mailbox؛ يمنع ذلك تغيير المصفوفة الأصلية بعد enqueue.
