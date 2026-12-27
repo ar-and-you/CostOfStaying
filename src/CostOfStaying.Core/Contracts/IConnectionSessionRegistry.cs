@@ -13,6 +13,15 @@ namespace CostOfStaying.Core.Contracts
         int Capacity { get; }
         int Count { get; }
 
+        /// <summary>
+        /// Creates a server-owned Pending session and binds it to the supplied server-issued
+        /// connection identity. If binding fails, the new session is closed and removed so
+        /// no unbound session slot is leaked. Single-writer/server-serialized.
+        /// </summary>
+        Result<SessionId> TryCreateAndBindPendingSession(
+            TransportConnectionId connectionId,
+            SessionId sessionId);
+
         Result TryBind(TransportConnectionId connectionId, SessionId sessionId);
         Result<SessionId> GetSessionId(TransportConnectionId connectionId);
         Result<TransportConnectionId> GetConnectionId(SessionId sessionId);
