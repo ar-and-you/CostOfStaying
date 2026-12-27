@@ -375,6 +375,25 @@ public sealed class CredentialAuthenticationServiceTests
     }
 
     [Test]
+    public void RuntimeFactory_RejectsRegistriesFromAnotherCompositionWithSameMatchId()
+    {
+        using TestSetup setup = CreateSetup();
+        CoreComposition otherComposition = CoreComposition.Create(new MatchId(42));
+        SessionRegistry otherSessions = otherComposition.CreateSessionRegistry(4);
+        IConnectionSessionRegistry otherConnections =
+            otherComposition.CreateConnectionSessionRegistry(otherSessions, 4);
+
+        Assert.Throws<ArgumentException>(() =>
+        {
+            _ = setup.Runtime.CreateCredentialAuthenticationService(
+                new DenyAllCredentialVerifier(),
+                otherSessions,
+                otherConnections,
+                MaximumCredentialPayloadBytes);
+        });
+    }
+
+    [Test]
     public void Runtime_RejectsCredentialServiceCreatedByAnotherRuntimeWithSameMatchId()
     {
         using TestSetup first = CreateSetup();
