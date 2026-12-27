@@ -109,3 +109,23 @@ The host must not let a client call Domain APIs directly or choose arbitrary Pla
 ## 8. Explicit non-claims
 
 This contract is not an implementation of transport, authentication, authorization provider, server-side movement, rate limiting, persistence, anti-cheat, or reconnect. The console playtest prototype bypasses these boundaries and is suitable only for deterministic local experiments against Domain.
+
+
+## 9. H2 implementation slice — credential-to-session binding (PR #205 branch)
+
+The current implementation on the dedicated H2 branch adds a Host-only composition seam:
+
+- `CredentialAuthenticationService` is built from the canonical `SessionRegistry` and the exact `ConnectionSessionRegistry` backed by it. It rejects a mismatched registry instance and requires a positive configured maximum credential-payload byte count.
+- The public operation is exposed through `TrustedMatchRuntime.TryAuthenticateConnection(...)`; it is posted to the same bounded single-consumer mailbox as AddPlayer/Start/Tick/actor work. The authentication service's state-changing routine is internal and can be called only by Host code in the same assembly.
+- The runtime checks that the service belongs to the same `MatchId`, validates the request and configured size bound, then copies the encrypted payload before mailbox admission. This prevents mutation of the caller's backing array after enqueue from changing the verifier input.
+- Inside the owner turn, the Host resolves the Pending session from the server-issued `TransportConnectionId`; no `SessionId` or `ActorId` is accepted from the request. The verifier alone returns the ActorId.
+- The owner rechecks the connection→session mapping and the exact pending session instance after verification, then calls `TryAuthenticate`. A verifier exception is converted to `Unavailable` without exposing exception text or faulting the match runtime.
+- Invalid/default request, wrong-match request and oversized payload are rejected before copying/enqueueing. Default or contradictory verifier decisions fail closed.
+
+### Evidence and limits
+
+The test slice covers allow/deny, unknown/invalid connection, already-authenticated session, wrong match, malformed/oversized request, malformed verifier outcomes, verifier exception, revalidation after detach, two independently bound sessions, and immutable payload snapshot behavior while earlier work blocks the mailbox.
+
+**This is not a production authentication system.** No real credential provider, transport listener, connection-ID allocator, account database, session persistence, rate limiter, retry/lockout policy or session→Domain Player binding is included. Provider choice and ASVS/AAL target remain separate decisions. The caller must provide the configured payload cap from the future transport contract; no numeric production cap is selected here.
+
+The service is single-writer by construction through the public runtime entry point. Direct mutation of Core registries outside the Host owner would still violate the documented ownership rule. Reconnect, multi-session-per-account policy, player roster admission and gameplay authorization remain separate unresolved gates.
