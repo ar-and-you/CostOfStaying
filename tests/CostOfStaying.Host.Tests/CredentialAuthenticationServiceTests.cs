@@ -247,6 +247,77 @@ public sealed class CredentialAuthenticationServiceTests
     }
 
     [Test]
+    public void TryDetachConnection_QueuedBeforeAuthenticatedOperationPreventsThatOperation()
+    {
+        var actor = new ActorId(9);
+        using TestSetup setup = CreateSetup(initiallyAuthenticatedActor: actor, mailboxCapacity: 4);
+        var service = CreateAuthenticationService(setup, new DenyAllCredentialVerifier());
+
+        Assert.That(
+            setup.Runtime.TryAddAuthenticatedPlayer(
+                service,
+                setup.ConnectionId,
+                out Task<Result<Guid>>? added),
+            Is.EqualTo(MailboxPostResult.Accepted));
+        Assert.That(added!.GetAwaiter().GetResult().IsSuccess, Is.True);
+
+        using var entered = new ManualResetEventSlim(false);
+        using var release = new ManualResetEventSlim(false);
+        Assert.That(
+            setup.Runtime.TryExecuteForActor<int>(
+                actor,
+                (_, _) =>
+                {
+                    entered.Set();
+                    if (!release.Wait(TimeSpan.FromSeconds(5)))
+                        throw new TimeoutException("The test did not release the mailbox operation.");
+                    return Result<int>.Success(1);
+                },
+                out Task<Result<int>>? blocking),
+            Is.EqualTo(MailboxPostResult.Accepted));
+        Assert.That(entered.Wait(TimeSpan.FromSeconds(5)), Is.True);
+
+        bool authenticatedOperationInvoked = false;
+        try
+        {
+            Assert.That(
+                setup.Runtime.TryDetachConnection(
+                    service,
+                    setup.ConnectionId,
+                    out Task<Result<SessionId>>? detached),
+                Is.EqualTo(MailboxPostResult.Accepted));
+            Assert.That(
+                setup.Runtime.TryExecuteForAuthenticatedConnection<int>(
+                    service,
+                    setup.ConnectionId,
+                    (_, _) =>
+                    {
+                        authenticatedOperationInvoked = true;
+                        return Result<int>.Success(1);
+                    },
+                    out Task<Result<int>>? afterDetach),
+                Is.EqualTo(MailboxPostResult.Accepted));
+
+            Assert.That(detached!.IsCompleted, Is.False);
+            Assert.That(afterDetach!.IsCompleted, Is.False);
+
+            release.Set();
+            Assert.That(blocking!.GetAwaiter().GetResult().IsSuccess, Is.True);
+            Assert.That(detached.GetAwaiter().GetResult().IsSuccess, Is.True);
+
+            Result<int> operationResult = afterDetach.GetAwaiter().GetResult();
+            Assert.That(operationResult.IsFailure, Is.True);
+            Assert.That(operationResult.ErrorCode, Is.EqualTo(CoreErrorCode.NotFound));
+            Assert.That(authenticatedOperationInvoked, Is.False);
+            Assert.That(setup.Session.State, Is.EqualTo(SessionState.Disconnected));
+        }
+        finally
+        {
+            release.Set();
+        }
+    }
+
+    [Test]
     public void TryDetachConnection_IsQueuedBehindCurrentOwnerOperation()
     {
         var actor = new ActorId(9);
