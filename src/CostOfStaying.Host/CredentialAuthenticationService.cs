@@ -16,16 +16,19 @@ namespace CostOfStaying.Host
         private readonly ICredentialVerifier _verifier;
         private readonly SessionRegistry _sessions;
         private readonly ConnectionSessionRegistry _connections;
+        private readonly object _ownerToken;
 
-        public CredentialAuthenticationService(
+        internal CredentialAuthenticationService(
             ICredentialVerifier verifier,
             ISessionRegistry sessions,
             IConnectionSessionRegistry connections,
-            int maximumCredentialPayloadBytes)
+            int maximumCredentialPayloadBytes,
+            object ownerToken)
         {
             ArgumentNullException.ThrowIfNull(verifier);
             ArgumentNullException.ThrowIfNull(sessions);
             ArgumentNullException.ThrowIfNull(connections);
+            ArgumentNullException.ThrowIfNull(ownerToken);
 
             if (maximumCredentialPayloadBytes <= 0)
                 throw new ArgumentOutOfRangeException(
@@ -52,6 +55,7 @@ namespace CostOfStaying.Host
             _sessions = canonicalSessions;
             _connections = canonicalConnections;
             MaximumCredentialPayloadBytes = maximumCredentialPayloadBytes;
+            _ownerToken = ownerToken;
         }
 
         /// <summary>The match scope owned by this authentication service.</summary>
@@ -59,6 +63,11 @@ namespace CostOfStaying.Host
 
         /// <summary>Configured bound applied before credential bytes are queued/copied.</summary>
         public int MaximumCredentialPayloadBytes { get; }
+
+        internal bool IsOwnedBy(object ownerToken)
+        {
+            return ReferenceEquals(_ownerToken, ownerToken);
+        }
 
         /// <summary>
         /// Creates an immutable-by-ownership snapshot of the request before mailbox admission.
