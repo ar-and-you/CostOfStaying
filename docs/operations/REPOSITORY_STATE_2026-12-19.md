@@ -124,3 +124,68 @@
 - PR #202: جميع التشغيلات العشرة المرصودة على الرأس `15f6891968eb8d45e7c4903b746504947d524b3b` نجحت؛ job Dependency Review نجح في run `52134707297`.
 - PR #197: جميع التشغيلات العشرة المرصودة على الرأس `63f39bf5df57560b454a2cc8ec9af673997e5027` نجحت.
 - PR #203: على الرأس `8adab19a11275f242f774f76256c4a6316ea615e` نجح Documentation Governance وSecurity & Workflow Hardening؛ كانت بقية فحوص PR قيد التنفيذ/الانتظار في آخر قراءة. أعد التحقق من الرأس النهائي قبل أي وصف لاكتمال CI.
+
+
+---
+
+## ملحق إعادة التحقق — 2026-12-27 17:09 UTC
+
+**المصدر الحي:** GitHub API. **main:** `62ddf142ba6369ae35d4e44138979ffd6ff6f9de`.  
+هذه لقطة أحدث من الملحقات السابقة في هذه الوثيقة؛ لا تعيد كتابة التاريخ ولا تنسب نتائج فحص إلى SHA مختلف.
+
+### Git والحماية
+
+- الفرع الافتراضي `main` لا يزال عند SHA أعلاه.
+- `protected=false` و`protection.enabled=false`، مع required checks غير مفروضة. Issue #201 لا يزال مفتوحاً.
+- سياسة المشروع نفسها تفرض branch + PR وتمنع direct push/force-push، حتى مع غياب enforcement الإداري.
+- لم تتغير إعدادات الحماية في هذه المتابعة.
+
+### الفروع وطلبات السحب
+
+أعادت قراءة GitHub API تسعة PRs مفتوحة وكلها Draft، و13 فرعاً ظاهراً بما فيها `main`:
+
+| PR | الرأس | النطاق | CI الحالي |
+|---:|---|---|---|
+| #205 | `eb4175157c3ef49869115611ec23b4d85e811d56` | H2 credential-to-session binding داخل Host mailbox | PASSED؛ لم يدمج |
+| #204 | `a6219f939e0a01bdd9c3cb55b008be35d0ac1fe1` | ADR-111 credential result invariants | PASSED؛ لم يدمج |
+| #203 | `bd8f0b3eb13018c2ebceef35cbe4a420f8627f05` | تحديث الحالة/المعمارية/الحوكمة | Draft؛ التحديث الحالي يُختبر بعد توثيقه |
+| #202 | `15f6891968eb8d45e7c4903b746504947d524b3b` | technology/scale/product documentation | PASSED؛ لم يدمج |
+| #197 | `63f39bf5df57560b454a2cc8ec9af673997e5027` | Domain AggregateChangeVersion | PASSED؛ لم يدمج |
+| #200 | — | استراتيجية المنتج والنمو | Draft / open |
+| #199 | — | تدقيق التوسع والاعتمادية | Draft / open |
+| #192 | `bbdbf920ea66c2fb9758fef8e70ad3e7a5fd1d47` | technology reuse/dependency/execution docs | CI PASSED؛ Codacy remains open |
+| #195 | — | Host notes placeholders | Draft / open؛ ليس تنفيذ Host مكتمل |
+
+لا تحذف فروعاً أو تغلق PRs لمجرد التداخل. يجب أولاً تسوية الملكية والتغييرات المتداخلة ومراجعة كل diff.
+
+### H2 — التحقق من بيانات الاعتماد وربط الجلسة
+
+PR #205 ينفذ شريحة H2 على فرعه فقط. الرأس الدقيق `eb4175157c3ef49869115611ec23b4d85e811d56` اجتاز 12 تشغيل Actions المرصودة. نتائج NUnit:
+- Core 277/277.
+- Domain 96/96.
+- Server Runtime 65/65.
+- Host 53/53.
+كل تجميع: صفر Failed وصفر Skipped.
+
+يشمل الدليل أيضاً parity C#/Python/golden، ومحاكي Python وbalance sweep وbot-voting وtransport-contract وsimulated-playtest CLI/smoke/artifact. هذه نتائج آلية/استكشافية، وليست لعباً بشرياً أو اعتماد توازن.
+
+حدود التنفيذ: لا verifier provider حقيقي أو ingress/listener، لا connection allocator، لا persistence أو account store أو lockout/rate limit، لا reconnect/multi-session policy، ولا Session→Domain Player mapping أو gameplay handlers. الخدمة synchronous ولا تناسب موفر شبكة بطيئاً أو I/O؛ يلزم تصميم async مستقل عند اختيار provider. لم يدخل أي جزء من PR #205 إلى main.
+
+### ADR-111 — نتيجة verifier
+
+PR #204 يحكم invariants لنتيجة credential verifier. الرأس الدقيق `a6219f939e0a01bdd9c3cb55b008be35d0ac1fe1` اجتاز 10 تشغيلات Actions المرصودة، مع نتائج NUnit Core 277 وDomain 96 وHost 44 وServer Runtime 65، دون فشل أو تخطٍ. لا provider أو ingress فعلي في هذا PR. PR #204 ما زال Draft وغير مدمج.
+
+### ترتيب العمل
+
+1. Issue #201: إعادة تفعيل حماية main والتحقق من required checks.
+2. المراجعة البشرية المستقلة لـ#204 و#205 قبل أي merge.
+3. Issue #66: مواصلة projection/StateRevision/commit semantics، مع إبقاء F-001-B خارج التنفيذ حتى اعتماد المالك.
+4. لا persistence/reconnect قبل D-04/F-003 وD-R3.
+5. لا اختيار شبكة إنتاجية قبل spike واقعي وقرار D5b/ADR-107؛ benchmark in-memory لا يكفي.
+6. Unity/Android/Playtest بشري تبقى بوابات لاحقة؛ لا يوجد بناء Unity/Android أو جلسات بشرية مثبتة.
+
+### حدود التحقق
+
+- اختبارات محلية: **UNABLE TO RUN** بسبب غياب .NET SDK/clone في جلسة التنفيذ.
+- GitHub Actions هي أدلة التشغيل المتاحة، وكل نتيجة مربوطة بالرأس الدقيق المذكور.
+- لم يتغير SHA لـmain أثناء هذه المتابعة، ولم يُدمج أي PR من هذه المجموعة.
