@@ -30,6 +30,17 @@
 
 تظل Issues #30 و#66 مفتوحة لأعمال Host/transport والقرارات المعلقة (typed gameplay handlers محجوبة ببوابة F-001-B، واختيار مزود الإنتاج محجوب بـADR-107 PROPOSED وD5a/D5b، وسياسة reconnect محجوبة بـD-R3). أُغلقت #33 (harness النقل الحتمي + اختبارات no-half-applied-state عبر PR #175) و#34 (benchmark حتمي مع evidence artifact في CI وسجل قرار عبر PR #176) و#144 (إعادة ترقيم ADR-105 المكرر إلى ADR-107 عبر PR #141) و#146 (تدقيق مكتمل استُبدل بتحقق أحدث على `efbe314`). تبقى D-R1..D-R7 وD-04/F-003 وF-001-B وD5a/D5b وD6 وD9 وغيرها مفتوحة كما يحدد السجل؛ لا يجيز هذا الملحق تنفيذ قرار لعب أو مزود إنتاجي.
 
+## أحدث إعادة تحقق D3 — 2026-12-27
+
+هذا التحديث ينسخ الحالة الإدارية الحية من GitHub API، وهو أحدث من ملحق 2026-12-19 الذي سجل حماية فعالة. لا يحذف اللقطة التاريخية؛ بل يوضح أنها لم تعد تصف الإعداد الحالي.
+
+- `GET /branches/main`: `protected=false` و`protection.enabled=false`.
+- `protection.required_status_checks.enforcement_level=off` مع `contexts=[]` و`checks=[]`.
+- `GET /rulesets?includes_parents=true`: قائمة فارغة `[]`.
+- الحالة: **POLICY_DECIDED / SETTINGS_UNVERIFIED**؛ سياسة الفروع وPull Requests نافذة، لكن GitHub لا يظهر حماية فرع أو required checks مفروضة حالياً.
+- Issue [#201](https://github.com/ar-and-you/CostOfStaying/issues/201) يتتبع إجراء المسؤول لإعادة الحماية. تنص المهمة على عدم دمج طلبات السحب قبل إعادة تفعيل القاعدة والتحقق منها.
+- لم يتم تغيير إعدادات الحماية أو rulesets من هذه المراجعة. نجاح CI على PR لا يعوّض غياب الحماية الإدارية ولا يجيز الدفع المباشر.
+
 ## 1. بوابات التنفيذ D0–D9
 
 | البوابة | الحالة | الدليل/المتبقي |
@@ -37,7 +48,7 @@
 | D0 — توثيق مسارات الشبكة والخادم كتوجهات مقترحة | COMPLETE | ROADMAP يصف Unity/network/server كمسارات مستقبلية لا كتنفيذ قائم |
 | D1 — مصالحة واعتماد ADR catalogue | CLOSED_RECONCILED | اعتمد المالك قواعد المصالحة في `docs/adr/README.md`: إبقاء ADR-005 الأولى كأرشيف مستبدل، وإعادة ترقيم نسخة Core executable boundary فقط عند استيراد مستقبلي، وحجز ADR-024 كفجوة، وعدم استيراد أي ADR حالياً؛ الأرشيف محفوظ دون حذف. لا يعني الإغلاق قبول ADR أو مرشح. اعتماد ADR-102/103/104 في 2026-12-07 قرار مالك مستقل عن هذا الإغلاق. |
 | D2 — عقد Domain/Core وVitality/lifecycle | CLOSED_DECIDED (2026-12-07) | Option A للهوية معتمد (Issue #66؛ PR #76)، واعتُمدت توصيات ملحق حسم البنود الستة في ADR-101 (ACCEPTED 2026-12-07): rebuild-on-join للهوية، Domain double مصدر وحيد للـVitality، خريطة lifecycle يقودها Domain، Host يملك الساعة، فصل RequestId عن CommandSequenceId، وترتيب canonical في Domain مع تأجيل persistence/replay إلى بوابة D-04/F-003. لا يجيز الاعتماد ترحيلاً أو دمجاً؛ ذلك قرار منفصل وفق §4 من DOMAIN_CORE.md. |
-| D3 — branch protection وسياسة الفروع | POLICY_DECIDED / SETTINGS_UNVERIFIED | GOV-02: المالك اعتمد فروع العمل وPRs في 2026-12-01. رفض الدفع المباشر وذكر 3/3 checks واقعة تاريخية فقط؛ فحص 2026-12-06 أعاد `protected=false` وrulesets `[]`، وتعذر endpoint التفصيلي بـ403. لا دليل متاح على فرض الحماية/الفحوص حالياً؛ يلزم تحقق إداري. سياسة الفروع موثقة الآن في ADR-103 (ACCEPTED 2026-12-07) دون تغيير حالة التحقق الإعدادي. |
+| D3 — branch protection وسياسة الفروع | POLICY_DECIDED / SETTINGS_UNVERIFIED | GOV-02 وADR-103 يفرضان مسار branch + PR كسياسة مشروع. إعادة التحقق المباشر بتاريخ 2026-12-27 أعادت `protected=false` و`protection.enabled=false` و`enforcement_level=off` و`contexts=[]` و`checks=[]`؛ `rulesets?includes_parents=true` أعاد `[]`. لا توجد حماية إدارية فعالة ظاهرة؛ Issue #201 مفتوح لإعادة تفعيلها والتحقق منها. |
 | D4 — قرارات المنتج D-R1..D-R7 | OPEN_OWNER_DECISION | جميع القرارات أدناه مفتوحة |
 | D5a — Unity editor/version | OPEN_TECHNICAL_SPIKE | لا Unity project أو prototype؛ لا اعتماد إصدار نهائي |
 | D5b — transport/network/authentication boundary | OPEN_TECHNICAL_SPIKE | لا adapter أو credential provider؛ host يجب أن يصادق credentials ويربط account→ActorId، ويضع Pending TTL/rate limits ويغلق الجلسات stale |
