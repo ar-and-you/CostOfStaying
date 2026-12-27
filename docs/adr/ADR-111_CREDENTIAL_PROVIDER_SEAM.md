@@ -61,3 +61,16 @@ PR واحد؛ التراجع = إزالة الواجهة والتركيب الا
 **أثر المراجعة على هذا القرار المقترح:** بقي فصل seam عن اختيار provider، مع توضيح أثر الرفض الافتراضي إذا وُصل بـ ingress عامل. يحدد أي اقتراح لاحق لموفر حقيقي ASVS Level وAAL المستهدفين وفق NIST 800-63b قبل تقييم البدائل التقنية.
 
 - المرجع التخصصي لنموذج الخادم الموثوق (authoritative server): Gabriel Gambetta, "Client-Server Game Architecture": <https://www.gabrielgambetta.com/client-server-game-architecture.html> و Glenn Fiedler, "Networked Physics": <https://gafferongames.com/post/networked_physics_2004/> — في ingress مستقبلي، يتحقق الخادم من الأفعال ولا يثق بمدخلات العميل. يصف هذا المقترح فصل إثبات هوية الجلسة عن تفويض أفعال اللعب؛ لا يثبت وجود ingress إنتاجي حالي ولا يدعي أن هذه الوثيقة تنفذ تحققاً.
+
+
+## ملحق التنفيذ — 2026-12-27
+
+نُفذ حد سلامة نتيجة التحقق في `CredentialVerificationResult` دون اختيار موفر اعتماد فعلي أو ربط الواجهة بمسار ingress:
+
+- النتيجة المسموح بها عند المصادقة تتطلب `ActorId` صالحاً و`FailureReason == null`.
+- النتيجة المرفوضة تتطلب هوية Actor غير صالحة وفئة رفض غير فارغة.
+- المنشئ يرفض التركيبات المتناقضة بدلاً من السماح بتمرير نتيجة مصادقة غير متسقة.
+- الخاصية `IsWellFormed` تكشف كذلك `default(CredentialVerificationResult)`؛ قيمة struct الافتراضية تظل مرفوضة لكنها ليست نتيجة موثقة ويجب على أي مستهلك مستقبلي رفضها.
+- اختبارات Host تغطي الحالات الصحيحة، والحالات المتناقضة، وفئة رفض فارغة، وdefault struct.
+
+هذا لا ينشئ session→actor binding، ولا credential provider، ولا ingress إنتاجياً. اختيار JWT/OAuth/App token يبقى قراراً مستقلاً كما يفرض ADR-111.
