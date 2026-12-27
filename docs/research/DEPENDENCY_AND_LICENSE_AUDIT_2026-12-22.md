@@ -11,16 +11,16 @@
 3. Python manifest لا يعلن مكتبات runtime؛ Ruff مضبوط في `pyproject.toml`.
 4. لا يوجد Unity project قابل للبناء حتى الآن، ولذلك لا يمكن تثبيت أو اعتماد حزم Unity أو networking.
 5. **هناك مانع قانوني/ملكية يحتاج مراجعة بشرية عاجلة:** ملف `LICENSE` الحالي يمنح MIT صراحةً. تحويل المستودع إلى Private لاحقاً لا يسحب بأثر رجعي حقوق النسخ التي مُنحت بالفعل بموجب MIT. لا تغيّر الترخيص أو تصف الملكية بأنها حصرية قبل مراجعة محامٍ مختص بالبرمجيات وحقوق المؤلف.
-6. **FishNet ليس Apache-2.0 بسيطاً رغم تصنيف GitHub الظاهر.** ملف `LICENSE.md` المنشور يتضمن قيداً صريحاً على المنتجات المنافسة من نوع حلول الشبكات؛ لا نعتمده قبل رأي قانوني مكتوب. Mirror يعلن MIT في ملف LICENSE، وهو أوضح من ناحية permissive licensing، لكن لا يعتمد قبل اختبار فني.
+6. **ترخيص FishNet Free Core الحالي هو Apache License 2.0 بحسب `LICENSE.md` upstream الذي تمت مراجعته في 2026-12-27.** الادعاء السابق بوجود قيد منافسة في هذا الملف أصبح قديماً وغير صحيح لوصف النسخة الحالية. `LICENSE.Pro.md` منفصل ولا يصف النواة المجانية. لا يعني ذلك اعتماد FishNet تقنياً أو اكتمال مراجعة كل إصدار وإشعارات الطرف الثالث والتبعيات؛ يبقى مرشحاً يحتاج spike ومراجعة الإصدار المحدد.
 7. لا تضاف أدوات أو Workflows جديدة حالياً؛ يوجد بالفعل جرد اعتماديات مجدول أسبوعياً و16 workflow.
 
 ### 1.1 حالة المستودع وDependency Review — تصحيح تحقق 2026-12-26
 
 أعاد GitHub Repository API في التحقق الحالي `private=false` و`visibility=public`، والفرع الافتراضي هو `main`. لذلك فإن العبارة السابقة في هذه الوثيقة التي وصفت المستودع بأنه Private كانت غير صحيحة عند التحقق الحالي، ويجب التعامل معها كلقطة تاريخية غير صالحة لوصف الحالة الراهنة.
 
-فشل تشغيل `Dependency Review` السابق على PR #191 برسالة `403 Forbidden` من Dependency Review REST API. هذا رفض وصول إلى خدمة المراجعة، وليس دليلاً على وجود ثغرة في dependency. وبما أن المستودع Public حالياً، يجب أن يعمل شرط الوظيفة `!github.event.repository.private` في `.github/workflows/security-research.yml` على أحداث pull_request. أُعيد تشغيل الوظيفة الفاشلة للتحقق من ذلك؛ نتيجة إعادة التشغيل لم تُثبت بعد في وقت هذا التصحيح.
+فشل تشغيل `Dependency Review` السابق على PR #191 برسالة `403 Forbidden` من Dependency Review REST API. هذا رفض وصول إلى خدمة المراجعة، وليس دليلاً على وجود ثغرة في dependency. وبما أن المستودع Public حالياً، يجب أن يعمل شرط الوظيفة `!github.event.repository.private` في `.github/workflows/security-research.yml` على أحداث pull_request. في 2026-12-27 نجح job `Dependency Review` على PR #202 عند الرأس الدقيق `cb400315b1095da546cb7b8fe8630c18a7467c33` ضمن workflow run `52132635610`. هذا يثبت نجاح الفحص لهذا الـPR/SHA فقط، ولا يثبت تلقائياً حالة فروع أخرى أو تشغيلات لاحقة.
 
-الـworkflow يتخطى الوظيفة فقط عندما يكون المستودع Private ولا تكون `ENABLE_PRIVATE_DEPENDENCY_REVIEW=true`. لا يُعامل التخطي كفحص ناجح ولا كدليل على خلو الاعتماديات من الثغرات. يجب ربط نتيجة أي تشغيل لاحق برأس PR/SHA محدد قبل وصف Dependency Review بأنه PASSED.
+الـworkflow يتخطى الوظيفة فقط عندما يكون المستودع Private ولا تكون `ENABLE_PRIVATE_DEPENDENCY_REVIEW=true`. لا يُعامل التخطي كفحص ناجح ولا كدليل على خلو الاعتماديات من الثغرات. كان `Dependency Review Availability` متخطياً في التشغيل نفسه لأن المستودع عام، بينما نجح job الفحص الفعلي. يجب ربط نتيجة أي تشغيل لاحق برأس PR/SHA محدد قبل وصفه بأنه PASSED.
 
 مصادر GitHub الرسمية:
 - <https://docs.github.com/en/code-security/concepts/supply-chain-security/dependency-review>
@@ -40,6 +40,8 @@
 | Python | `pyproject.toml` | Python >=3.12، Ruff target py312؛ لا project dependencies معلنة | مكتبات runtime غير معلنة |
 | Unity | `prototypes/CostOfStaying.UnityPrototype` | مجلد Assets/README فقط؛ لا manifest ولا ProjectVersion | ليس Unity project قابلاً للبناء |
 | GitHub Actions | `.github/workflows` | 16 ملف YAML متعقباً | لا تضف workflow مكرر |
+
+**تحديث إصدار SDK — 2026-12-27:** `global.json` يحدد `10.0.100` مع `rollForward: latestFeature`؛ هذه عتبة دنيا تسمح بأحدث feature band/patch متاح من .NET 10، وليست تثبيتاً صارماً على `10.0.100`. أحدث إصدار موثق في 2026-12-08 هو .NET 10 SDK `10.0.405` مع runtime patch `10.0.16`. يظل .NET 10 خط LTS مدعوماً حتى 2028-11-14. لا نزعم أن كل بيئة CI استخدمت الإصدار الأحدث ما لم يظهر ذلك في سجل بيئة التشغيل. المصادر: <https://dotnet.microsoft.com/en-us/download/dotnet/10.0> و<https://dotnet.microsoft.com/en-us/platform/support/policy> و<https://learn.microsoft.com/en-us/dotnet/core/tools/global-json>.
 
 ### 2.1 إصدارات NuGet المعلنة
 
