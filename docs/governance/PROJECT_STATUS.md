@@ -89,3 +89,64 @@
 - PR #197، الرأس `63f39bf5df57560b454a2cc8ec9af673997e5027`: اكتملت التشغيلات العشرة المرصودة بنجاح؛ بقي PR مسودة ولم يدمج.
 - PR #203، الرأس الذي فُحص `8adab19a11275f242f774f76256c4a6316ea615e`: نجح Documentation Governance وSecurity & Workflow Hardening؛ كانت Branch lifecycle policy وCore CI وDomain/Python CI وServer Runtime CI وPython Quality قيد التنفيذ، وكان Security research وdynamic PR run في الانتظار. لا تسجل PR #203 كاجتياز كامل قبل ظهور نتيجة كل تشغيل على رأسه النهائي.
 - بعد إنشاء فرع PR #203 أصبح عدد الفروع الظاهرة 11، وعدد Pull Requests المفتوحة 7 (#203 و#202 و#197 و#200 و#199 و#192 و#195)، وجميعها Draft. لا تحذف أي فرع أو تغلق أي PR لمجرد التكرار الظاهري؛ يجب حسم الدمج ومراجعة التداخل أولاً.
+
+
+## إعادة تحقق وملخص H2 — 2026-12-27 17:09 UTC
+
+**مرجع main:** `62ddf142ba6369ae35d4e44138979ffd6ff6f9de` (لم يتغير عند إعادة التحقق).  
+**التمييز الحاكم:** جميع التغييرات التالية ما زالت على فروع PR، ولا توجد منها تغييرات مدمجة في `main`.
+
+### طلبات الدمج المفتوحة
+
+أعادت قراءة GitHub API في 2026-12-27 تسعة طلبات سحب مفتوحة، وجميعها Draft:
+
+| PR | الموضوع | الرأس | الحالة |
+|---:|---|---|---|
+| #205 | H2: credential-to-session binding عبر TrustedMatchRuntime mailbox | `eb4175157c3ef49869115611ec23b4d85e811d56` | CI PASSED؛ Draft / unmerged |
+| #204 | invariants لنتيجة CredentialVerificationResult | `a6219f939e0a01bdd9c3cb55b008be35d0ac1fe1` | CI PASSED؛ Draft / unmerged |
+| #203 | تحديث حالة المشروع والمعمارية والحوكمة | `bd8f0b3eb13018c2ebceef35cbe4a420f8627f05` | Draft / unmerged |
+| #202 | تدقيق التقنية والتوسع واستراتيجية المنتج | `15f6891968eb8d45e7c4903b746504947d524b3b` | CI PASSED؛ Draft / unmerged |
+| #197 | Domain AggregateChangeVersion | `63f39bf5df57560b454a2cc8ec9af673997e5027` | CI PASSED؛ Draft / unmerged |
+| #200 | استراتيجية المنتج والنمو | لم يتغير في هذه المراجعة | Draft / unmerged |
+| #199 | الجاهزية للتوسع والاعتمادية | لم يتغير في هذه المراجعة | Draft / unmerged |
+| #192 | سجل إعادة استخدام التقنية وتدقيق الاعتماديات | `bbdbf920ea66c2fb9758fef8e70ad3e7a5fd1d47` | CI PASSED؛ Codacy triage مفتوح |
+| #195 | ملاحظات Host أولية | لم يتغير في هذه المراجعة | Draft / unmerged؛ placeholders فقط |
+
+عدد الفروع الظاهرة 13 بما فيها `main`. لم تُحذف فروع ولم تُدمج طلبات سحب.
+
+### تحقق PR #204 — ADR-111 result invariants
+
+الرأس الدقيق `a6219f939e0a01bdd9c3cb55b008be35d0ac1fe1` اجتاز 10 تشغيلات Actions مرصودة. نتائج NUnit من سجلات CI: Core 277/277، Domain 96/96، Host 44/44، Server Runtime 65/65؛ صفر فشل وصفر تخطٍ في هذه التجميعات. PR #204 بقي Draft ومفتوحاً، ولم يغيّر `main`.
+
+### تحقق PR #205 — شريحة H2
+
+الرأس النهائي `eb4175157c3ef49869115611ec23b4d85e811d56` اجتاز 12 تشغيل Actions مرصودة بنجاح، بما فيها Core/Domain/Host/Server Runtime وPython Quality وDocumentation Governance وSecurity/Workflow وBranch Lifecycle وDependency Review/Research وdynamic PR.
+
+نتائج NUnit الفعلية من سجلات exact-head CI:
+- Core: 277/277.
+- Domain: 96/96.
+- Server Runtime: 65/65.
+- Host: 53/53.
+
+جميعها صفر Failed وصفر Skipped. كما نجحت parity scenarios (C# مقابل Python مقابل golden)، وفحوص محاكي Python، وإحصاءات balance sweep، وافتراضات bot-voting، وفحوص CLI وtransport contract وsimulated-playtest smoke، مع توليد ورفع artifacts. هذه اختبارات آلية استكشافية، وليست اعتماداً للتوازن ولا اختبار لعب بشري.
+
+**نطاق H2 المنفذ على فرع PR #205 فقط:**
+- خدمة Host تربط نتيجة verifier بجلسة Pending مستخرجة من `TransportConnectionId` خادمي؛ لا يقبل المسار SessionId أو ActorId من payload.
+- المصادقة تمر عبر mailbox المالك نفسه في `TrustedMatchRuntime`، لا عبر استدعاء جانبي خارج حلقة المباراة.
+- التحقق من تطابق CoreComposition بين session/membership registries، والتأكد من exact registry backing، وربط الخدمة بمالك Runtime المحدد.
+- حد حجم payload مطلوب من configuration ونسخ payload قبل enqueue، ثم إعادة التحقق من connection/session قبل تحويل الحالة إلى Authenticated.
+- أخطاء verifier تفشل مغلقاً دون كشف تفاصيل الاستثناء.
+
+**ما لم يُنفذ:** لا provider حقيقي، ولا transport listener أو connection-ID allocator، ولا account store أو rate limiting/lockout، ولا session persistence، ولا reconnect/multi-session policy، ولا Session→Domain Player mapping، ولا gameplay authorization. verifier الحالي synchronous ويجب أن يظل bounded/local؛ provider بعيد يحتاج تصميماً async مستقلاً. لا يعني H2 أن نظام المصادقة إنتاجي.
+
+### حالة main والحوكمة
+
+إعادة التحقق الحية أعادت `protected=false` و`protection.enabled=false` للفرع `main`. لذلك ما زال Issue #201 مفتوحاً لإعادة تفعيل الحماية. نتائج CI الخضراء لا تحل محل حماية الفرع أو مراجعة بشرية مستقلة. لم يُدمج #204 أو #205 في main.
+
+### أولويات التنفيذ المحدّثة
+
+1. استعادة حماية `main` والتحقق من required checks وPR review وفق #201 قبل أي merge.
+2. إبقاء #204 و#205 Draft حتى المراجعة البشرية المستقلة؛ عدم اعتبار H2 مصادقة إنتاجية.
+3. مواصلة #66 بما لا يعتمد على F-001-B: تحديد إسقاطات القراءة وStateRevision/commit contract، مع عدم اختراع قواعد Gameplay.
+4. إبقاء F-001-B وD-04/F-003 وD-R3 وD5b/D6 وD7/D8 بوابات مستقلة كما هي.
+5. عدم بدء Unity/Android/network provider production work قبل بيئة بناء فعلية وقرار ADR/اختبار مقارن.
