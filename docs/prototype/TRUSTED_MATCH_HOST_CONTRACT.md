@@ -108,7 +108,7 @@ The host must not let a client call Domain APIs directly or choose arbitrary Pla
 
 ## 8. Explicit non-claims
 
-This contract is not an implementation of transport, authentication, authorization provider, server-side movement, rate limiting, persistence, anti-cheat, or reconnect. The console playtest prototype bypasses these boundaries and is suitable only for deterministic local experiments against Domain.
+This contract and H2 do not provide a production transport, real credential provider, complete account authentication protocol, gameplay authorization, server-side movement, rate limiting, persistence, anti-cheat, or reconnect. H2 implements only the Host-side binding from a verifier decision to an existing server-bound Pending session. The console playtest prototype bypasses these boundaries and is suitable only for deterministic local experiments against Domain.
 
 
 ## 9. H2 implementation slice — credential-to-session binding (PR #205 branch)
@@ -120,6 +120,7 @@ The current implementation on the dedicated H2 branch adds a Host-only compositi
 - The runtime checks exact service ownership and the shared composition scope, validates the request and configured size bound, then copies the encrypted payload before mailbox admission. This prevents mutation of the caller's backing array after enqueue from changing the verifier input; the trusted ingress must still avoid concurrent writes while the initial snapshot copy is being made.
 - Inside the owner turn, the Host resolves the Pending session from the server-issued `TransportConnectionId`; no `SessionId` or `ActorId` is accepted from the request. The verifier alone returns the ActorId.
 - The owner rechecks the connection→session mapping and the exact pending session instance after verification, then calls `TryAuthenticate`. A verifier exception is converted to `Unavailable` without exposing exception text or faulting the match runtime.
+- The current verifier contract is synchronous and executes inside the match owner turn. It must remain bounded and local. Do not call a remote OAuth/HTTP provider or perform blocking I/O in this path; any I/O-bound provider requires a separate async design that snapshots the request, performs verification outside the owner turn, then revalidates the exact binding/session inside the owner turn before mutation.
 - Invalid/default request, wrong-match request and oversized payload are rejected before copying/enqueueing. Default or contradictory verifier decisions fail closed.
 
 ### Evidence and limits
