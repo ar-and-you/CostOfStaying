@@ -12,7 +12,8 @@ namespace CostOfStaying.Host
     /// are separate decisions recorded in their own ADRs.
     /// </summary>
     /// <remarks>
-    /// Consumers must reject results where <see cref="CredentialVerificationResult.IsWellFormed"/>
+    /// Implementations must reject requests where <see cref="CredentialVerificationRequest.IsWellFormed"/>
+    /// is false. Consumers must reject results where <see cref="CredentialVerificationResult.IsWellFormed"/>
     /// is false and must not treat a default-initialized result as an authentication decision.
     /// </remarks>
     public interface ICredentialVerifier
@@ -38,6 +39,12 @@ namespace CostOfStaying.Host
 
         /// <summary>Encrypted credential bytes; opaque to Host and never persisted.</summary>
         public ReadOnlyMemory<byte> EncryptedPayload { get; }
+
+        /// <summary>
+        /// True only when the request has a valid match scope and a non-empty credential payload.
+        /// A default-initialized request is not well-formed.
+        /// </summary>
+        public bool IsWellFormed => MatchId.IsValid && !EncryptedPayload.IsEmpty;
     }
 
     /// <summary>Authentication decision. A denied result never carries a usable identity.</summary>
