@@ -41,12 +41,36 @@ namespace CostOfStaying.Host
     {
         public CredentialVerificationResult(bool isAuthenticated, ActorId actor, string? failureReason)
         {
+            if (isAuthenticated)
+            {
+                if (!actor.IsValid)
+                    throw new ArgumentException("An authenticated result requires a valid server-assigned actor.", nameof(actor));
+                if (failureReason is not null)
+                    throw new ArgumentException("An authenticated result cannot carry a failure reason.", nameof(failureReason));
+            }
+            else
+            {
+                if (actor.IsValid)
+                    throw new ArgumentException("A denied result cannot carry a usable actor identity.", nameof(actor));
+                if (string.IsNullOrWhiteSpace(failureReason))
+                    throw new ArgumentException("A denied result requires a stable failure category.", nameof(failureReason));
+            }
+
             IsAuthenticated = isAuthenticated;
             Actor = actor;
             FailureReason = failureReason;
         }
 
         public bool IsAuthenticated { get; }
+
+        /// <summary>
+        /// True only when the result satisfies the authentication/denial invariants.
+        /// A default-initialized struct is not a well-formed result and must be rejected.
+        /// </summary>
+        public bool IsWellFormed =>
+            IsAuthenticated
+                ? Actor.IsValid && FailureReason is null
+                : !Actor.IsValid && !string.IsNullOrWhiteSpace(FailureReason);
 
         /// <summary>Server-assigned actor identity. Always invalid (zero) when denied.</summary>
         public ActorId Actor { get; }
