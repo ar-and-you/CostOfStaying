@@ -39,7 +39,12 @@ namespace CostOfStaying.Core.Domain
         public MatchId MatchId { get; }
         public int Capacity { get; }
 
-        internal bool SharesCompositionScope(SessionRegistry sessions)
+        /// <summary>
+        /// Returns whether the supplied session registry was created by the same
+        /// CoreComposition instance as this membership registry.
+        /// The opaque composition token is never exposed to callers.
+        /// </summary>
+        public bool SharesCompositionScope(SessionRegistry sessions)
         {
             return sessions is not null &&
                 sessions.IsFromComposition(_compositionScopeToken);
