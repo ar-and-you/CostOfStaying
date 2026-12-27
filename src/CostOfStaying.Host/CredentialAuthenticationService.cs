@@ -66,7 +66,7 @@ namespace CostOfStaying.Host
         /// </summary>
         internal CredentialVerificationRequest SnapshotRequest(in CredentialVerificationRequest request)
         {
-            if (!request.IsWellFormed)
+            if (!request.MatchId.IsValid || request.EncryptedPayload.IsEmpty)
                 throw new ArgumentException("Credential request must contain a valid MatchId and non-empty payload.", nameof(request));
             if (request.MatchId != MatchId)
                 throw new ArgumentException("Credential request MatchId must match the owning Host runtime.", nameof(request));
@@ -89,7 +89,7 @@ namespace CostOfStaying.Host
         {
             if (!connectionId.IsValid)
                 return Result<ActorId>.Failure(CoreErrorCode.InvalidArgument);
-            if (!request.IsWellFormed || request.MatchId != MatchId)
+            if (!request.MatchId.IsValid || request.EncryptedPayload.IsEmpty || request.MatchId != MatchId)
                 return Result<ActorId>.Failure(CoreErrorCode.InvalidArgument);
 
             Result<SessionId> initialBinding = _connections.GetSessionId(connectionId);
