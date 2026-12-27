@@ -49,3 +49,69 @@
 كانت Issues المفتوحة في لقطة الفحص: #30 و#33 و#34 و#66 لأعمال Host/transport والقياس، و#144 لتعارض ترقيم ADR الذي يتطلب اتباع قرار الحوكمة، و#146 لتدقيق أمني يظل فيه محتوى التنبيهات مجهولاً. يبقى تنفيذ typed gameplay handlers مشروطاً باعتماد F-001-B؛ كما تبقى قرارات D-R1..D-R7 وD-04/F-003 وD5a/D5b وD6 وD9 وغيرها وفق سجل القرارات. لا تعتمد هذه الوثيقة قواعد لعب أو سياسة احتفاظ أو مزود نقل، ولا تسمح ببدء لعب بشري قبل استيفاء بواباته.
 
 للقواعد والقرارات الحية، راجع [سجل القرارات المفتوحة](../governance/OPEN_DECISION_REGISTER.md)، و[سياسة Git والدمج](../governance/GIT_AND_MERGE_POLICY.md)، و[أدوات GitHub](GITHUB_TOOLING.md). جميع نتائج API وCI في هذه الوثيقة لقطات مؤرخة؛ أعد قراءتها قبل أي قرار لاحق.
+
+
+---
+
+## ملحق الحالة الحية — 2026-12-27
+
+**مرجع التحقق:** `main@62ddf142ba6369ae35d4e44138979ffd6ff6f9de`.  
+هذا الملحق أحدث من لقطة 2026-12-19 في أعلى الوثيقة، ولا يغيّر نتائجها التاريخية أو SHA الذي اختُبرت عليه.
+
+### الحالة الإدارية الحية
+
+- GitHub Repository API يعيد `visibility=public`، و`main` هو الفرع الافتراضي.
+- `GET /branches/main` يعيد `protected=false` و`protection.enabled=false`.
+- `protection.required_status_checks.enforcement_level=off` مع `contexts=[]` و`checks=[]`.
+- `GET /rulesets?includes_parents=true` يعيد `[]`.
+- الاستنتاج: لا تظهر حماية فعالة على `main` عبر واجهات API التي تمت قراءتها في 2026-12-27. لذلك فإن حالة الحماية وrequired checks الواردة في لقطة 2026-12-19 تاريخية وقد تجاوزها التحقق الأحدث.
+- سياسة المشروع نفسها لم تتغير: العمل عبر فروع وPull Requests؛ لا دفع مباشر ولا force-push ولا إعادة كتابة التاريخ. Issue #201 يتتبع إعادة تفعيل الحماية والتحقق منها. لم يتم تعديل الإعدادات الإدارية في هذه المراجعة.
+
+### CI المرتبط بـmain
+
+نجحت تشغيلات 2026-12-26 على SHA الدقيق أعلاه:
+ 
+| Workflow | Run ID | النتيجة |
+|---|---:|---|
+| Domain and Python CI | 51944560921 | success |
+| Core CI (.NET 10) | 51944561010 | success |
+| Server Runtime CI (.NET 10) | 51944560988 | success |
+| Security & Workflow Hardening | 51944560987 | success |
+| Documentation Governance | 51944560963 | success |
+| Security and maintenance research | 51944560957 | success |
+| Push on main orchestration | 51944560167 | success |
+
+نجح كذلك Security and maintenance research على SHA نفسه في run `52130043364` بتاريخ 2026-12-27. لا تنقل نجاح أي تشغيل إلى SHA آخر، ولا تعامل فحصاً متخطياً على حدث push كأنه Dependency Review ناجح على PR.
+
+### Pull Requests المفتوحة وقت التحقق
+
+| PR | الحالة | الملاحظة |
+|---:|---|---|
+| #197 | Draft / open | Domain AggregateChangeVersion؛ CI المرصود ناجح على الرأس `63f39bf5df57560b454a2cc8ec9af673997e5027`؛ لم يدمج ولا يثبت atomic rollback |
+| #202 | Draft / open | دمج توثيقي مقترح للتقنية والتوسع والاستراتيجية؛ يجمع أعمال #192/#199/#200 |
+| #200 | Draft / open | استراتيجية المنتج والنمو؛ فرضيات وليست بيانات تحقق سوقي |
+| #199 | Draft / open | تدقيق التوسع والاعتمادية؛ لا يوجد اختبار حمل 1,000 عميل |
+| #192 | Draft / open | سجل إعادة استخدام التقنية وتدقيق الاعتماديات ودليل التنفيذ؛ يجري استيعاب محتواه في #202 |
+| #195 | Draft / open | ثلاثة ملفات placeholders فقط؛ لا تنفيذ برمجي لـHost typed handlers |
+
+كان رأس PR #202 هو `15f6891968eb8d45e7c4903b746504947d524b3b` وCI بدأ عليه في وقت إعداد هذا الملحق؛ لم تُسجل نتيجته النهائية هنا.
+
+### Issues المفتوحة ذات الأولوية
+
+- #66: Host typed command execution وatomic mutation/failure semantics وsnapshot/revision.
+- #30: authoritative transport prototype وقرار adapter/provider.
+- #201: إعادة تفعيل حماية main والتحقق من إعداداتها الحية.
+- #193: مراجعة قانونية لتاريخ MIT ومساهمات الملكية الفكرية وخيارات الترخيص المستقبلي.
+- #194: فرز Codacy findings على PR #192؛ لا تخمّن remediation دون rule/file/line evidence.
+
+### الفروع والأعمال غير المدمجة
+
+كانت هناك عشرة فروع ظاهرة بما فيها `main` عند الفحص. لم يُحذف أي فرع؛ بعض الفروع مرتبطة بطلبات السحب المفتوحة أو أعمال التكامل. لا يثبت `protected=false` أن حذف فرع آمن، ولا يبرر حذف فرع مفتوح أو force-push.
+
+### حدود التحقق
+
+- لا يوجد في هذه الجلسة clone محلي أو .NET SDK؛ الاختبارات المحلية **UNABLE TO RUN**.
+- نجاح GitHub Actions أعلاه هو الدليل التنفيذي المتاح على SHA المحدد فقط.
+- لم يثبت Unity Editor project أو Android/IL2CPP build أو Dedicated Server أو transport provider أو backend أو persistence/recovery.
+- لا توجد جلسات لعب بشرية موثقة؛ محاكاة Python وسجلات playtest الآلية لا تحقق D8.
+- ظلت قوائم بعض التنبيهات الأمنية غير مقروءة في لقطات سابقة بسبب 403؛ لا يُعلن خلوها دون قراءة ناجحة وحديثة.
