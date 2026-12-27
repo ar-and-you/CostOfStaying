@@ -14,6 +14,7 @@ namespace CostOfStaying.Core
     {
         private readonly IBetrayalLedger _betrayalLedger;
         private readonly MatchExecutionGate _matchExecutionGate;
+        private readonly object _scopeToken = new object();
 
         private CoreComposition(MatchId matchId)
         {
@@ -61,7 +62,7 @@ namespace CostOfStaying.Core
 
         public SessionRegistry CreateSessionRegistry(int capacity)
         {
-            return new SessionRegistry(MatchId, capacity);
+            return new SessionRegistry(MatchId, capacity, _scopeToken);
         }
 
         public IConnectionSessionRegistry CreateConnectionSessionRegistry(ISessionRegistry sessions, int capacity)
@@ -73,7 +74,7 @@ namespace CostOfStaying.Core
         public IMatchPlayerRegistry CreateMatchPlayerRegistry(MatchId matchId, int capacity)
         {
             EnsureMatchScope(matchId);
-            return new MatchPlayerRegistry(matchId, capacity);
+            return new MatchPlayerRegistry(matchId, capacity, _scopeToken);
         }
 
         public IMatchRosterSnapshotBuilder CreateMatchRosterSnapshotBuilder(
