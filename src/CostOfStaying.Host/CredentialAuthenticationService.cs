@@ -151,6 +151,35 @@ namespace CostOfStaying.Host
             return Result<ActorId>.Success(decision.Actor);
         }
 
+        /// <summary>
+        /// Resolves an already authenticated ActorId from the server-bound connection.
+        /// This read is intended to run inside the owning TrustedMatchRuntime mailbox.
+        /// It does not create or change session state.
+        /// </summary>
+        internal Result<ActorId> ResolveAuthenticatedActorOnOwner(TransportConnectionId connectionId)
+        {
+            if (!connectionId.IsValid)
+                return Result<ActorId>.Failure(CoreErrorCode.InvalidArgument);
+
+            Result<SessionId> binding = _connections.GetSessionId(connectionId);
+            if (binding.IsFailure)
+                return Result<ActorId>.Failure(binding.ErrorCode);
+
+            Result<ISessionLifecycle> lookup = _sessions.Get(binding.Value);
+            if (lookup.IsFailure)
+                return Result<ActorId>.Failure(lookup.ErrorCode);
+
+            ISessionLifecycle session = lookup.Value;
+            if (session.State != SessionState.Authenticated ||
+                !session.ActorId.HasValue ||
+                !session.ActorId.Value.IsValid)
+            {
+                return Result<ActorId>.Failure(CoreErrorCode.Unauthorized);
+            }
+
+            return Result<ActorId>.Success(session.ActorId.Value);
+        }
+
         private static bool IsWellFormed(CredentialVerificationResult decision)
         {
             return decision.IsAuthenticated
