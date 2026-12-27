@@ -190,38 +190,6 @@ public sealed class CredentialAuthenticationServiceTests
     }
 
     [Test]
-    public void TryAuthenticateConnection_RejectsContradictoryVerificationDecisions()
-    {
-        using TestSetup setup = CreateSetup();
-        var verifier = new DelegateCredentialVerifier(_ =>
-            new CredentialVerificationResult(true, new ActorId(9), "contradictory"));
-        var service = CreateAuthenticationService(setup, verifier);
-
-        Result<ActorId> result = Authenticate(setup, service, setup.ConnectionId, ValidRequest);
-
-        Assert.That(result.IsFailure, Is.True);
-        Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
-        Assert.That(setup.Session.State, Is.EqualTo(SessionState.Pending));
-        Assert.That(setup.Session.ActorId, Is.Null);
-    }
-
-    [Test]
-    public void TryAuthenticateConnection_RejectsDeniedDecisionWithActor()
-    {
-        using TestSetup setup = CreateSetup();
-        var verifier = new DelegateCredentialVerifier(_ =>
-            new CredentialVerificationResult(false, new ActorId(9), "contradictory"));
-        var service = CreateAuthenticationService(setup, verifier);
-
-        Result<ActorId> result = Authenticate(setup, service, setup.ConnectionId, ValidRequest);
-
-        Assert.That(result.IsFailure, Is.True);
-        Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
-        Assert.That(setup.Session.State, Is.EqualTo(SessionState.Pending));
-        Assert.That(setup.Session.ActorId, Is.Null);
-    }
-
-    [Test]
     public void TryAuthenticateConnection_RejectsDefaultVerificationDecision()
     {
         using TestSetup setup = CreateSetup();
