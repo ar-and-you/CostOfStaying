@@ -281,6 +281,31 @@ namespace CostOfStaying.Host
         }
 
         /// <summary>
+        /// Creates and binds a Pending session for a server-issued connection. SessionId and
+        /// TransportConnectionId must be allocated by trusted server infrastructure. Core
+        /// registration and connection binding run together inside this match's owner mailbox.
+        /// If binding fails, Core closes/removes the newly created session before returning.
+        /// </summary>
+        public MailboxPostResult TryCreatePendingSessionForConnection(
+            CredentialAuthenticationService authentication,
+            TransportConnectionId connectionId,
+            SessionId sessionId,
+            out Task<Result<SessionId>>? completion)
+        {
+            ArgumentNullException.ThrowIfNull(authentication);
+            if (!authentication.IsOwnedBy(_runtimeToken) || authentication.MatchId != _coreMatchId)
+                throw new ArgumentException(
+                    "Credential authentication service must be created by this exact match runtime.",
+                    nameof(authentication));
+            if (!connectionId.IsValid || !sessionId.IsValid)
+                throw new ArgumentException("Server-issued connection and session identities must be valid.");
+
+            return TryPost(
+                _ => authentication.CreatePendingSessionOnOwner(connectionId, sessionId),
+                out completion);
+        }
+
+        /// <summary>
         /// Verifies credentials and binds the verifier-assigned ActorId to the pending session
         /// resolved from a server-issued connection ID. The request is copied and size-checked
         /// before enqueue, and verification/session mutation execute inside this match's
