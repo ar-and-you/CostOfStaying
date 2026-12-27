@@ -15,6 +15,8 @@ public sealed class CredentialVerificationTests
             new MatchId(42),
             new byte[] { 0xDE, 0xAD, 0xBE, 0xEF });
 
+        Assert.That(request.IsWellFormed, Is.True);
+
         var result = verifier.Verify(request);
 
         Assert.That(result.IsAuthenticated, Is.False);
@@ -28,6 +30,8 @@ public sealed class CredentialVerificationTests
     {
         var verifier = new DenyAllCredentialVerifier();
         var request = new CredentialVerificationRequest(default, ReadOnlyMemory<byte>.Empty);
+
+        Assert.That(request.IsWellFormed, Is.False);
 
         var result = verifier.Verify(request);
 
@@ -108,5 +112,13 @@ public sealed class CredentialVerificationTests
         Assert.That(result.IsAuthenticated, Is.False);
         Assert.That(result.IsWellFormed, Is.False);
         Assert.That(result.Actor.IsValid, Is.False);
+    }
+
+    [Test]
+    public void DefaultCredentialVerificationRequest_IsNotWellFormed()
+    {
+        CredentialVerificationRequest request = default;
+
+        Assert.That(request.IsWellFormed, Is.False);
     }
 }
