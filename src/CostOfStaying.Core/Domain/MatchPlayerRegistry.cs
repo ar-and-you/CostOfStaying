@@ -16,9 +16,15 @@ namespace CostOfStaying.Core.Domain
         private readonly object _sync = new object();
         private readonly HashSet<ActorId> _memberIds = new HashSet<ActorId>();
         private readonly List<ActorId> _orderedIds = new List<ActorId>();
+        private readonly object? _compositionScopeToken;
         private object? _ownerToken;
 
         internal MatchPlayerRegistry(MatchId matchId, int capacity)
+            : this(matchId, capacity, null)
+        {
+        }
+
+        internal MatchPlayerRegistry(MatchId matchId, int capacity, object? compositionScopeToken)
         {
             if (!matchId.IsValid)
                 throw new ArgumentException("Match identity must be non-zero.", nameof(matchId));
@@ -27,10 +33,17 @@ namespace CostOfStaying.Core.Domain
 
             MatchId = matchId;
             Capacity = capacity;
+            _compositionScopeToken = compositionScopeToken;
         }
 
         public MatchId MatchId { get; }
         public int Capacity { get; }
+
+        internal bool SharesCompositionScope(SessionRegistry sessions)
+        {
+            return sessions is not null &&
+                sessions.IsFromComposition(_compositionScopeToken);
+        }
 
         public int Count
         {
