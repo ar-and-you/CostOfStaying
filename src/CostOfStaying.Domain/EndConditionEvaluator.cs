@@ -27,6 +27,7 @@ namespace CostOfStaying.Domain
             // Mutual Collapse: no alive left — only if someone actually died
             if (alive == 0 && hasDeath)
             {
+                _match.MarkChanged();
                 _match.Outcome = MatchOutcome.MutualCollapse;
                 _match.WinnerId = null;
                 _match.State = MatchState.Ending;
@@ -38,6 +39,7 @@ namespace CostOfStaying.Domain
             // Last Survivor takes precedence when only one player remains alive.
             if (alive == 1 && hasDeath)
             {
+                _match.MarkChanged();
                 Player winner = _match.Players.Values.First(p => p.State == PlayerState.Alive);
                 _match.Outcome = MatchOutcome.LastSurvivor;
                 _match.WinnerId = winner.Id;
@@ -55,6 +57,7 @@ namespace CostOfStaying.Domain
                 double maxVitality = alivePlayers.Max(p => p.Vitality);
                 var top = alivePlayers.Where(p => System.Math.Abs(p.Vitality - maxVitality) < 1e-9).ToList();
 
+                _match.MarkChanged();
                 if (top.Count > 1)
                 {
                     _match.Outcome = MatchOutcome.Draw;

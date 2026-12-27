@@ -4,11 +4,11 @@ namespace CostOfStaying.Domain
 
     /// <summary>
     /// Internal per-tick vitality and debuff advancement extracted from Match
-    /// (ADR-108). Pure state mutation on the supplied player; no events, no clock.
+    /// (ADR-108). Reports each actual aggregate mutation to Match before applying it.
     /// </summary>
     internal static class VitalityAdvancer
     {
-        internal static void Advance(Player player, double deltaSeconds)
+        internal static void Advance(Match match, Player player, double deltaSeconds)
         {
             double remainingSeconds = deltaSeconds;
 
@@ -18,7 +18,10 @@ namespace CostOfStaying.Domain
                 for (int i = player.Debuffs.Count - 1; i >= 0; i--)
                 {
                     if (player.Debuffs[i].RemainingSeconds <= 0)
+                    {
+                        match.MarkChanged();
                         player.RemoveDebuffAt(i);
+                    }
                 }
 
                 // The next segment ends at the earliest debuff expiry, or at the end of the tick.
@@ -32,10 +35,22 @@ namespace CostOfStaying.Domain
                     break;
 
                 double decay = player.TotalDecayPerSecond;
-                player.Vitality = Math.Max(0.0, player.Vitality - decay * segmentSeconds);
+                double nextVitality = Math.Max(0.0, player.Vitality - decay * segmentSeconds);
+                if (nextVitality != player.Vitality)
+                {
+                    match.MarkChanged();
+                    player.Vitality = nextVitality;
+                }
 
                 foreach (Debuff debuff in player.Debuffs)
-                    debuff.RemainingSeconds -= segmentSeconds;
+                {
+                    double nextRemaining = debuff.RemainingSeconds - segmentSeconds;
+                    if (nextRemaining != debuff.RemainingSeconds)
+                    {
+                        match.MarkChanged();
+                        debuff.RemainingSeconds = nextRemaining;
+                    }
+                }
 
                 remainingSeconds = Math.Max(0.0, remainingSeconds - segmentSeconds);
             }
@@ -44,7 +59,10 @@ namespace CostOfStaying.Domain
             for (int i = player.Debuffs.Count - 1; i >= 0; i--)
             {
                 if (player.Debuffs[i].RemainingSeconds <= 0)
+                {
+                    match.MarkChanged();
                     player.RemoveDebuffAt(i);
+                }
             }
         }
     }
