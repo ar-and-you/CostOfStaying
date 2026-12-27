@@ -101,6 +101,7 @@
 - [الخطة التنفيذية الرئيسية للمستودع — 2026-12-11](operations/MASTER_EXECUTION_ROADMAP_2026-12-11.md) — مراحل التنفيذ، بوابات القبول، قرارات المراجعة البشرية، وسياسة الوصول إلى فرع دائم واحد.
 - [تقرير تدقيق حالة المستودع وخطة التسوية — 2026-12-13](operations/REPOSITORY_CONSOLIDATION_AUDIT_2026-12-13.md) — جرد الفروع وPRs، أدلة CI الدقيقة لـ#128/#129، التداخلات، بوابات الدمج، وقيود الصلاحيات.
 - [الحالة التشغيلية الحية — 2026-12-19](operations/REPOSITORY_STATE_2026-12-19.md) — حماية main ذات الثمانية checks، نتائج التحقق على SHA `b2400bb`، حالة التنبيهات ذات الصلاحيات المحدودة، والبوابات التي تبقى مفتوحة.
+
 مخططات وصفية مستمدة من الكود الحي وworkflows على `main`؛ لا تثبّت قرارات معمارية جديدة والمصادر المعتمدة تبقى في أقسامها.
 
 - [المخطط العام للمعمارية وحدود الثقة — 2026-12-10](diagrams/ARCHITECTURE_OVERVIEW.md) — طبقات Domain/Core/Host/Server.Runtime والنقل وحدود الثقة المستمدة من عقود الكود.
@@ -200,7 +201,8 @@
 - [المرحلة 13 — جرد CostOfStaying.zip ومصالحة مراجع الحزمة — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE13_COSTOFSTAYING_ZIP_2026-11-27.md)
 - [المرحلة 14 — تحقق تحليل.zip وتصنيف حزمة المرحلة الأولى — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE14_TAHLIL_ZIP_2026-11-27.md)
 - [المرحلة 15 — جرد ملفات لعبة.zip والتحقق من عدم تكرار الفهرس — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE15_GAME_ARCHIVE_2026-11-27.md)
-- [المرحلة 16 — إعادة بناء جرد main الحي عند رأس 27 نوفمبر — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE16_LIVE_MAIN_SNAPSHOT_2026-11-27.md)- [المرحلة 17 — مطابقة Git blob لعينة من الأرشيف مع main — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE17_ARCHIVE_LIVE_BLOB_CROSSWALK_2026-11-27.md)
+- [المرحلة 16 — إعادة بناء جرد main الحي عند رأس 27 نوفمبر — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE16_LIVE_MAIN_SNAPSHOT_2026-11-27.md)
+- [المرحلة 17 — مطابقة Git blob لعينة من الأرشيف مع main — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE17_ARCHIVE_LIVE_BLOB_CROSSWALK_2026-11-27.md)
 - [المرحلة 18 — مطابقة Git blob لملفات الاختبارات مع الأرشيف — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE18_TESTS_BLOB_CROSSWALK_2026-11-27.md)
 - [المرحلة 19 — جرد مسارات المصدر الأرشيفية القديمة وتعدد نسخ المشاريع — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE19_SOURCE_BLOB_CROSSWALK_2026-11-27.md)
 - [المرحلة 20 — تقاطع مسارات الوثائق الأرشيفية مع main — 2026-11-27](operations/ARCHIVE_RECONCILIATION_STAGE20_DOCS_PATH_CROSSWALK_2026-11-27.md)
