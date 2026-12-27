@@ -160,16 +160,16 @@
 
 ### H2 — التحقق من بيانات الاعتماد وربط الجلسة
 
-PR #205 ينفذ شريحة H2 على فرعه فقط. الرأس الدقيق `eb4175157c3ef49869115611ec23b4d85e811d56` اجتاز 12 تشغيل Actions المرصودة. نتائج NUnit:
+PR #205 ينفذ شريحة H2 على فرعه فقط. الرأس الحالي `18725f129af60524fa09914e6306d2436a8b1e28` اجتاز 12 تشغيل Actions مرصودة. أضيف إلى credential/session binding مسار انضمام Domain roster عبر `TryAddAuthenticatedPlayer` داخل mailbox. نتائج NUnit:
 - Core 277/277.
 - Domain 96/96.
 - Server Runtime 65/65.
-- Host 53/53.
+- Host 55/55.
 كل تجميع: صفر Failed وصفر Skipped.
 
 يشمل الدليل أيضاً parity C#/Python/golden، ومحاكي Python وbalance sweep وbot-voting وtransport-contract وsimulated-playtest CLI/smoke/artifact. هذه نتائج آلية/استكشافية، وليست لعباً بشرياً أو اعتماد توازن.
 
-حدود التنفيذ: لا verifier provider حقيقي أو ingress/listener، لا connection allocator، لا persistence أو account store أو lockout/rate limit، لا reconnect/multi-session policy، ولا Session→Domain Player mapping أو gameplay handlers. الخدمة synchronous ولا تناسب موفر شبكة بطيئاً أو I/O؛ يلزم تصميم async مستقل عند اختيار provider. لم يدخل أي جزء من PR #205 إلى main.
+حدود التنفيذ: لا verifier provider حقيقي أو ingress/listener، لا connection allocator، لا persistence أو account store أو lockout/rate limit، لا reconnect/multi-session policy أو gameplay handlers. يربط `TryAddAuthenticatedPlayer` ActorId المعتمد بهوية Domain Player عبر mapping process-local داخل عمر runtime فقط؛ لا يوجد durable mapping أو recovery بعد restart. الخدمة synchronous ولا تناسب موفر شبكة بطيئاً أو I/O؛ يلزم تصميم async مستقل عند اختيار provider. لم يدخل أي جزء من PR #205 إلى main.
 
 ### ADR-111 — نتيجة verifier
 
