@@ -156,7 +156,11 @@ namespace CostOfStaying.Core.Domain
             return sessionId.IsValid && _connectionBySession.ContainsKey(sessionId);
         }
 
-        internal bool IsBackedBy(ISessionRegistry sessions)
+        /// <summary>
+        /// Returns whether this connection registry uses the exact session registry instance.
+        /// Composition roots use this to prevent cross-registry session identity confusion.
+        /// </summary>
+        public bool IsBackedBy(ISessionRegistry sessions)
         {
             return ReferenceEquals(_sessions, sessions);
         }
