@@ -409,13 +409,13 @@ public sealed class CredentialAuthenticationServiceTests
         ISessionLifecycle session = composition.CreateSessionLifecycle(new SessionId(5));
         Assert.That(sessions.Register(session).IsSuccess, Is.True);
 
-        if (initiallyAuthenticatedActor.HasValue)
-            Assert.That(session.TryAuthenticate(initiallyAuthenticatedActor.Value).IsSuccess, Is.True);
-
         IConnectionSessionRegistry connections =
             composition.CreateConnectionSessionRegistry(sessions, 4);
         var connectionId = new TransportConnectionId(50);
         Assert.That(connections.TryBind(connectionId, session.SessionId).IsSuccess, Is.True);
+
+        if (initiallyAuthenticatedActor.HasValue)
+            Assert.That(session.TryAuthenticate(initiallyAuthenticatedActor.Value).IsSuccess, Is.True);
 
         ISessionLifecycle? second = null;
         TransportConnectionId? secondConnectionId = null;
