@@ -140,6 +140,13 @@
 
 **بوابة اعتماد Unity:** تحديد إصدار Editor مستقر، تثبيت manifest بإصدارات محددة، إنشاء مشروع حقيقي، استيراد Domain/Core، بناء Android، تشغيل اختبارات، وتسجيل SHA ونتيجة الجهاز. لا يثبت الهاتف وحده القدرة على تشغيل Unity Editor أو بناء APK.
 
+### تحديث تحقق إصدارات المحرك و.NET — 2026-12-27
+
+- أعلنت Unity عن **Unity 6.7 LTS** بتاريخ 2026-12-09؛ ودليل Unity الحالي يعرض Editor `6000.7` كـLTS. هذه معلومة إصدار وليست اختياراً نهائياً للمشروع، ولا تثبت وجود Editor أو مشروع Unity أو build Android في بيئة المشروع.
+- توضح وثائق الترقية الرسمية أن **Netcode for GameObjects 3.0.0 يتطلب Unity 6.7 أو أحدث** ويضيف Netcode for Entities 7.0.0 كتَبعية مطلوبة، مع تغييرات/كسر توافق في بعض APIs. لذلك لا يُعامل NGO 3.x كترقية مجانية متوافقة مع أي Unity 6؛ يلزم اختبار محدد على Editor المختار قبل اعتماده.
+- يبقى .NET 10 خط LTS النشط، وآخر patch منشور بتاريخ 2026-12-08 هو `10.0.16`، مع SDK `10.0.405`؛ موعد نهاية الدعم المسجل هو 2028-11-14. نحتفظ بخط .NET 10 الحالي بدلاً من ترقية STS تلقائياً إلى .NET 11 دون حاجة واختبارات.
+- مصادر الإصدار الرسمية: <https://unity.com/blog/unity-6.7-lts-is-now-available>؛ <https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity67>؛ <https://dotnet.microsoft.com/en-us/platform/support/policy>؛ <https://dotnet.microsoft.com/en-us/download/dotnet/10.0>.
+
 ## 7. الأصول الفنية والصوتية
 
 مرشحو البحث فقط؛ كل حزمة تُراجع منفردة:
