@@ -12,6 +12,8 @@ otherwise.
 
 ### Added
 
+- Dated technology reuse, dependency/license, scale-readiness, execution, and product-growth assessments. These are evidence and planning documents; they do not approve a networking provider, change gameplay rules, or claim production readiness.
+
 - GitHub issue templates (bug report, feature/proposal, audit report) and template
   configuration that routes vulnerability reports to the private flow described in
   `SECURITY.md` instead of public issues.
