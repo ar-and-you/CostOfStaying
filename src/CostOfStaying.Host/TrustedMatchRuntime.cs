@@ -262,6 +262,15 @@ namespace CostOfStaying.Host
             ArgumentNullException.ThrowIfNull(sessions);
             if (sessions.MatchId != _coreMatchId)
                 throw new ArgumentException("Session registry must belong to this match runtime.", nameof(sessions));
+            if (!(_membership is MatchPlayerRegistry ownedMembership) ||
+                !ownedMembership.SharesCompositionScope(sessions as SessionRegistry ?? throw new ArgumentException(
+                    "Credential authentication requires the canonical Core SessionRegistry.",
+                    nameof(sessions))))
+            {
+                throw new ArgumentException(
+                    "Session and membership registries must originate from the same CoreComposition instance.",
+                    nameof(sessions));
+            }
 
             return new CredentialAuthenticationService(
                 verifier,
