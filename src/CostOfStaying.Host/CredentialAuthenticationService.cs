@@ -8,8 +8,8 @@ namespace CostOfStaying.Host
     /// <summary>
     /// Verifies an opaque credential for a server-bound transport connection, then associates
     /// the verifier's server-assigned ActorId with that connection's pending Core session.
-    /// This is a Host-only authentication seam, not a transport listener or identity provider.
-    /// All calls must be made by the single writer that owns the supplied session registries.
+    /// The service is invoked only by TrustedMatchRuntime's single-consumer mailbox; it is
+    /// not a transport listener or identity provider.
     /// </summary>
     public sealed class CredentialAuthenticationService
     {
@@ -20,11 +20,17 @@ namespace CostOfStaying.Host
         public CredentialAuthenticationService(
             ICredentialVerifier verifier,
             ISessionRegistry sessions,
-            IConnectionSessionRegistry connections)
+            IConnectionSessionRegistry connections,
+            int maximumCredentialPayloadBytes)
         {
             ArgumentNullException.ThrowIfNull(verifier);
             ArgumentNullException.ThrowIfNull(sessions);
             ArgumentNullException.ThrowIfNull(connections);
+
+            if (maximumCredentialPayloadBytes <= 0)
+                throw new ArgumentOutOfRangeException(
+                    nameof(maximumCredentialPayloadBytes),
+                    "The maximum credential payload size must be positive.");
 
             if (sessions is not SessionRegistry canonicalSessions)
                 throw new ArgumentException(
@@ -45,34 +51,46 @@ namespace CostOfStaying.Host
             _verifier = verifier;
             _sessions = canonicalSessions;
             _connections = canonicalConnections;
+            MaximumCredentialPayloadBytes = maximumCredentialPayloadBytes;
         }
 
         /// <summary>The match scope owned by this authentication service.</summary>
         public MatchId MatchId => _sessions.MatchId;
 
+        /// <summary>Configured bound applied before credential bytes are queued/copied.</summary>
+        public int MaximumCredentialPayloadBytes { get; }
+
         /// <summary>
-        /// Authenticates the pending session currently bound to a server-issued connection.
-        /// The caller supplies no SessionId or ActorId: the connection registry resolves the
-        /// pending session, and only the credential verifier supplies the ActorId.
-        ///
-        /// The connection/session binding and pending state are checked both before and after
-        /// verification. This prevents a stale or detached connection from authenticating a
-        /// session after the verifier returns. The method is synchronous and single-writer;
-        /// it must not be called concurrently with session/connection lifecycle mutations.
+        /// Creates an immutable-by-ownership snapshot of the request before mailbox admission.
+        /// The payload is copied so the caller cannot mutate the verifier input after enqueue.
         /// </summary>
-        public Result<ActorId> TryAuthenticateConnection(
+        internal CredentialVerificationRequest SnapshotRequest(in CredentialVerificationRequest request)
+        {
+            if (!request.IsWellFormed)
+                throw new ArgumentException("Credential request must contain a valid MatchId and non-empty payload.", nameof(request));
+            if (request.MatchId != MatchId)
+                throw new ArgumentException("Credential request MatchId must match the owning Host runtime.", nameof(request));
+            if (request.EncryptedPayload.Length > MaximumCredentialPayloadBytes)
+                throw new ArgumentOutOfRangeException(
+                    nameof(request),
+                    $"Credential payload exceeds the configured maximum of {MaximumCredentialPayloadBytes} bytes.");
+
+            return new CredentialVerificationRequest(MatchId, request.EncryptedPayload.ToArray());
+        }
+
+        /// <summary>
+        /// Runs only inside the TrustedMatchRuntime mailbox. It resolves the session solely
+        /// from the server-issued connection ID and takes ActorId only from the verifier.
+        /// The binding and pending state are rechecked after verification before mutation.
+        /// </summary>
+        internal Result<ActorId> AuthenticateConnectionOnOwner(
             TransportConnectionId connectionId,
             in CredentialVerificationRequest request)
         {
-            if (!connectionId.IsValid ||
-                !request.MatchId.IsValid ||
-                request.EncryptedPayload.IsEmpty)
-            {
+            if (!connectionId.IsValid)
                 return Result<ActorId>.Failure(CoreErrorCode.InvalidArgument);
-            }
-
-            if (request.MatchId != MatchId)
-                return Result<ActorId>.Failure(CoreErrorCode.Unauthorized);
+            if (!request.IsWellFormed || request.MatchId != MatchId)
+                return Result<ActorId>.Failure(CoreErrorCode.InvalidArgument);
 
             Result<SessionId> initialBinding = _connections.GetSessionId(connectionId);
             if (initialBinding.IsFailure)
@@ -87,12 +105,23 @@ namespace CostOfStaying.Host
             if (session.State != SessionState.Pending || session.ActorId.HasValue)
                 return Result<ActorId>.Failure(CoreErrorCode.InvalidState);
 
-            CredentialVerificationResult decision = _verifier.Verify(request);
+            CredentialVerificationResult decision;
+            try
+            {
+                decision = _verifier.Verify(request);
+            }
+            catch (Exception)
+            {
+                // Provider failures are authentication failures, not gameplay mutations.
+                // Do not expose exception text, which may contain sensitive provider details.
+                return Result<ActorId>.Failure(CoreErrorCode.Unavailable);
+            }
+
             if (!IsWellFormed(decision) || !decision.IsAuthenticated)
                 return Result<ActorId>.Failure(CoreErrorCode.Unauthorized);
 
-            // Revalidate after verification; provider callbacks or future integration code
-            // must not turn a detached/replaced connection into an authenticated session.
+            // Revalidate after the verifier returns; a detached/replaced connection must
+            // never authenticate a stale session binding.
             Result<SessionId> currentBinding = _connections.GetSessionId(connectionId);
             if (currentBinding.IsFailure || currentBinding.Value != sessionId)
                 return Result<ActorId>.Failure(CoreErrorCode.Unauthorized);
