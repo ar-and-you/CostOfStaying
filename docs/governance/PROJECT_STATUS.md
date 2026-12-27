@@ -150,3 +150,17 @@
 3. مواصلة #66 بما لا يعتمد على F-001-B: تحديد إسقاطات القراءة وStateRevision/commit contract، مع عدم اختراع قواعد Gameplay.
 4. إبقاء F-001-B وD-04/F-003 وD-R3 وD5b/D6 وD7/D8 بوابات مستقلة كما هي.
 5. عدم بدء Unity/Android/network provider production work قبل بيئة بناء فعلية وقرار ADR/اختبار مقارن.
+
+
+### تحقق PR #203 بعد توثيق H2 — 2026-12-27
+
+الرأس `b764cde13fafeef4cad6146e41c53cf2d089fd92` اجتاز 11 تشغيل Actions مرصودة بنجاح: Documentation Governance، Core CI، Domain and Python CI، Server Runtime CI، Python Quality، Security & Workflow Hardening، Security and maintenance research، Branch lifecycle policy (تشغيلان)، dynamic PR run، وpush security research.
+
+نتائج NUnit من سجلات exact-head:
+- Core: 277/277.
+- Domain: 96/96.
+- Server Runtime: 65/65.
+- Host: 36/36.
+كلها دون Failed أو Skipped. كما نجحت parity C#/Python/golden، محاكي Python، sweeps الاستكشافية، simulated-playtest CLI/smoke وتوليد/رفع evidence، وفحوص النقل والأمن.
+
+هذه نتيجة توثيق PR #203 على فرعه فقط؛ لا تعني أن محتواه أو PR #204/#205 أصبح في `main`.
