@@ -11,6 +11,10 @@ namespace CostOfStaying.Host
     /// Wiring a verifier into a live ingress and selecting a real provider (JWT/OAuth/App token)
     /// are separate decisions recorded in their own ADRs.
     /// </summary>
+    /// <remarks>
+    /// Consumers must reject results where <see cref="CredentialVerificationResult.IsWellFormed"/>
+    /// is false and must not treat a default-initialized result as an authentication decision.
+    /// </remarks>
     public interface ICredentialVerifier
     {
         /// <summary>Returns an authentication decision for the supplied credential payload.</summary>
