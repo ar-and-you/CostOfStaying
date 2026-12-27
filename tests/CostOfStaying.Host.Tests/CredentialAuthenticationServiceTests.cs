@@ -1,28 +1,34 @@
 namespace CostOfStaying.Host.Tests;
 
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using CostOfStaying;
 using CostOfStaying.Core;
 using CostOfStaying.Core.Contracts;
 using CostOfStaying.Core.Domain;
+using CostOfStaying.Domain;
+using CostOfStaying.Server.Runtime;
 using NUnit.Framework;
 
 [TestFixture]
 public sealed class CredentialAuthenticationServiceTests
 {
+    private const int MaximumCredentialPayloadBytes = 64;
+
     private static readonly CredentialVerificationRequest ValidRequest =
         new(new MatchId(42), new byte[] { 0x11, 0x22, 0x33 });
 
     [Test]
     public void TryAuthenticateConnection_UsesVerifierActorAndAuthenticatesBoundPendingSession()
     {
-        var setup = CreateSetup();
+        using TestSetup setup = CreateSetup();
         var actor = new ActorId(9);
         var verifier = new DelegateCredentialVerifier(_ =>
             new CredentialVerificationResult(true, actor, null));
-        var service = new CredentialAuthenticationService(verifier, setup.Sessions, setup.Connections);
+        var service = CreateAuthenticationService(setup, verifier);
 
-        Result<ActorId> result = service.TryAuthenticateConnection(setup.ConnectionId, ValidRequest);
+        Result<ActorId> result = Authenticate(setup, service, setup.ConnectionId, ValidRequest);
 
         Assert.That(result.IsSuccess, Is.True);
         Assert.That(result.Value, Is.EqualTo(actor));
@@ -34,13 +40,10 @@ public sealed class CredentialAuthenticationServiceTests
     [Test]
     public void TryAuthenticateConnection_DenyAllVerifierLeavesSessionPending()
     {
-        var setup = CreateSetup();
-        var service = new CredentialAuthenticationService(
-            new DenyAllCredentialVerifier(),
-            setup.Sessions,
-            setup.Connections);
+        using TestSetup setup = CreateSetup();
+        var service = CreateAuthenticationService(setup, new DenyAllCredentialVerifier());
 
-        Result<ActorId> result = service.TryAuthenticateConnection(setup.ConnectionId, ValidRequest);
+        Result<ActorId> result = Authenticate(setup, service, setup.ConnectionId, ValidRequest);
 
         Assert.That(result.IsFailure, Is.True);
         Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
@@ -49,51 +52,87 @@ public sealed class CredentialAuthenticationServiceTests
     }
 
     [Test]
-    public void TryAuthenticateConnection_RejectsMalformedRequestBeforeCallingVerifier()
+    public void TryAuthenticateConnection_RejectsMalformedRequestBeforeQueueAdmission()
     {
-        var setup = CreateSetup();
+        using TestSetup setup = CreateSetup();
         var verifier = new DelegateCredentialVerifier(_ =>
             new CredentialVerificationResult(true, new ActorId(9), null));
-        var service = new CredentialAuthenticationService(verifier, setup.Sessions, setup.Connections);
+        var service = CreateAuthenticationService(setup, verifier);
 
-        Result<ActorId> result = service.TryAuthenticateConnection(
-            setup.ConnectionId,
-            default);
+        Assert.Throws<ArgumentException>(() =>
+        {
+            setup.Runtime.TryAuthenticateConnection(
+                service,
+                setup.ConnectionId,
+                default,
+                out _);
+        });
 
-        Assert.That(result.IsFailure, Is.True);
-        Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.InvalidArgument));
+        Assert.That(verifier.Calls, Is.Zero);
+        Assert.That(setup.Runtime.State, Is.EqualTo(TrustedMatchRuntimeState.Running));
+        Assert.That(setup.Session.State, Is.EqualTo(SessionState.Pending));
+    }
+
+    [Test]
+    public void TryAuthenticateConnection_RejectsRequestForAnotherMatchBeforeQueueAdmission()
+    {
+        using TestSetup setup = CreateSetup();
+        var verifier = new DelegateCredentialVerifier(_ =>
+            new CredentialVerificationResult(true, new ActorId(9), null));
+        var service = CreateAuthenticationService(setup, verifier);
+        var wrongMatchRequest = new CredentialVerificationRequest(
+            new MatchId(99),
+            new byte[] { 0x11 });
+
+        Assert.Throws<ArgumentException>(() =>
+        {
+            setup.Runtime.TryAuthenticateConnection(
+                service,
+                setup.ConnectionId,
+                wrongMatchRequest,
+                out _);
+        });
+
         Assert.That(verifier.Calls, Is.Zero);
         Assert.That(setup.Session.State, Is.EqualTo(SessionState.Pending));
     }
 
     [Test]
-    public void TryAuthenticateConnection_RejectsRequestForAnotherMatchBeforeCallingVerifier()
+    public void TryAuthenticateConnection_RejectsOversizedPayloadBeforeCopyOrQueueAdmission()
     {
-        var setup = CreateSetup();
+        using TestSetup setup = CreateSetup();
         var verifier = new DelegateCredentialVerifier(_ =>
             new CredentialVerificationResult(true, new ActorId(9), null));
-        var service = new CredentialAuthenticationService(verifier, setup.Sessions, setup.Connections);
-        var wrongMatchRequest = new CredentialVerificationRequest(
-            new MatchId(99),
-            new byte[] { 0x11 });
+        var service = CreateAuthenticationService(setup, verifier);
+        var oversizedRequest = new CredentialVerificationRequest(
+            new MatchId(42),
+            new byte[MaximumCredentialPayloadBytes + 1]);
 
-        Result<ActorId> result = service.TryAuthenticateConnection(setup.ConnectionId, wrongMatchRequest);
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        {
+            setup.Runtime.TryAuthenticateConnection(
+                service,
+                setup.ConnectionId,
+                oversizedRequest,
+                out _);
+        });
 
-        Assert.That(result.IsFailure, Is.True);
-        Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
         Assert.That(verifier.Calls, Is.Zero);
+        Assert.That(setup.Runtime.State, Is.EqualTo(TrustedMatchRuntimeState.Running));
         Assert.That(setup.Session.State, Is.EqualTo(SessionState.Pending));
     }
 
     [Test]
     public void TryAuthenticateConnection_RejectsUnknownConnectionBeforeCallingVerifier()
     {
-        var setup = CreateSetup();
+        using TestSetup setup = CreateSetup();
         var verifier = new DelegateCredentialVerifier(_ =>
             new CredentialVerificationResult(true, new ActorId(9), null));
-        var service = new CredentialAuthenticationService(verifier, setup.Sessions, setup.Connections);
+        var service = CreateAuthenticationService(setup, verifier);
 
-        Result<ActorId> result = service.TryAuthenticateConnection(
+        Result<ActorId> result = Authenticate(
+            setup,
+            service,
             new TransportConnectionId(999),
             ValidRequest);
 
@@ -106,12 +145,12 @@ public sealed class CredentialAuthenticationServiceTests
     [Test]
     public void TryAuthenticateConnection_RejectsInvalidConnectionIdBeforeCallingVerifier()
     {
-        var setup = CreateSetup();
+        using TestSetup setup = CreateSetup();
         var verifier = new DelegateCredentialVerifier(_ =>
             new CredentialVerificationResult(true, new ActorId(9), null));
-        var service = new CredentialAuthenticationService(verifier, setup.Sessions, setup.Connections);
+        var service = CreateAuthenticationService(setup, verifier);
 
-        Result<ActorId> result = service.TryAuthenticateConnection(default, ValidRequest);
+        Result<ActorId> result = Authenticate(setup, service, default, ValidRequest);
 
         Assert.That(result.IsFailure, Is.True);
         Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.InvalidArgument));
@@ -121,15 +160,12 @@ public sealed class CredentialAuthenticationServiceTests
     [Test]
     public void TryAuthenticateConnection_RejectsNonPendingSessionBeforeCallingVerifier()
     {
-        var setup = CreateSetup();
-        Result authenticated = setup.Session.TryAuthenticate(new ActorId(7));
-        Assert.That(authenticated.IsSuccess, Is.True);
-
+        using TestSetup setup = CreateSetup(initiallyAuthenticatedActor: new ActorId(7));
         var verifier = new DelegateCredentialVerifier(_ =>
             new CredentialVerificationResult(true, new ActorId(9), null));
-        var service = new CredentialAuthenticationService(verifier, setup.Sessions, setup.Connections);
+        var service = CreateAuthenticationService(setup, verifier);
 
-        Result<ActorId> result = service.TryAuthenticateConnection(setup.ConnectionId, ValidRequest);
+        Result<ActorId> result = Authenticate(setup, service, setup.ConnectionId, ValidRequest);
 
         Assert.That(result.IsFailure, Is.True);
         Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.InvalidState));
@@ -140,12 +176,12 @@ public sealed class CredentialAuthenticationServiceTests
     [Test]
     public void TryAuthenticateConnection_RejectsDeniedVerificationDecision()
     {
-        var setup = CreateSetup();
+        using TestSetup setup = CreateSetup();
         var verifier = new DelegateCredentialVerifier(_ =>
             new CredentialVerificationResult(false, default, "credential-denied"));
-        var service = new CredentialAuthenticationService(verifier, setup.Sessions, setup.Connections);
+        var service = CreateAuthenticationService(setup, verifier);
 
-        Result<ActorId> result = service.TryAuthenticateConnection(setup.ConnectionId, ValidRequest);
+        Result<ActorId> result = Authenticate(setup, service, setup.ConnectionId, ValidRequest);
 
         Assert.That(result.IsFailure, Is.True);
         Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
@@ -154,14 +190,14 @@ public sealed class CredentialAuthenticationServiceTests
     }
 
     [Test]
-    public void TryAuthenticateConnection_RejectsAuthenticatedDecisionWithFailureReason()
+    public void TryAuthenticateConnection_RejectsContradictoryVerificationDecisions()
     {
-        var setup = CreateSetup();
+        using TestSetup setup = CreateSetup();
         var verifier = new DelegateCredentialVerifier(_ =>
             new CredentialVerificationResult(true, new ActorId(9), "contradictory"));
-        var service = new CredentialAuthenticationService(verifier, setup.Sessions, setup.Connections);
+        var service = CreateAuthenticationService(setup, verifier);
 
-        Result<ActorId> result = service.TryAuthenticateConnection(setup.ConnectionId, ValidRequest);
+        Result<ActorId> result = Authenticate(setup, service, setup.ConnectionId, ValidRequest);
 
         Assert.That(result.IsFailure, Is.True);
         Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
@@ -172,12 +208,12 @@ public sealed class CredentialAuthenticationServiceTests
     [Test]
     public void TryAuthenticateConnection_RejectsDeniedDecisionWithActor()
     {
-        var setup = CreateSetup();
+        using TestSetup setup = CreateSetup();
         var verifier = new DelegateCredentialVerifier(_ =>
             new CredentialVerificationResult(false, new ActorId(9), "contradictory"));
-        var service = new CredentialAuthenticationService(verifier, setup.Sessions, setup.Connections);
+        var service = CreateAuthenticationService(setup, verifier);
 
-        Result<ActorId> result = service.TryAuthenticateConnection(setup.ConnectionId, ValidRequest);
+        Result<ActorId> result = Authenticate(setup, service, setup.ConnectionId, ValidRequest);
 
         Assert.That(result.IsFailure, Is.True);
         Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
@@ -188,11 +224,11 @@ public sealed class CredentialAuthenticationServiceTests
     [Test]
     public void TryAuthenticateConnection_RejectsDefaultVerificationDecision()
     {
-        var setup = CreateSetup();
+        using TestSetup setup = CreateSetup();
         var verifier = new DelegateCredentialVerifier(_ => default);
-        var service = new CredentialAuthenticationService(verifier, setup.Sessions, setup.Connections);
+        var service = CreateAuthenticationService(setup, verifier);
 
-        Result<ActorId> result = service.TryAuthenticateConnection(setup.ConnectionId, ValidRequest);
+        Result<ActorId> result = Authenticate(setup, service, setup.ConnectionId, ValidRequest);
 
         Assert.That(result.IsFailure, Is.True);
         Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
@@ -200,9 +236,26 @@ public sealed class CredentialAuthenticationServiceTests
     }
 
     [Test]
+    public void TryAuthenticateConnection_MapsVerifierFailureToUnavailableWithoutFaultingRuntime()
+    {
+        using TestSetup setup = CreateSetup();
+        var verifier = new DelegateCredentialVerifier(_ =>
+            throw new InvalidOperationException("Sensitive provider detail must not escape."));
+        var service = CreateAuthenticationService(setup, verifier);
+
+        Result<ActorId> result = Authenticate(setup, service, setup.ConnectionId, ValidRequest);
+
+        Assert.That(result.IsFailure, Is.True);
+        Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.Unavailable));
+        Assert.That(setup.Session.State, Is.EqualTo(SessionState.Pending));
+        Assert.That(setup.Runtime.State, Is.EqualTo(TrustedMatchRuntimeState.Running));
+        Assert.That(setup.Runtime.Fault, Is.Null);
+    }
+
+    [Test]
     public void TryAuthenticateConnection_RevalidatesBindingAfterVerifierReturns()
     {
-        var setup = CreateSetup();
+        using TestSetup setup = CreateSetup();
         var actor = new ActorId(9);
         var verifier = new DelegateCredentialVerifier(_ =>
         {
@@ -210,9 +263,9 @@ public sealed class CredentialAuthenticationServiceTests
             Assert.That(detached.IsSuccess, Is.True);
             return new CredentialVerificationResult(true, actor, null);
         });
-        var service = new CredentialAuthenticationService(verifier, setup.Sessions, setup.Connections);
+        var service = CreateAuthenticationService(setup, verifier);
 
-        Result<ActorId> result = service.TryAuthenticateConnection(setup.ConnectionId, ValidRequest);
+        Result<ActorId> result = Authenticate(setup, service, setup.ConnectionId, ValidRequest);
 
         Assert.That(result.IsFailure, Is.True);
         Assert.That(result.ErrorCode, Is.EqualTo(CoreErrorCode.Unauthorized));
@@ -221,9 +274,93 @@ public sealed class CredentialAuthenticationServiceTests
     }
 
     [Test]
+    public void TryAuthenticateConnection_UsesActorReturnedForEachConnection()
+    {
+        using TestSetup setup = CreateSetup(secondSession: true);
+        ISessionLifecycle secondSession = setup.SecondSession!;
+        var firstActor = new ActorId(9);
+        var secondActor = new ActorId(10);
+        var verifier = new DelegateCredentialVerifier(request =>
+            request.EncryptedPayload.Span[0] == 0x11
+                ? new CredentialVerificationResult(true, firstActor, null)
+                : new CredentialVerificationResult(true, secondActor, null));
+        var service = CreateAuthenticationService(setup, verifier);
+        var secondRequest = new CredentialVerificationRequest(
+            new MatchId(42),
+            new byte[] { 0x22 });
+
+        Result<ActorId> first = Authenticate(setup, service, setup.ConnectionId, ValidRequest);
+        Result<ActorId> second = Authenticate(setup, service, setup.SecondConnectionId!.Value, secondRequest);
+
+        Assert.That(first.IsSuccess, Is.True);
+        Assert.That(second.IsSuccess, Is.True);
+        Assert.That(setup.Session.ActorId, Is.EqualTo(firstActor));
+        Assert.That(secondSession.ActorId, Is.EqualTo(secondActor));
+    }
+
+    [Test]
+    public void TryAuthenticateConnection_CopiesPayloadBeforeMailboxAdmission()
+    {
+        using TestSetup setup = CreateSetup(mailboxCapacity: 4);
+        Assert.That(
+            setup.Runtime.TryAddPlayer(new ActorId(77), Guid.NewGuid(), out Task<Result<Guid>>? added),
+            Is.EqualTo(MailboxPostResult.Accepted));
+        Assert.That(added!.GetAwaiter().GetResult().IsSuccess, Is.True);
+
+        using var entered = new ManualResetEventSlim(false);
+        using var release = new ManualResetEventSlim(false);
+        Assert.That(
+            setup.Runtime.TryExecuteForActor<int>(
+                new ActorId(77),
+                (_, _) =>
+                {
+                    entered.Set();
+                    if (!release.Wait(TimeSpan.FromSeconds(5)))
+                        throw new TimeoutException("The test did not release the mailbox operation.");
+                    return Result<int>.Success(1);
+                },
+                out Task<Result<int>>? blocking),
+            Is.EqualTo(MailboxPostResult.Accepted));
+        Assert.That(entered.Wait(TimeSpan.FromSeconds(5)), Is.True);
+
+        byte[] payload = { 0x11 };
+        bool verifierSawOriginalPayload = false;
+        var verifier = new DelegateCredentialVerifier(request =>
+        {
+            verifierSawOriginalPayload = request.EncryptedPayload.Span[0] == 0x11;
+            return new CredentialVerificationResult(true, new ActorId(9), null);
+        });
+        var service = CreateAuthenticationService(setup, verifier);
+        var request = new CredentialVerificationRequest(new MatchId(42), payload);
+
+        try
+        {
+            Assert.That(
+                setup.Runtime.TryAuthenticateConnection(
+                    service,
+                    setup.ConnectionId,
+                    request,
+                    out Task<Result<ActorId>>? completion),
+                Is.EqualTo(MailboxPostResult.Accepted));
+
+            payload[0] = 0x22;
+            release.Set();
+
+            Assert.That(blocking!.GetAwaiter().GetResult().IsSuccess, Is.True);
+            Result<ActorId> result = completion!.GetAwaiter().GetResult();
+            Assert.That(result.IsSuccess, Is.True);
+            Assert.That(verifierSawOriginalPayload, Is.True);
+        }
+        finally
+        {
+            release.Set();
+        }
+    }
+
+    [Test]
     public void Constructor_RejectsConnectionRegistryBackedByDifferentSessionRegistry()
     {
-        var composition = CoreComposition.Create(new MatchId(42));
+        CoreComposition composition = CoreComposition.Create(new MatchId(42));
         SessionRegistry firstSessions = composition.CreateSessionRegistry(4);
         SessionRegistry secondSessions = composition.CreateSessionRegistry(4);
         IConnectionSessionRegistry connections =
@@ -234,80 +371,122 @@ public sealed class CredentialAuthenticationServiceTests
             _ = new CredentialAuthenticationService(
                 new DenyAllCredentialVerifier(),
                 secondSessions,
-                connections);
+                connections,
+                MaximumCredentialPayloadBytes);
         });
     }
 
-    [Test]
-    public void TryAuthenticateConnection_UsesTheActorReturnedForEachBoundConnection()
+    private static Result<ActorId> Authenticate(
+        TestSetup setup,
+        CredentialAuthenticationService service,
+        TransportConnectionId connectionId,
+        CredentialVerificationRequest request)
     {
-        var composition = CoreComposition.Create(new MatchId(42));
-        SessionRegistry sessions = composition.CreateSessionRegistry(4);
-        ISessionLifecycle firstSession = composition.CreateSessionLifecycle(new SessionId(1));
-        ISessionLifecycle secondSession = composition.CreateSessionLifecycle(new SessionId(2));
-        Assert.That(sessions.Register(firstSession).IsSuccess, Is.True);
-        Assert.That(sessions.Register(secondSession).IsSuccess, Is.True);
-
-        IConnectionSessionRegistry connections =
-            composition.CreateConnectionSessionRegistry(sessions, 4);
-        var firstConnection = new TransportConnectionId(101);
-        var secondConnection = new TransportConnectionId(102);
-        Assert.That(connections.TryBind(firstConnection, firstSession.SessionId).IsSuccess, Is.True);
-        Assert.That(connections.TryBind(secondConnection, secondSession.SessionId).IsSuccess, Is.True);
-
-        var firstActor = new ActorId(9);
-        var secondActor = new ActorId(10);
-        var verifier = new DelegateCredentialVerifier(request =>
-            request.EncryptedPayload.Span[0] == 0x11
-                ? new CredentialVerificationResult(true, firstActor, null)
-                : new CredentialVerificationResult(true, secondActor, null));
-        var service = new CredentialAuthenticationService(verifier, sessions, connections);
-        var secondRequest = new CredentialVerificationRequest(
-            new MatchId(42),
-            new byte[] { 0x22 });
-
-        Result<ActorId> first = service.TryAuthenticateConnection(firstConnection, ValidRequest);
-        Result<ActorId> second = service.TryAuthenticateConnection(secondConnection, secondRequest);
-
-        Assert.That(first.IsSuccess, Is.True);
-        Assert.That(second.IsSuccess, Is.True);
-        Assert.That(firstSession.ActorId, Is.EqualTo(firstActor));
-        Assert.That(secondSession.ActorId, Is.EqualTo(secondActor));
+        Assert.That(
+            setup.Runtime.TryAuthenticateConnection(service, connectionId, request, out Task<Result<ActorId>>? completion),
+            Is.EqualTo(MailboxPostResult.Accepted));
+        return completion!.GetAwaiter().GetResult();
     }
 
-    private static TestSetup CreateSetup()
+    private static CredentialAuthenticationService CreateAuthenticationService(
+        TestSetup setup,
+        ICredentialVerifier verifier)
     {
-        var composition = CoreComposition.Create(new MatchId(42));
+        return new CredentialAuthenticationService(
+            verifier,
+            setup.Sessions,
+            setup.Connections,
+            MaximumCredentialPayloadBytes);
+    }
+
+    private static TestSetup CreateSetup(
+        ActorId? initiallyAuthenticatedActor = null,
+        bool secondSession = false,
+        int mailboxCapacity = 8)
+    {
+        CoreComposition composition = CoreComposition.Create(new MatchId(42));
         SessionRegistry sessions = composition.CreateSessionRegistry(4);
         ISessionLifecycle session = composition.CreateSessionLifecycle(new SessionId(5));
         Assert.That(sessions.Register(session).IsSuccess, Is.True);
+
+        if (initiallyAuthenticatedActor.HasValue)
+            Assert.That(session.TryAuthenticate(initiallyAuthenticatedActor.Value).IsSuccess, Is.True);
 
         IConnectionSessionRegistry connections =
             composition.CreateConnectionSessionRegistry(sessions, 4);
         var connectionId = new TransportConnectionId(50);
         Assert.That(connections.TryBind(connectionId, session.SessionId).IsSuccess, Is.True);
 
-        return new TestSetup(sessions, connections, session, connectionId);
+        ISessionLifecycle? second = null;
+        TransportConnectionId? secondConnectionId = null;
+        if (secondSession)
+        {
+            second = composition.CreateSessionLifecycle(new SessionId(6));
+            Assert.That(sessions.Register(second).IsSuccess, Is.True);
+            secondConnectionId = new TransportConnectionId(51);
+            Assert.That(connections.TryBind(secondConnectionId.Value, second.SessionId).IsSuccess, Is.True);
+        }
+
+        IMatchMembershipRegistry membership =
+            composition.CreateMatchPlayerRegistry(composition.MatchId, 4);
+        var runtime = new TrustedMatchRuntime(
+            composition.MatchId,
+            Guid.NewGuid(),
+            new MatchConfig { PlayerCount = 4 },
+            new ManualClock(),
+            membership,
+            new IdentityMappingRegistry(),
+            mailboxCapacity,
+            1.0);
+        Task consumer = runtime.RunAsync();
+
+        return new TestSetup(
+            sessions,
+            connections,
+            session,
+            second,
+            connectionId,
+            secondConnectionId,
+            runtime,
+            consumer);
     }
 
-    private sealed class TestSetup
+    private sealed class TestSetup : IDisposable
     {
         public TestSetup(
             SessionRegistry sessions,
             IConnectionSessionRegistry connections,
             ISessionLifecycle session,
-            TransportConnectionId connectionId)
+            ISessionLifecycle? secondSession,
+            TransportConnectionId connectionId,
+            TransportConnectionId? secondConnectionId,
+            TrustedMatchRuntime runtime,
+            Task consumer)
         {
             Sessions = sessions;
             Connections = connections;
             Session = session;
+            SecondSession = secondSession;
             ConnectionId = connectionId;
+            SecondConnectionId = secondConnectionId;
+            Runtime = runtime;
+            Consumer = consumer;
         }
 
         public SessionRegistry Sessions { get; }
         public IConnectionSessionRegistry Connections { get; }
         public ISessionLifecycle Session { get; }
+        public ISessionLifecycle? SecondSession { get; }
         public TransportConnectionId ConnectionId { get; }
+        public TransportConnectionId? SecondConnectionId { get; }
+        public TrustedMatchRuntime Runtime { get; }
+        private Task Consumer { get; }
+
+        public void Dispose()
+        {
+            Runtime.StopAsync().GetAwaiter().GetResult();
+            Consumer.GetAwaiter().GetResult();
+        }
     }
 
     private sealed class DelegateCredentialVerifier : ICredentialVerifier
