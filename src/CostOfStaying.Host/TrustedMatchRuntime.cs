@@ -248,6 +248,30 @@ namespace CostOfStaying.Host
         }
 
         /// <summary>
+        /// Verifies credentials and binds the verifier-assigned ActorId to the pending session
+        /// resolved from a server-issued connection ID. The request is copied and size-checked
+        /// before enqueue, and verification/session mutation execute inside this match's
+        /// single-consumer mailbox alongside Tick and other owner operations.
+        /// </summary>
+        public MailboxPostResult TryAuthenticateConnection(
+            CredentialAuthenticationService authentication,
+            TransportConnectionId connectionId,
+            in CredentialVerificationRequest request,
+            out Task<Result<ActorId>>? completion)
+        {
+            ArgumentNullException.ThrowIfNull(authentication);
+            if (authentication.MatchId != _coreMatchId)
+                throw new ArgumentException(
+                    "Credential authentication service must belong to this match runtime.",
+                    nameof(authentication));
+
+            CredentialVerificationRequest requestSnapshot = authentication.SnapshotRequest(request);
+            return TryPost(
+                _ => authentication.AuthenticateConnectionOnOwner(connectionId, requestSnapshot),
+                out completion);
+        }
+
+        /// <summary>
         /// Completes the mailbox, drains already accepted work, awaits the consumer, then
         /// releases match-scoped identity/membership and the process resource lease.
         /// Cleanup is idempotent. A consumer fault is rethrown after cleanup.
