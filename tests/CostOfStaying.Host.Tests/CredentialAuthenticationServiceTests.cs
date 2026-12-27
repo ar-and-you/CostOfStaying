@@ -358,21 +358,37 @@ public sealed class CredentialAuthenticationServiceTests
     }
 
     [Test]
-    public void Constructor_RejectsConnectionRegistryBackedByDifferentSessionRegistry()
+    public void RuntimeFactory_RejectsConnectionRegistryBackedByDifferentSessionRegistry()
     {
-        CoreComposition composition = CoreComposition.Create(new MatchId(42));
-        SessionRegistry firstSessions = composition.CreateSessionRegistry(4);
-        SessionRegistry secondSessions = composition.CreateSessionRegistry(4);
-        IConnectionSessionRegistry connections =
-            composition.CreateConnectionSessionRegistry(firstSessions, 4);
+        using TestSetup setup = CreateSetup();
+        CoreComposition otherComposition = CoreComposition.Create(new MatchId(42));
+        SessionRegistry otherSessions = otherComposition.CreateSessionRegistry(4);
 
         Assert.Throws<ArgumentException>(() =>
         {
-            _ = new CredentialAuthenticationService(
+            _ = setup.Runtime.CreateCredentialAuthenticationService(
                 new DenyAllCredentialVerifier(),
-                secondSessions,
-                connections,
+                otherSessions,
+                setup.Connections,
                 MaximumCredentialPayloadBytes);
+        });
+    }
+
+    [Test]
+    public void Runtime_RejectsCredentialServiceCreatedByAnotherRuntimeWithSameMatchId()
+    {
+        using TestSetup first = CreateSetup();
+        using TestSetup second = CreateSetup();
+        CredentialAuthenticationService service =
+            CreateAuthenticationService(first, new DenyAllCredentialVerifier());
+
+        Assert.Throws<ArgumentException>(() =>
+        {
+            second.Runtime.TryAuthenticateConnection(
+                service,
+                second.ConnectionId,
+                ValidRequest,
+                out _);
         });
     }
 
@@ -392,7 +408,7 @@ public sealed class CredentialAuthenticationServiceTests
         TestSetup setup,
         ICredentialVerifier verifier)
     {
-        return new CredentialAuthenticationService(
+        return setup.Runtime.CreateCredentialAuthenticationService(
             verifier,
             setup.Sessions,
             setup.Connections,
