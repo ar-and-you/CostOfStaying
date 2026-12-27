@@ -189,3 +189,16 @@ PR #204 يحكم invariants لنتيجة credential verifier. الرأس الد�
 - اختبارات محلية: **UNABLE TO RUN** بسبب غياب .NET SDK/clone في جلسة التنفيذ.
 - GitHub Actions هي أدلة التشغيل المتاحة، وكل نتيجة مربوطة بالرأس الدقيق المذكور.
 - لم يتغير SHA لـmain أثناء هذه المتابعة، ولم يُدمج أي PR من هذه المجموعة.
+
+
+### أدلة CI على PR #203 بعد توثيق H2 — 2026-12-27
+
+الرأس `b764cde13fafeef4cad6146e41c53cf2d089fd92` اجتاز 11 تشغيل Actions مرصودة بنجاح (PR workflows، dynamic PR run، وpush security research).
+
+نتائج NUnit:
+- Core: 277/277؛ صفر فشل/تخطٍ.
+- Domain: 96/96؛ صفر فشل/تخطٍ.
+- Server Runtime: 65/65؛ صفر فشل/تخطٍ.
+- Host: 36/36؛ صفر فشل/تخطٍ.
+
+نجحت كذلك parity scenarios، محاكي Python، balance sweeps، bot-voting assumptions، transport measurement contract، simulated-playtest CLI/smoke وتوليد/رفع evidence. هذه أدلة آلية على رأس PR #203 فقط، وليست على main، ولا تمثل human playtest أو اعتماد توازن.
