@@ -12,6 +12,8 @@ otherwise.
 
 ### Added
 
+- Enforced well-formed credential verification requests and outcomes in Host: requests require a valid match scope and non-empty payload; authenticated results require a valid server-assigned ActorId; denied results carry no usable identity and require a stable denial category; default-initialized values are explicitly detectable as malformed.
+
 - GitHub issue templates (bug report, feature/proposal, audit report) and template
   configuration that routes vulnerability reports to the private flow described in
   `SECURITY.md` instead of public issues.

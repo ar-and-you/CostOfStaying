@@ -11,6 +11,11 @@ namespace CostOfStaying.Host
     /// Wiring a verifier into a live ingress and selecting a real provider (JWT/OAuth/App token)
     /// are separate decisions recorded in their own ADRs.
     /// </summary>
+    /// <remarks>
+    /// Implementations must reject requests where <see cref="CredentialVerificationRequest.IsWellFormed"/>
+    /// is false. Consumers must reject results where <see cref="CredentialVerificationResult.IsWellFormed"/>
+    /// is false and must not treat a default-initialized result as an authentication decision.
+    /// </remarks>
     public interface ICredentialVerifier
     {
         /// <summary>Returns an authentication decision for the supplied credential payload.</summary>
@@ -34,6 +39,12 @@ namespace CostOfStaying.Host
 
         /// <summary>Encrypted credential bytes; opaque to Host and never persisted.</summary>
         public ReadOnlyMemory<byte> EncryptedPayload { get; }
+
+        /// <summary>
+        /// True only when the request has a valid match scope and a non-empty credential payload.
+        /// A default-initialized request is not well-formed.
+        /// </summary>
+        public bool IsWellFormed => MatchId.IsValid && !EncryptedPayload.IsEmpty;
     }
 
     /// <summary>Authentication decision. A denied result never carries a usable identity.</summary>
@@ -41,12 +52,36 @@ namespace CostOfStaying.Host
     {
         public CredentialVerificationResult(bool isAuthenticated, ActorId actor, string? failureReason)
         {
+            if (isAuthenticated)
+            {
+                if (!actor.IsValid)
+                    throw new ArgumentException("An authenticated result requires a valid server-assigned actor.", nameof(actor));
+                if (failureReason is not null)
+                    throw new ArgumentException("An authenticated result cannot carry a failure reason.", nameof(failureReason));
+            }
+            else
+            {
+                if (actor.IsValid)
+                    throw new ArgumentException("A denied result cannot carry a usable actor identity.", nameof(actor));
+                if (string.IsNullOrWhiteSpace(failureReason))
+                    throw new ArgumentException("A denied result requires a stable failure category.", nameof(failureReason));
+            }
+
             IsAuthenticated = isAuthenticated;
             Actor = actor;
             FailureReason = failureReason;
         }
 
         public bool IsAuthenticated { get; }
+
+        /// <summary>
+        /// True only when the result satisfies the authentication/denial invariants.
+        /// A default-initialized struct is not a well-formed result and must be rejected.
+        /// </summary>
+        public bool IsWellFormed =>
+            IsAuthenticated
+                ? Actor.IsValid && FailureReason is null
+                : !Actor.IsValid && !string.IsNullOrWhiteSpace(FailureReason);
 
         /// <summary>Server-assigned actor identity. Always invalid (zero) when denied.</summary>
         public ActorId Actor { get; }
