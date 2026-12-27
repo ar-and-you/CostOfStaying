@@ -81,3 +81,11 @@
 4. حسم عقود Host projection وStateRevision وVitality/lifecycle mapping قبل نشر snapshots.
 5. تنفيذ spike نقل واقعي على Unity/Android بعد وجود بيئة بناء فعلية، ثم تحديث ADR-107 بالأدلة.
 6. عدم بدء persistence أو reconnect policy أو human playtest قبل بوابات D-04/F-003 وD-R3 وD7/D8.
+
+
+## متابعة تشغيلات PRs بعد فتح PR #203 — 2026-12-27
+
+- PR #202، الرأس `15f6891968eb8d45e7c4903b746504947d524b3b`: اكتملت التشغيلات العشرة المرصودة بنجاح (فحوص PR، تشغيل security research على push، وdynamic PR run). داخل run `52134707297` نجح job `Dependency Review`؛ job `Dependency Review Availability` متخطٍ لأن المستودع عام. هذا تحقق خاص بهذا الرأس.
+- PR #197، الرأس `63f39bf5df57560b454a2cc8ec9af673997e5027`: اكتملت التشغيلات العشرة المرصودة بنجاح؛ بقي PR مسودة ولم يدمج.
+- PR #203، الرأس الذي فُحص `8adab19a11275f242f774f76256c4a6316ea615e`: نجح Documentation Governance وSecurity & Workflow Hardening؛ كانت Branch lifecycle policy وCore CI وDomain/Python CI وServer Runtime CI وPython Quality قيد التنفيذ، وكان Security research وdynamic PR run في الانتظار. لا تسجل PR #203 كاجتياز كامل قبل ظهور نتيجة كل تشغيل على رأسه النهائي.
+- بعد إنشاء فرع PR #203 أصبح عدد الفروع الظاهرة 11، وعدد Pull Requests المفتوحة 7 (#203 و#202 و#197 و#200 و#199 و#192 و#195)، وجميعها Draft. لا تحذف أي فرع أو تغلق أي PR لمجرد التكرار الظاهري؛ يجب حسم الدمج ومراجعة التداخل أولاً.
