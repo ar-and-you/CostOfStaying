@@ -48,6 +48,7 @@ namespace CostOfStaying.Host
     public sealed class TrustedMatchRuntime : IAsyncDisposable
     {
         private readonly object _stateGate = new object();
+        private readonly object _runtimeToken = new object();
         private readonly MatchId _coreMatchId;
         private readonly Guid _domainMatchId;
         private readonly IdentityMappingRegistry _identityMappings;
@@ -248,6 +249,29 @@ namespace CostOfStaying.Host
         }
 
         /// <summary>
+        /// Creates a credential-authentication seam owned by this exact match runtime.
+        /// Session and connection registries must belong to this runtime's MatchId and
+        /// must be backed by the same canonical SessionRegistry instance.
+        /// </summary>
+        public CredentialAuthenticationService CreateCredentialAuthenticationService(
+            ICredentialVerifier verifier,
+            ISessionRegistry sessions,
+            IConnectionSessionRegistry connections,
+            int maximumCredentialPayloadBytes)
+        {
+            ArgumentNullException.ThrowIfNull(sessions);
+            if (sessions.MatchId != _coreMatchId)
+                throw new ArgumentException("Session registry must belong to this match runtime.", nameof(sessions));
+
+            return new CredentialAuthenticationService(
+                verifier,
+                sessions,
+                connections,
+                maximumCredentialPayloadBytes,
+                _runtimeToken);
+        }
+
+        /// <summary>
         /// Verifies credentials and binds the verifier-assigned ActorId to the pending session
         /// resolved from a server-issued connection ID. The request is copied and size-checked
         /// before enqueue, and verification/session mutation execute inside this match's
@@ -260,9 +284,9 @@ namespace CostOfStaying.Host
             out Task<Result<ActorId>>? completion)
         {
             ArgumentNullException.ThrowIfNull(authentication);
-            if (authentication.MatchId != _coreMatchId)
+            if (!authentication.IsOwnedBy(_runtimeToken) || authentication.MatchId != _coreMatchId)
                 throw new ArgumentException(
-                    "Credential authentication service must belong to this match runtime.",
+                    "Credential authentication service must be created by this exact match runtime.",
                     nameof(authentication));
 
             CredentialVerificationRequest requestSnapshot = authentication.SnapshotRequest(request);
